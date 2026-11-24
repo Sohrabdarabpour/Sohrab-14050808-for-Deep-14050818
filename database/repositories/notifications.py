@@ -4,6 +4,7 @@
 فقط همین فایل را باز کنید.
 """
 
+import logging
 import os
 from datetime import datetime
 
@@ -11,6 +12,9 @@ from config import Config
 
 from ..connection import get_connection
 from helpers.date_helper import now_tehran, now_tehran_str
+
+
+logger = logging.getLogger(__name__)
 
 
 def create_notification(
@@ -41,7 +45,7 @@ def create_notification(
         return cursor.lastrowid
     except Exception as e:
         connection.rollback()
-        print(f"❌ خطا در ایجاد نوتیفیکیشن: {e}")
+        logger.exception(f"خطا در ایجاد نوتیفیکیشن: {e}")
         return None
     finally:
         connection.close()
@@ -96,7 +100,7 @@ def mark_notification_read(notification_id):
         return True
     except Exception as e:
         connection.rollback()
-        print(f"❌ خطا در read notification: {e}")
+        logger.exception(f"خطا در read notification: {e}")
         return False
     finally:
         connection.close()
@@ -156,7 +160,7 @@ def mark_notification_unread(notification_id):
         return True
     except Exception as e:
         connection.rollback()
-        print(f"❌ خطا در unread notification: {e}")
+        logger.exception(f"خطا در unread notification: {e}")
         return False
     finally:
         connection.close()

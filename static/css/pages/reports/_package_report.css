@@ -1,0 +1,412 @@
+/* ═══════════════════════════════════════════════════════════════
+   استایل مشترک گزارش‌های پکیج سند
+   (overdue / workload / cycle-time)
+   با تکیه بر توکن‌های css/core/variables.css — بدون تکرار مقدار رنگ
+   ═══════════════════════════════════════════════════════════════ */
+
+.page-package-report {
+    --pr-surface: var(--white);
+    --pr-border: #e3e9ef;
+    --pr-muted: var(--gray);
+    --pr-text: var(--dark);
+    --pr-accent: var(--primary);
+    --pr-radius: var(--radius-md);
+    --pr-shadow: var(--shadow-md);
+}
+
+/* ─── هدر صفحه ─────────────────────────────────────────────── */
+.page-package-report .pr-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.page-package-report .pr-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--pr-text);
+    margin: 0;
+}
+
+.page-package-report .pr-title-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--pr-accent) 12%, transparent);
+    color: var(--pr-accent);
+    font-size: 1.05rem;
+}
+
+.page-package-report .pr-title small {
+    display: block;
+    font-size: .78rem;
+    font-weight: 400;
+    color: var(--pr-muted);
+    margin-top: 2px;
+}
+
+/* ─── کارت‌های خلاصه ───────────────────────────────────────── */
+.page-package-report .pr-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.page-package-report .pr-stat {
+    background: var(--pr-surface);
+    border: 1px solid var(--pr-border);
+    border-radius: var(--pr-radius);
+    box-shadow: var(--pr-shadow);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.page-package-report .pr-stat:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.page-package-report .pr-stat-icon {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-sm);
+    background: var(--light-gray);
+    color: var(--pr-accent);
+}
+
+.page-package-report .pr-stat-value {
+    font-size: 1.3rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--pr-text);
+    display: block;
+}
+
+.page-package-report .pr-stat-label {
+    font-size: .78rem;
+    color: var(--pr-muted);
+}
+
+.page-package-report .pr-stat.is-danger .pr-stat-icon {
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+    color: var(--danger);
+}
+
+.page-package-report .pr-stat.is-warning .pr-stat-icon {
+    background: color-mix(in srgb, var(--warning) 24%, transparent);
+    color: #b8860b;
+}
+
+.page-package-report .pr-stat.is-success .pr-stat-icon {
+    background: color-mix(in srgb, var(--success) 14%, transparent);
+    color: var(--success);
+}
+
+/* ─── فیلترها ──────────────────────────────────────────────── */
+.page-package-report .pr-filters {
+    background: var(--pr-surface);
+    border: 1px solid var(--pr-border);
+    border-radius: var(--pr-radius);
+    box-shadow: var(--pr-shadow);
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.page-package-report .pr-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 160px;
+}
+
+.page-package-report .pr-filter-field label {
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--pr-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.page-package-report .pr-filter-field select {
+    font-family: inherit;
+    font-size: .85rem;
+    color: var(--pr-text);
+    padding: 8px 12px;
+    border: 1px solid var(--pr-border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-light);
+    cursor: pointer;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.page-package-report .pr-filter-field select:focus {
+    outline: none;
+    border-color: var(--pr-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pr-accent) 16%, transparent);
+}
+
+.page-package-report .pr-btn {
+    font-family: inherit;
+    font-size: .85rem;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all var(--transition);
+    text-decoration: none;
+}
+
+.page-package-report .pr-btn-primary {
+    background: var(--pr-accent);
+    color: #fff;
+}
+
+.page-package-report .pr-btn-primary:hover {
+    background: var(--primary-dark);
+    color: #fff;
+}
+
+.page-package-report .pr-btn-ghost {
+    background: transparent;
+    border-color: var(--pr-border);
+    color: var(--pr-muted);
+}
+
+.page-package-report .pr-btn-ghost:hover {
+    border-color: var(--pr-accent);
+    color: var(--pr-accent);
+}
+
+/* ─── جدول ─────────────────────────────────────────────────── */
+.page-package-report .pr-card {
+    background: var(--pr-surface);
+    border: 1px solid var(--pr-border);
+    border-radius: var(--pr-radius);
+    box-shadow: var(--pr-shadow);
+    overflow: hidden;
+}
+
+.page-package-report .pr-table-wrap {
+    overflow-x: auto;
+}
+
+.page-package-report .pr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .85rem;
+}
+
+.page-package-report .pr-table thead th {
+    background: var(--bg-light);
+    color: var(--pr-muted);
+    font-size: .76rem;
+    font-weight: 700;
+    text-align: right;
+    padding: 11px 14px;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--pr-border);
+}
+
+.page-package-report .pr-table tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--light-gray);
+    color: var(--pr-text);
+    vertical-align: middle;
+}
+
+.page-package-report .pr-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.page-package-report .pr-table tbody tr:hover {
+    background: color-mix(in srgb, var(--pr-accent) 5%, transparent);
+}
+
+.page-package-report .pr-code {
+    font-family: ui-monospace, "Cascadia Code", monospace;
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--pr-accent);
+    white-space: nowrap;
+}
+
+.page-package-report .pr-sub {
+    display: block;
+    font-size: .72rem;
+    color: var(--pr-muted);
+    font-family: ui-monospace, "Cascadia Code", monospace;
+}
+
+/* ─── دلیل بایگانی ─────────────────────────────────────────── */
+.page-package-report .pr-reason {
+    display: block;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .76rem;
+    font-style: italic;
+    color: var(--pr-muted);
+}
+
+/* ─── نشان‌ها ──────────────────────────────────────────────── */
+.page-package-report .pr-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: .74rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    background: var(--light-gray);
+    color: var(--pr-muted);
+}
+
+.page-package-report .pr-badge.is-danger {
+    background: color-mix(in srgb, var(--danger) 16%, transparent);
+    color: #a63a22;
+}
+
+.page-package-report .pr-badge.is-warning {
+    background: color-mix(in srgb, var(--warning) 30%, transparent);
+    color: #8a6400;
+}
+
+.page-package-report .pr-badge.is-info {
+    background: color-mix(in srgb, var(--info) 14%, transparent);
+    color: var(--info);
+}
+
+.page-package-report .pr-badge.is-success {
+    background: color-mix(in srgb, var(--success) 16%, transparent);
+    color: #00795f;
+}
+
+.page-package-report .pr-badge.is-muted {
+    background: var(--light-gray);
+    color: var(--pr-muted);
+}
+
+/* ─── نوار پیشرفت بار ──────────────────────────────────────── */
+.page-package-report .pr-load-track {
+    width: 84px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--light-gray);
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.page-package-report .pr-load-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--pr-accent);
+    transition: width var(--transition);
+}
+
+.page-package-report .pr-load-fill.is-critical {
+    background: var(--danger);
+}
+
+.page-package-report .pr-load-fill.is-high {
+    background: var(--warning);
+}
+
+.page-package-report .pr-load-fill.is-light {
+    background: var(--success);
+}
+
+/* ─── حالت خالی ────────────────────────────────────────────── */
+.page-package-report .pr-empty {
+    text-align: center;
+    padding: 56px 20px;
+    color: var(--pr-muted);
+}
+
+.page-package-report .pr-empty i {
+    font-size: 2.4rem;
+    opacity: .35;
+    display: block;
+    margin-bottom: 14px;
+}
+
+.page-package-report .pr-empty strong {
+    display: block;
+    font-size: .95rem;
+    color: var(--pr-text);
+    margin-bottom: 6px;
+}
+
+/* ─── افزوده‌های گزارش عوامل ────────────────────────────────── */
+.page-package-report .pr-header-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.page-package-report .pr-filter-meta {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .78rem;
+    color: var(--pr-muted);
+}
+
+.page-package-report .pr-pct {
+    display: inline-block;
+    margin-inline-start: 8px;
+    font-size: .74rem;
+    color: var(--pr-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ─── واکنش‌گرایی ──────────────────────────────────────────── */
+@media (max-width: 768px) {
+    .page-package-report .pr-filters {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .page-package-report .pr-filter-field {
+        min-width: 0;
+    }
+
+    .page-package-report .pr-table {
+        font-size: .8rem;
+    }
+
+    .page-package-report .pr-hide-sm {
+        display: none;
+    }
+
+    .page-package-report .pr-filter-meta {
+        margin-inline-start: 0;
+    }
+}

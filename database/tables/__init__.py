@@ -35,7 +35,6 @@ from . import document_events
 from . import document_references
 from . import document_completion_requests
 from . import document_attachments
-from . import document_alarms
 from . import document_watchers
 
 # ═══════ ★★★ جداول جدید: پکیج سند مستقل (Work Package) ★★★ ═══════
@@ -47,6 +46,9 @@ from . import document_package_deficiencies
 from . import document_package_attachments
 from . import document_package_wp_links
 from . import document_package_references
+from . import document_package_steps
+from . import document_package_scans
+from . import document_package_alarms
 
 
 TABLES = [
@@ -81,7 +83,6 @@ TABLES = [
     document_references,
     document_completion_requests,
     document_attachments,
-    document_alarms,
     document_watchers,
 
     # --- ★★★ پکیج سند جدید (مستقل) ★★★ ---
@@ -93,6 +94,9 @@ TABLES = [
     document_package_attachments,
     document_package_wp_links,  # ★ جدید
     document_package_references,  # ★ جدید
+    document_package_steps,  # ★ جدید
+    document_package_scans,  # ★ جدید
+    document_package_alarms,  # ★ جدید — هشدارها با dedupe
 ]
 
 __all__ = ["TABLES", "create_all", "create_indexes"]

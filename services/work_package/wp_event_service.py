@@ -33,6 +33,58 @@ class EventType:
     SLA_RECALCULATED = "sla_recalculated"
     OVERDUE_DETECTED = "overdue_detected"
     STAGE_CHANGED = "stage_changed"
+    RESPONSE_LINKED = "response_linked"
+    REOPENED = "reopened"
+
+
+#: برچسب فارسی انواع رویداد — تنها منبع حقیقت برای نمایش در خط زمانی
+EVENT_LABELS = {
+    EventType.REGISTERED: "ثبت سند",
+    EventType.SENT_TO_MANAGEMENT: "ارسال به مدیریت",
+    EventType.RETURNED_FROM_MANAGEMENT: "بازگشت از مدیریت",
+    EventType.ROUTED_TO_SUPERVISOR: "ارجاع به سرپرست",
+    EventType.ROUTED_TO_EXPERT: "ارجاع به کارشناس",
+    EventType.EXPERT_ACCEPTED: "پذیرش کارشناس",
+    EventType.DEFICIENCY_REQUESTED: "درخواست رفع نقص",
+    EventType.DEFICIENCY_FULFILLED: "رفع نقص",
+    EventType.RESPONSE_PREPARED: "تهیه‌ی پاسخ",
+    EventType.RESPONSE_APPROVED_BY_SUPERVISOR: "تأیید پاسخ توسط سرپرست",
+    EventType.RESPONSE_APPROVED_BY_MANAGEMENT: "تأیید پاسخ توسط مدیریت",
+    EventType.RESPONSE_SENT: "ارسال پاسخ",
+    EventType.FINALIZED: "نهایی‌سازی",
+    EventType.ARCHIVED: "بایگانی",
+    EventType.CANCELLED: "لغو",
+    EventType.ATTACHMENT_ADDED: "افزودن پیوست",
+    EventType.ATTACHMENT_DELETED: "حذف پیوست",
+    EventType.SLA_RECALCULATED: "بازمحاسبه‌ی مهلت",
+    EventType.OVERDUE_DETECTED: "تشخیص تأخیر",
+    EventType.STAGE_CHANGED: "تغییر مرحله",
+    EventType.RESPONSE_LINKED: "اتصال پاسخ",
+    EventType.REOPENED: "بازگشایی",
+}
+
+#: برچسب فارسی منبع محاسبه‌ی SLA
+SLA_SOURCE_LABELS = {
+    "default": "پیش‌فرض سیستم",
+    "group": "گروه سند",
+    "subgroup": "زیرگروه سند",
+    "contractor": "پیمانکار",
+    "project": "پروژه",
+    "manual": "تنظیم دستی",
+    "package": "پکیج سند",
+}
+
+
+def event_label(code: str) -> str:
+    """برچسب فارسی نوع رویداد؛ در صورت ناشناس‌بودن خود کد."""
+    return EVENT_LABELS.get(code) or code
+
+
+def sla_source_label(code: str | None) -> str:
+    """برچسب فارسی منبع SLA."""
+    if not code:
+        return "-"
+    return SLA_SOURCE_LABELS.get(code) or code
 
 
 # ============================================================

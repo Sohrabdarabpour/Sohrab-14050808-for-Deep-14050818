@@ -4,6 +4,7 @@
 فقط همین فایل را باز کنید.
 """
 
+import logging
 import os
 from datetime import datetime
 
@@ -11,6 +12,9 @@ from config import Config
 
 from ..connection import get_connection
 from helpers.date_helper import now_tehran, now_tehran_str
+
+
+logger = logging.getLogger(__name__)
 
 
 def create_contractor(
@@ -41,7 +45,7 @@ def create_contractor(
         return cursor.lastrowid
     except Exception as e:
         connection.rollback()
-        print(f"❌ خطا در ایجاد پیمانکار: {e}")
+        logger.exception(f"خطا در ایجاد پیمانکار: {e}")
         return None
     finally:
         connection.close()

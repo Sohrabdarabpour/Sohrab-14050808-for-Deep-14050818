@@ -16,8 +16,13 @@ from . import wp_event_service
 # ============================================================
 # ★ محاسبه‌ی SLA
 # ============================================================
-def recalculate_sla(package_id: int, actor_id: int | None = None) -> dict:
-    """محاسبه‌ی مجدد SLA بر اساس گروه/زیرگروه."""
+def recalculate_sla(package_id: int, actor_id: int | None = None,
+                    start_date: str | None = None) -> dict:
+    """محاسبه‌ی مجدد SLA بر اساس گروه/زیرگروه.
+
+    ``start_date`` اختیاری است: هنگام بازگشایی سند، مهلت باید از
+    تاریخ امروز شمرده شود نه از تاریخ دریافت اولیه.
+    """
     connection = get_connection()
     try:
         row = connection.execute("""
@@ -27,7 +32,11 @@ def recalculate_sla(package_id: int, actor_id: int | None = None) -> dict:
         if not row:
             return {"ok": False, "error": "سند پیدا نشد"}
 
-        start_date = row["date_received"] or datetime.now().strftime("%Y/%m/%d")
+        start_date = (
+            start_date
+            or row["date_received"]
+            or datetime.now().strftime("%Y/%m/%d")
+        )
         days, source = _resolve_sla_days(
             connection, row["group_id"], row["subgroup_id"],
         )
@@ -57,7 +66,10 @@ def recalculate_sla(package_id: int, actor_id: int | None = None) -> dict:
             package_id=package_id,
             actor_id=actor_id,
             event_type=wp_event_service.EventType.SLA_RECALCULATED,
-            summary=f"SLA محاسبه شد: {days} روز کاری ({source})",
+            summary=(
+                f"مهلت پاسخ محاسبه شد: {days} روز کاری "
+                f"({wp_event_service.sla_source_label(source)})"
+            ),
             payload={
                 "sla_days": days, "sla_source": source,
                 "response_due_date": due_date,
@@ -68,10 +80,24 @@ def recalculate_sla(package_id: int, actor_id: int | None = None) -> dict:
     except Exception:
         pass
 
+    # نسخه‌ی شمسی برای نمایش در رابط کاربری
+    from helpers.date_helper import DateHelper
+    try:
+        due_jalali = DateHelper.format_jalali(due_date)
+    except Exception:  # noqa: BLE001
+        due_jalali = due_date
+    try:
+        start_jalali = DateHelper.format_jalali(start_date)
+    except Exception:  # noqa: BLE001
+        start_jalali = start_date
+
     return {
         "ok": True,
         "sla_days": days, "sla_source": source,
         "response_due_date": due_date,
+        "response_due_date_jalali": due_jalali,
+        "sla_start_date": start_date,
+        "sla_start_date_jalali": start_jalali,
         "is_overdue": bool(is_overdue),
         "overdue_days": overdue_days,
     }
@@ -171,6 +197,53 @@ def _working_days_between(start_str, end_str):
             return 0
 
 
+def sla_progress(package: dict) -> dict:
+    """وضعیت پیشرفت مهلت پاسخ برای نمایش گرافیکی.
+
+    خروجی برای هر سندی قابل استفاده است؛ اگر تاریخ‌ها ناقص باشند
+    ``available=False`` برمی‌گردد تا قالب نمایش جایگزین نشان دهد.
+
+    نکته: مقدارها باید **میلادی** باشند (پیش از تبدیل به شمسی).
+    """
+    total = package.get("sla_effective_days") or package.get("sla_days") or 0
+    start = package.get("sla_start_date")
+    due = package.get("response_due_date")
+
+    empty = {
+        "available": False, "percent": 0, "elapsed": 0, "remaining": 0,
+        "total": total or 0, "state": "unknown", "state_label": "-",
+    }
+    if not start or not due or not total or total <= 0:
+        return empty
+
+    today = datetime.now().strftime("%Y/%m/%d")
+    used = _working_days_between(start, today)
+    overdue = _working_days_between(due, today)
+    remaining = max(0, int(total) - used)
+
+    if overdue > 0:
+        state, label, percent = "overdue", "گذشته از مهلت", 100
+    elif remaining == 0:
+        state, label, percent = "due", "امروز آخرین مهلت", 100
+    else:
+        percent = max(0, min(100, round(used * 100 / int(total))))
+        if percent >= 75:
+            state, label = "near", "نزدیک مهلت"
+        else:
+            state, label = "ok", "در مهلت"
+
+    return {
+        "available": True,
+        "percent": percent,
+        "elapsed": used,
+        "remaining": remaining,
+        "overdue": overdue,
+        "total": int(total),
+        "state": state,
+        "state_label": label,
+    }
+
+
 def preview_sla(group_id: int | None, subgroup_id: int | None,
                 start_date: str | None = None) -> dict:
     """
@@ -192,12 +265,17 @@ def preview_sla(group_id: int | None, subgroup_id: int | None,
         due_jalali = DateHelper.format_jalali(due)
     except Exception:
         due_jalali = due
+    try:
+        start_jalali = DateHelper.format_jalali(start_date)
+    except Exception:
+        start_jalali = start_date
 
     return {
         "ok": True,
         "sla_days": days,
         "sla_source": source,
         "start_date": start_date,
+        "start_date_jalali": start_jalali,
         "response_due_date": due,
         "response_due_date_jalali": due_jalali,
     }

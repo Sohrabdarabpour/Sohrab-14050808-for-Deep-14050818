@@ -10,32 +10,35 @@ def register_cli(app):
     @app.cli.command("alarms-scan")
     @with_appcontext
     def alarms_scan():
-        """اسکن همه‌ی هشدارها (ارجاع + سند) و ارسال notifications."""
-        from services.documents import alarm_service
-        result = alarm_service.scan_all()
-        click.echo(f"✅ اسکن کامل شد")
+        """اسکن هشدارهای پکیج‌های سند (ارجاع + مهلت کل)."""
+        from services.work_package import wp_alarm_service
+
+        result = wp_alarm_service.scan_all()
+        click.echo("✅ اسکن هشدارهای پکیج سند کامل شد")
         click.echo(f"   ارجاع‌ها: {result['assignments']['total']}")
-        click.echo(f"   اسناد:   {result['documents']['total']}")
+        click.echo(f"   پکیج‌ها: {result['documents']['total']}")
         click.echo(f"   مجموع:   {result['total_created']}")
 
     @app.cli.command("refresh-overdue")
     @with_appcontext
     def refresh_overdue():
-        """به‌روزرسانی پرچم دیرکرد همه‌ی اسناد."""
-        from services.documents import sla_service
-        result = sla_service.refresh_overdue_flags()
-        click.echo(f"✅ {result['total']} سند به‌روز شد")
+        """به‌روزرسانی پرچم دیرکرد همه‌ی پکیج‌های سند."""
+        from services.work_package import wp_sla_service
+
+        result = wp_sla_service.refresh_overdue_flags()
+        click.echo(f"✅ {result['total']} پکیج سند به‌روز شد")
 
     @app.cli.command("recalc-sla")
-    @click.argument("document_id", type=int)
+    @click.argument("package_id", type=int)
     @with_appcontext
-    def recalc_sla(document_id):
-        """محاسبه‌ی مجدد SLA یک سند."""
-        from services.documents import sla_service
-        result = sla_service.recalculate_sla(document_id, actor_id=None)
-        if result["ok"]:
+    def recalc_sla(package_id):
+        """محاسبه‌ی مجدد SLA یک پکیج سند."""
+        from services.work_package import wp_sla_service
+
+        result = wp_sla_service.recalculate_sla(package_id, actor_id=None)
+        if result.get("ok"):
             click.echo(f"✅ مهلت: {result['sla_days']} روز ({result['sla_source']})")
             click.echo(f"   سررسید: {result['response_due_date']}")
             click.echo(f"   دیرکرد: {result['overdue_days']} روز")
         else:
-            click.echo(f"❌ {result['error']}", err=True)
+            click.echo(f"❌ {result.get('error')}", err=True)

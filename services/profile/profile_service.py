@@ -1,5 +1,9 @@
+import logging
 from database.connection import get_connection
 from security.passwords import hash_password, verify_password
+
+
+logger = logging.getLogger(__name__)
 
 
 class ProfileService:
@@ -112,7 +116,7 @@ class ProfileService:
             connection.commit()
             return True
         except Exception as e:
-            print(f"Error update_profile: {e}")
+            logger.exception(f"Error update_profile: {e}")
             connection.rollback()
             return False
         finally:
@@ -138,7 +142,7 @@ class ProfileService:
             connection.commit()
             return True
         except Exception as e:
-            print(f"Error update_avatar: {e}")
+            logger.exception(f"Error update_avatar: {e}")
             connection.rollback()
             return False
         finally:
@@ -202,7 +206,7 @@ class ProfileService:
             return True
 
         except Exception as e:
-            print(f"Error change_password: {e}")
+            logger.exception(f"Error change_password: {e}")
             connection.rollback()
             return False
         finally:

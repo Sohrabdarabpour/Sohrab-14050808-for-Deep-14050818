@@ -1,7 +1,7 @@
 """روت‌های پیوست سند: آپلود، پیش‌نمایش، دانلود، لیست، حذف.
 
-سازگار با ساختار موجود: از همان documents_bp که در documents_routes.py
-تعریف شده استفاده می‌کند.
+همه‌ی روت‌ها روی ``documents_bp`` (تعریف‌شده در ``routes/documents/bp.py``)
+ثبت می‌شوند.
 """
 
 import os
@@ -16,7 +16,7 @@ from config import Config
 from database.connection import get_connection
 from services.documents import event_service, storage_service
 
-from .documents_routes import documents_bp
+from .bp import documents_bp
 
 
 # ============================================================

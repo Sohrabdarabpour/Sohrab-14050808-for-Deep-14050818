@@ -9,6 +9,16 @@ try:
 except ImportError:  # pragma: no cover
     pass
 
+# ★ کنسول ویندوز (cp1256/cp437) متن فارسی را کدگذاری نمی‌کند و
+#   print()های migration باعث UnicodeEncodeError و کرش startup می‌شدند.
+#   config نخستین ماژولی است که import می‌شود، پس بهترین جای اصلاح است.
+try:
+    from helpers.console import harden_console as _harden_console
+
+    _harden_console()
+except Exception:  # pragma: no cover - هرگز نباید startup را بشکند
+    pass
+
 
 def _env_bool(name, default=False):
     """خواندن متغیر محیطی بولی (1/true/yes/on)."""

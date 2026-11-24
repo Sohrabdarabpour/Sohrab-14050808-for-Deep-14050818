@@ -1,5 +1,7 @@
 """فرم ثبت سریع پکیج سند."""
 
+import logging
+
 from flask import (
     flash, redirect, render_template, request, session, url_for,
 )
@@ -9,6 +11,8 @@ from helpers.date_helper import DateHelper
 from services.work_package import wp_service, wp_sla_service
 
 from . import work_package_bp
+
+logger = logging.getLogger(__name__)
 
 
 def _uid():
@@ -45,6 +49,27 @@ def _to_int(val):
         return None
 
 
+def _reply_target():
+    """هدف پاسخ از ``?reply_to=<id>`` برای پیش‌پرکردن فرم.
+
+    فقط اسناد موجود بازگردانده می‌شوند تا شناسه‌ی نامعتبر باعث خطا نشود.
+    """
+    reply_id = _to_int(request.args.get("reply_to"))
+    if not reply_id:
+        return None
+
+    connection = get_connection()
+    try:
+        row = connection.execute(
+            """SELECT id, dfc_code, subject, work_package_code
+                 FROM document_packages WHERE id = ?""",
+            (reply_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+    return dict(row) if row else None
+
+
 # ============================================================
 # ★ ثبت سریع
 # ============================================================
@@ -78,12 +103,10 @@ def new_package():
         reference_no = references[0] if references else None
 
         # ★ دیباگ
-        print(f"\n=== ROUTE DEBUG ===")
-        print(f"  refs_with_bracket: {references_with_bracket}")
-        print(f"  refs_without_bracket: {references_without_bracket}")
-        print(f"  merged_references: {references}")
-        print(f"  reference_no (first): {reference_no}")
-        print(f"  form keys: {list(request.form.keys())}")
+        logger.debug(
+            "new_package: refs=%s primary=%s form_keys=%s",
+            references, reference_no, list(request.form.keys()),
+        )
 
         # WPهای انتخاب‌شده
         selected_wps = request.form.getlist("selected_wps[]")
@@ -112,12 +135,11 @@ def new_package():
                 description=request.form.get("description", "").strip() or None,
                 contractor_id=_to_int(request.form.get("contractor_id")),
                 project_id=_to_int(request.form.get("project_id")),
+                response_to_id=_to_int(request.form.get("response_to_id")),
                 force_new_wp=use_force_new,
             )
         except Exception as exc:
-            print(f"❌ register_package exception: {exc}")
-            import traceback
-            traceback.print_exc()
+            logger.exception("new_package: register_package failed")
             flash(f"خطا در ثبت: {exc}", "danger")
             return render_template(
                 "work_package/new.html",
@@ -125,12 +147,11 @@ def new_package():
                 **_choices(),
             )
 
-        print(f"\n=== new_package result ===")
-        print(f"  ok: {result.get('ok')}")
-        print(f"  error: {result.get('error')}")
-        print(f"  package_id: {result.get('package_id')}")
-        print(f"  dfc_code: {result.get('dfc_code')}")
-        print(f"  references_count: {result.get('references_count')}")
+        logger.debug(
+            "new_package: ok=%s package_id=%s dfc=%s refs=%s",
+            result.get("ok"), result.get("package_id"),
+            result.get("dfc_code"), result.get("references_count"),
+        )
 
         if not result["ok"]:
             flash(result.get("error", "خطا در ثبت"), "danger")
@@ -151,13 +172,13 @@ def new_package():
                     primary_wp=selected_wps[0],
                 )
             except Exception as exc:
-                print(f"⚠️ link_package_to_wps error: {exc}")
+                logger.warning("new_package: link_package_to_wps failed: %s", exc)
 
         try:
             if package_id:
                 wp_sla_service.recalculate_sla(package_id, actor_id=_uid())
         except Exception as exc:
-            print(f"⚠️ recalculate_sla error: {exc}")
+            logger.warning("new_package: recalculate_sla failed: %s", exc)
 
         flash(
             f"سند با کد {result['dfc_code']} در پکیج "
@@ -172,5 +193,6 @@ def new_package():
     return render_template(
         "work_package/new.html",
         draft={},
+        reply_to=_reply_target(),
         **_choices(),
     )

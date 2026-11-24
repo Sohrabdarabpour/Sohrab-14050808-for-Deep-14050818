@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}گزارش بار کاری{% endblock %}
+
+{% block body_class %}page-package-report page-package-workload{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reports/_package_report.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="pr-header">
+    <h1 class="pr-title">
+        <span class="pr-title-icon"><i class="fa-solid fa-user-clock"></i></span>
+        <span>
+            گزارش بار کاری کارشناسان
+            <small>حجم ارجاع‌های باز به تفکیک هر کاربر</small>
+        </span>
+    </h1>
+    <a href="{{ url_for('reports.package_overdue_report') }}" class="pr-btn pr-btn-ghost">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        گزارش دیرکرد
+    </a>
+</div>
+
+<div class="pr-summary">
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-users"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.users }}</strong>
+            <span class="pr-stat-label">کاربران دارای کار باز</span>
+        </div>
+    </div>
+    <div class="pr-stat is-warning">
+        <span class="pr-stat-icon"><i class="fa-solid fa-inbox"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.open_total }}</strong>
+            <span class="pr-stat-label">کل ارجاع‌های باز</span>
+        </div>
+    </div>
+    <div class="pr-stat is-danger">
+        <span class="pr-stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.overdue_total }}</strong>
+            <span class="pr-stat-label">ارجاع‌های دیرکرد</span>
+        </div>
+    </div>
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-scale-balanced"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.avg_load }}</strong>
+            <span class="pr-stat-label">میانگین بار هر کاربر</span>
+        </div>
+    </div>
+    <div class="pr-stat is-danger">
+        <span class="pr-stat-icon"><i class="fa-solid fa-gauge-high"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.critical }}</strong>
+            <span class="pr-stat-label">کاربران با بار بحرانی</span>
+        </div>
+    </div>
+</div>
+
+<form method="GET" class="pr-filters">
+    <div class="pr-filter-field">
+        <label for="roleFilter"><i class="fa-solid fa-user-tag"></i> نقش</label>
+        <select id="roleFilter" name="role">
+            <option value="all" {% if selected_role=='all' %}selected{% endif %}>همه نقش‌ها</option>
+            {% for item in roles %}
+            <option value="{{ item.code }}" {% if selected_role==item.code %}selected{% endif %}>{{ item.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="pr-btn pr-btn-primary">
+        <i class="fa-solid fa-filter"></i>
+        اعمال فیلتر
+    </button>
+    <a href="{{ url_for('reports.package_workload_report') }}" class="pr-btn pr-btn-ghost">
+        <i class="fa-solid fa-filter-circle-xmark"></i>
+        پاک کردن
+    </a>
+</form>
+
+<div class="pr-card">
+    {% if not items %}
+    <div class="pr-empty">
+        <i class="fa-solid fa-mug-hot"></i>
+        <strong>هیچ کار باز وجود ندارد</strong>
+        <span>در حال حاضر هیچ ارجاع فعالی برای کاربران ثبت نشده است.</span>
+    </div>
+    {% else %}
+    <div class="pr-table-wrap">
+        <table class="pr-table">
+            <thead>
+                <tr>
+                    <th>کاربر</th>
+                    <th>نقش</th>
+                    <th>کار باز</th>
+                    <th>بار</th>
+                    <th>دیرکرد</th>
+                    <th>نزدیک‌ترین سررسید</th>
+                    <th class="pr-hide-sm">آخرین ارجاع</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                {% set pct = (item.open_count * 5) if (item.open_count * 5) < 100 else 100 %}
+                <tr>
+                    <td><strong>{{ item.user_name }}</strong></td>
+                    <td>
+                        {% if item.user_role == 'expert' %}
+                        <span class="pr-badge is-info">کارشناس</span>
+                        {% elif item.user_role == 'supervisor' %}
+                        <span class="pr-badge is-muted">سرپرست</span>
+                        {% elif item.user_role == 'manager' %}
+                        <span class="pr-badge is-muted">مدیر</span>
+                        {% else %}
+                        <span class="pr-badge is-muted">{{ item.user_role or '—' }}</span>
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ item.open_count }}</strong></td>
+                    <td>
+                        <span class="pr-load-track">
+                            <span class="pr-load-fill is-{{ item.load_level }}" style="width: {{ pct }}%"></span>
+                        </span>
+                    </td>
+                    <td>
+                        {% if item.overdue_count > 0 %}
+                        <span class="pr-badge is-danger">{{ item.overdue_count }}</span>
+                        {% else %}
+                        <span class="pr-badge is-success">۰</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.next_due_jalali %}
+                        {{ item.next_due_jalali }}
+                        {% if item.days_left is not none %}
+                            {% if item.days_left < 0 %}
+                            <span class="pr-badge is-danger" style="margin-inline-start:6px;">{{ -item.days_left }} روز گذشته</span>
+                            {% elif item.days_left <= 2 %}
+                            <span class="pr-badge is-warning" style="margin-inline-start:6px;">{{ item.days_left }} روز مانده</span>
+                            {% endif %}
+                        {% endif %}
+                        {% else %}
+                        —
+                        {% endif %}
+                    </td>
+                    <td class="pr-hide-sm">{{ item.last_assigned or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

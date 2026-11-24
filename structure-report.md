@@ -482,7 +482,7 @@ __all__ = ["init_db"] + list(_REPOSITORY_EXPORTS)
 ```
 services/user_service.py     → services/users/user_service.py
 services/avatar_service.py   → services/users/avatar_service.py
-services/document_service.py → services/documents/document_service.py
+services/documents/package_service.py → services/documents/package_service.py (قدیمی‌ها حذف شدند)
 services/department_*.py (۵) → services/departments/
 services/*_report_service.py → services/reports/
 forms/auth_forms.py          → forms/auth/forms.py
@@ -971,11 +971,12 @@ class LLMTools(ExtraToolsMixin):
 | `services/ai/sanitizer.py` | **جدید** — پاک‌سازی HTML با allowlist (تگ/صفت/`style`/`href`) |
 | `services/ai/assistant_service.py` | خروجی LLM پیش از نمایش sanitize می‌شود |
 | `helpers/date_helper.py` | اصلاح `get_jalali_year` برای ورودی میلادی |
-| `services/documents/document_service.py` | `get_page()` و `get_statistics()` با SQL؛ `get_available_years()` فقط ستون تاریخ را می‌خواند |
-| `routes/documents/documents_routes.py` | صفحه‌بندی + آمار SQL |
-| `templates/documents/index.html` | **بازسازی کامل** (نوار ابزار، سه پنل آمار، کارت اسناد، صفحه‌بندی) |
+| ~~`services/documents/document_service.py`~~ | **حذف شد** — جایگزین: `services/work_package/wp_package_service.py` |
+| ~~`routes/documents/documents_routes.py`~~ | **حذف شد** — جایگزین: `routes/work_package/wp_routes.py` |
+| ~~`templates/documents/index.html`~~ | **حذف شد** — جایگزین: `templates/work_package/list.html` |
+| `routes/documents/archive_routes.py` | نگه داشته شد: فقط نمای سند بایگانی `/documents/view/<id>` برای لینک‌های جستجو/داشبورد/اعلان‌ها |
 | `static/css/pages/documents.css` | استایل صفحه‌بندی، لینک کارت و لینک جستجو |
-| `tests/test_documents_page.py` · `tests/test_sanitizer.py` | **جدید** — ۳۷ تست (CSRF + sanitizer + صفحه اسناد) |
+| `tests/test_sanitizer.py` | **جدید** — تست sanitizer |
 
 ## ۱۶-۳. کارایی صفحه اسناد
 
@@ -1029,7 +1030,7 @@ class LLMTools(ExtraToolsMixin):
 | `database/seeds/holidays.py` | **جدید** — ۱۰ تعطیل رسمی ثابت × ۳ سال (۳۰ رکورد) |
 | `services/calendar/working_days.py` | **جدید** — روز کاری، جمع/تفریق، شمارش، وضعیت ماه |
 | `services/calendar/holiday_service.py` | **جدید** — منطق تعطیلات روی repository |
-| `services/documents/sla.py` | **جدید** — اولویت زیرگروه → گروه → پیش‌فرض + ذخیره روی سند |
+| `services/work_package/wp_sla_service.py` | **جدید** — اولویت زیرگروه → گروه → پیش‌فرض + ذخیره روی سند (جایگزین `services/documents/sla.py`) |
 | `forms/calendar/forms.py` | **جدید** — فرم WTForms با اعتبارسنجی تاریخ شمسی |
 | `routes/calendar/` | **جدید** — صفحهٔ تقویم، افزودن/حذف تعطیلی |
 | `templates/calendar/index.html` + `static/css/pages/calendar.css` | **جدید** — ماه شمسی، آمار، ماشین‌حساب، کلیک روی روز |

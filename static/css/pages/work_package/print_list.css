@@ -1,0 +1,347 @@
+/* ═══════════════════════════════════════════════════════════
+   نسخه‌ی چاپی فهرست پکیج‌های سند — صفحه‌ی مستقل
+   ═══════════════════════════════════════════════════════════ */
+
+@page {
+    size: A4 landscape;
+    margin: 12mm 10mm;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body.page-wp-print {
+    margin: 0;
+    padding: 0;
+    background: #eef1f5;
+    font-family: "Vazirmatn", Tahoma, Arial, sans-serif;
+    font-size: 12px;
+    color: #1f2d3d;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+/* ═══ نوار ابزار (در چاپ پنهان) ═══ */
+.wp-print-toolbar {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    padding: 10px 14px;
+    background: #ffffff;
+    border-bottom: 1px solid #d8dee7;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.wp-print-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 16px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: #1b698b;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s ease;
+}
+
+.wp-print-btn:hover {
+    background: #155270;
+}
+
+.wp-print-btn-ghost {
+    background: #ffffff;
+    color: #1b698b;
+    border-color: #c3d3dd;
+}
+
+.wp-print-btn-ghost:hover {
+    background: #f2f7fa;
+}
+
+/* ═══ برگه ═══ */
+.wp-print-sheet {
+    background: #ffffff;
+    max-width: 1180px;
+    margin: 16px auto 40px;
+    padding: 22px 26px 26px;
+    border-radius: 10px;
+    box-shadow: 0 2px 14px rgba(20, 40, 60, 0.09);
+}
+
+/* ═══ سربرگ ═══ */
+.wp-print-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #1b698b;
+    margin-bottom: 12px;
+}
+
+.wp-print-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.wp-print-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    background: #e8f2f7;
+    color: #1b698b;
+    font-size: 18px;
+}
+
+.wp-print-head h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: #14364a;
+}
+
+.wp-print-head p {
+    margin: 2px 0 0;
+    font-size: 11px;
+    color: #7b8794;
+}
+
+.wp-print-meta {
+    text-align: left;
+    font-size: 11px;
+    color: #55636f;
+    line-height: 1.9;
+    white-space: nowrap;
+}
+
+.wp-print-meta span {
+    color: #8b96a1;
+}
+
+.wp-print-meta strong {
+    color: #1f2d3d;
+    font-weight: 600;
+}
+
+/* ═══ فیلترها ═══ */
+.wp-print-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 9px 11px;
+    background: #f6f9fb;
+    border: 1px solid #e2eaf0;
+    border-radius: 7px;
+    margin-bottom: 14px;
+    font-size: 11px;
+}
+
+.wp-print-filters-label {
+    font-weight: 700;
+    color: #4a5865;
+    margin-left: 2px;
+}
+
+.wp-print-chip {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 20px;
+    background: #ffffff;
+    border: 1px solid #cfdde6;
+    color: #2f4a5c;
+}
+
+.wp-print-chip-empty {
+    color: #8b96a1;
+    border-style: dashed;
+}
+
+/* ═══ جدول ═══ */
+.wp-print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+}
+
+.wp-print-table thead th {
+    background: #1b698b;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 8px 7px;
+    text-align: right;
+    border: 1px solid #155270;
+    white-space: nowrap;
+}
+
+.wp-print-table tbody td {
+    padding: 6px 7px;
+    border: 1px solid #dde5ec;
+    vertical-align: middle;
+    text-align: right;
+}
+
+.wp-print-table tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+.wp-print-table tbody tr.is-overdue {
+    background: #fff6f5;
+}
+
+.wp-print-table tbody tr.is-overdue td {
+    border-color: #f0d5d2;
+}
+
+.col-num {
+    width: 34px;
+    text-align: center !important;
+    color: #7b8794;
+}
+
+.col-code {
+    width: 104px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    white-space: nowrap;
+}
+
+.col-subject {
+    min-width: 200px;
+}
+
+.col-contractor {
+    width: 120px;
+}
+
+.col-stage {
+    width: 90px;
+}
+
+.col-date {
+    width: 84px;
+    white-space: nowrap;
+}
+
+.col-status {
+    width: 96px;
+}
+
+.wp-print-wpcode {
+    display: inline-block;
+    margin-right: 5px;
+    padding: 0 5px;
+    border-radius: 3px;
+    background: #eef3f7;
+    color: #5a6b78;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+}
+
+.wp-print-stage {
+    color: #2f4a5c;
+}
+
+/* ═══ برچسب وضعیت ═══ */
+.wp-print-tag {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tag-ok {
+    background: #e6f5ec;
+    color: #1e7a45;
+}
+
+.tag-late {
+    background: #fdeae8;
+    color: #b4362a;
+}
+
+.tag-done {
+    background: #e8eef7;
+    color: #2c4a76;
+}
+
+.tag-muted {
+    background: #f0f2f4;
+    color: #6b7780;
+}
+
+/* ═══ پاورقی ═══ */
+.wp-print-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid #e2eaf0;
+    font-size: 10.5px;
+    color: #8b96a1;
+}
+
+.wp-print-empty {
+    padding: 40px 0;
+    text-align: center;
+    color: #8b96a1;
+    font-size: 13px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   قواعد چاپ
+   ═══════════════════════════════════════════════════════════ */
+@media print {
+    body.page-wp-print {
+        background: #ffffff;
+        font-size: 10px;
+    }
+
+    .wp-print-toolbar {
+        display: none !important;
+    }
+
+    .wp-print-sheet {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .wp-print-table {
+        font-size: 9.5px;
+    }
+
+    .wp-print-table thead {
+        display: table-header-group;
+    }
+
+    .wp-print-table tbody tr {
+        page-break-inside: avoid;
+    }
+
+    .wp-print-foot {
+        page-break-inside: avoid;
+    }
+
+    @page {
+        @bottom-center {
+            content: counter(page);
+        }
+    }
+}

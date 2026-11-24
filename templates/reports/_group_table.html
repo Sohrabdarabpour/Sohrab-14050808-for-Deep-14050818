@@ -1,0 +1,55 @@
+{#
+  ═══════════════════════════════════════════════════════════════
+  ماکرو جدول گروه‌بندی — برای گزارش‌های شمارشی ساده
+  استفاده:
+    {% from "reports/_group_table.html" import group_table %}
+    {{ group_table(rows=..., field="contractor", label="پیمانکار") }}
+  ═══════════════════════════════════════════════════════════════
+#}
+
+{% macro group_table(rows, field, label, total_label="تعداد اسناد") %}
+{% if not rows %}
+<div class="pr-empty">
+    <i class="fa-solid fa-inbox"></i>
+    <strong>داده‌ای برای نمایش نیست</strong>
+    <span>هیچ سندی با مقدار «{{ label }}» ثبت نشده است.</span>
+</div>
+{% else %}
+{% set grand = rows | sum(attribute="total") %}
+<div class="pr-table-wrap">
+    <table class="pr-table">
+        <thead>
+            <tr>
+                <th style="width:56px;">#</th>
+                <th>{{ label }}</th>
+                <th style="width:140px;">{{ total_label }}</th>
+                <th style="width:160px;">سهم</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            {% set share = (row.total * 100 / grand) if grand else 0 %}
+            {% set pct = share if share <= 100 else 100 %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td><strong>{{ row[field] }}</strong></td>
+                <td><span class="pr-badge is-info">{{ row.total }}</span></td>
+                <td>
+                    <span class="pr-load-track">
+                        <span class="pr-load-fill" style="width: {{ "%.1f"|format(pct) }}%"></span>
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="2"><strong>جمع کل</strong></td>
+                <td><strong>{{ grand }}</strong></td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+{% endif %}
+{% endmacro %}

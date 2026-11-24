@@ -4,6 +4,7 @@
 فقط همین فایل را باز کنید.
 """
 
+import logging
 import os
 from datetime import datetime
 
@@ -11,6 +12,9 @@ from config import Config
 
 from ..connection import get_connection
 from helpers.date_helper import now_tehran, now_tehran_str
+
+
+logger = logging.getLogger(__name__)
 
 
 def get_all_workflow_steps(only_active=True):
@@ -111,7 +115,7 @@ def create_note(
         return cursor.lastrowid
     except Exception as e:
         connection.rollback()
-        print(f"❌ خطا در ایجاد یادداشت: {e}")
+        logger.exception(f"خطا در ایجاد یادداشت: {e}")
         return None
     finally:
         connection.close()
@@ -175,7 +179,7 @@ def update_note(note_id, **kwargs):
         return True
     except Exception as e:
         connection.rollback()
-        print(f"❌ خطا در به‌روزرسانی یادداشت: {e}")
+        logger.exception(f"خطا در به‌روزرسانی یادداشت: {e}")
         return False
     finally:
         connection.close()
@@ -254,7 +258,7 @@ def create_note_event(
         return cursor.lastrowid
     except Exception as e:
         connection.rollback()
-        print(f"❌ خطا در ثبت رخداد: {e}")
+        logger.exception(f"خطا در ثبت رخداد: {e}")
         return None
     finally:
         connection.close()

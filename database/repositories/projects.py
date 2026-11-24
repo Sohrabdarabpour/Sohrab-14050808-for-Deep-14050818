@@ -4,6 +4,7 @@
 فقط همین فایل را باز کنید.
 """
 
+import logging
 import os
 from datetime import datetime
 
@@ -11,6 +12,9 @@ from config import Config
 
 from ..connection import get_connection
 from helpers.date_helper import now_tehran, now_tehran_str
+
+
+logger = logging.getLogger(__name__)
 
 
 def create_project(
@@ -111,7 +115,7 @@ def create_project(
         return cursor.lastrowid
     except Exception as e:
         connection.rollback()
-        print(f"❌ خطا در ایجاد پروژه: {e}")
+        logger.exception(f"خطا در ایجاد پروژه: {e}")
         return None
     finally:
         connection.close()
@@ -233,7 +237,7 @@ def update_project(project_id, **kwargs):
         return True
     except Exception as e:
         connection.rollback()
-        print(f"❌ خطا در به‌روزرسانی پروژه: {e}")
+        logger.exception(f"خطا در به‌روزرسانی پروژه: {e}")
         return False
     finally:
         connection.close()

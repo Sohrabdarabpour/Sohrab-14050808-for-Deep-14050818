@@ -7,6 +7,7 @@
 - مدیریت خطا و retry
 - لاگ دقیق در حالت debug
 """
+import logging
 import json
 import re
 import time
@@ -21,6 +22,9 @@ except ImportError:
 from services.ai.llm_config import LLMConfig
 from services.ai.llm_tools import LLMTools
 from helpers.date_helper import DateHelper
+
+
+logger = logging.getLogger(__name__)
 
 
 class LLMService:
@@ -313,7 +317,7 @@ class LLMService:
 
                     if debug:
                         elapsed = int((time.time() - start_time) * 1000)
-                        print(f"  🔧 {fn_name}({args}) → {elapsed}ms")
+                        logger.debug(f"{fn_name}({args}) → {elapsed}ms")
 
                 # ★ ادامه حلقه — LLM باید پاسخ نهایی رو بده
                 continue
@@ -334,7 +338,7 @@ class LLMService:
             elapsed_ms = int((time.time() - start_time) * 1000)
 
             if debug:
-                print(f"  ✅ پاسخ در {iteration + 1} iteration ({elapsed_ms}ms)")
+                logger.info(f"پاسخ در {iteration + 1} iteration ({elapsed_ms}ms)")
 
             return {
                 "success": True,

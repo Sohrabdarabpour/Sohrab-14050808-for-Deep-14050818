@@ -1,473 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ package.dfc_code }} — {{ package.subject }}{% endblock %}
 
-{% block styles %}
-<style>
-    /* ═══════════════════════════════════════════════════════════
-       صفحه‌ی پکیج سند — استایل مدرن
-       ═══════════════════════════════════════════════════════════ */
-    :root {
-        --primary: #1b698b;
-        --primary-dark: #145272;
-        --primary-light: #ebf8ff;
-        --success: #38a169;
-        --warning: #d69e2e;
-        --danger: #e53e3e;
-        --info: #3182ce;
-        --gray-50: #f7fafc;
-        --gray-100: #edf2f7;
-        --gray-200: #e2e8f0;
-        --gray-300: #cbd5e0;
-        --gray-600: #718096;
-        --gray-700: #4a5568;
-        --gray-800: #2d3748;
-    }
-
-    /* ═══ هدر پکیج ═══ */
-    .pkg-header {
-        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-        border-radius: 16px;
-        box-shadow: 0 4px 20px rgba(27, 105, 139, 0.08);
-        border: 1px solid var(--gray-200);
-        padding: 24px;
-        margin-bottom: 20px;
-    }
-
-    .pkg-title {
-        font-size: 1.3rem;
-        font-weight: 800;
-        color: var(--primary);
-        margin-bottom: 10px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-
-    .pkg-title code {
-        background: var(--primary-light);
-        padding: 4px 12px;
-        border-radius: 8px;
-        color: #2c5282;
-        font-size: 1rem;
-        font-weight: 700;
-        border: 1px solid #bee3f8;
-    }
-
-    .pkg-meta {
-        font-size: 0.9rem;
-        color: var(--gray-600);
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
-    }
-
-    .pkg-meta .badge {
-        font-size: 0.75rem;
-        padding: 4px 10px;
-    }
-
-    /* ═══ نوار مراحل ═══ */
-    .steps-nav {
-        background: #fff;
-        border-radius: 16px;
-        padding: 24px;
-        margin-bottom: 20px;
-        border: 1px solid var(--gray-200);
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
-    }
-
-    .step-circle {
-        width: 52px;
-        height: 52px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 800;
-        font-size: 1.1rem;
-        margin: 0 auto;
-        background: #fff;
-        border: 3px solid var(--gray-200);
-        transition: all 0.3s ease;
-    }
-
-    .step-done {
-        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
-        border-color: var(--success);
-        color: #fff;
-        box-shadow: 0 4px 12px rgba(56, 161, 105, 0.3);
-    }
-
-    .step-active {
-        background: linear-gradient(135deg, #1b698b 0%, #145272 100%);
-        border-color: var(--primary);
-        color: #fff;
-        box-shadow: 0 0 0 6px rgba(27, 105, 139, 0.15);
-        animation: pulse 2s infinite;
-    }
-
-    @keyframes pulse {
-        0%, 100% { box-shadow: 0 0 0 6px rgba(27, 105, 139, 0.15); }
-        50% { box-shadow: 0 0 0 12px rgba(27, 105, 139, 0.05); }
-    }
-
-    .step-pending {
-        background: var(--gray-50);
-        color: #a0aec0;
-    }
-
-    .step-label {
-        font-size: 0.82rem;
-        color: var(--gray-700);
-        text-align: center;
-        margin-top: 8px;
-        font-weight: 600;
-    }
-
-    /* ═══ تب‌ها ═══ */
-    .pkg-tabs {
-        border-bottom: 2px solid var(--gray-200);
-        margin-bottom: 24px;
-        gap: 6px;
-    }
-
-    .pkg-tabs .nav-link {
-        border: none;
-        color: var(--gray-700);
-        font-weight: 600;
-        padding: 12px 20px;
-        border-radius: 10px 10px 0 0;
-        transition: all 0.2s;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .pkg-tabs .nav-link:hover {
-        background: var(--gray-50);
-        color: var(--primary);
-    }
-
-    .pkg-tabs .nav-link.active {
-        background: #fff;
-        color: var(--primary);
-        border-bottom: 3px solid var(--primary);
-        font-weight: 700;
-    }
-
-    .pkg-tabs .nav-link .badge {
-        font-size: 0.7rem;
-    }
-
-    /* ═══ کارت اطلاعات ═══ */
-    .info-card {
-        background: #fff;
-        border-radius: 12px;
-        border: 1px solid var(--gray-200);
-        margin-bottom: 20px;
-        overflow: hidden;
-        transition: box-shadow 0.2s;
-    }
-
-    .info-card:hover {
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
-    }
-
-    .info-card-header {
-        background: linear-gradient(135deg, var(--gray-50) 0%, #ffffff 100%);
-        padding: 14px 18px;
-        font-weight: 700;
-        color: var(--gray-800);
-        border-bottom: 1px solid var(--gray-200);
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        font-size: 0.95rem;
-    }
-
-    .info-card-header i {
-        color: var(--primary);
-    }
-
-    .info-card-body {
-        padding: 18px;
-    }
-
-    .info-table {
-        width: 100%;
-        font-size: 0.9rem;
-    }
-
-    .info-table th {
-        font-weight: 600;
-        color: var(--gray-600);
-        width: 35%;
-        padding: 8px 0;
-        vertical-align: top;
-    }
-
-    .info-table td {
-        font-weight: 500;
-        color: var(--gray-800);
-        padding: 8px 0;
-    }
-
-    /* ═══ تایم‌لاین ═══ */
-    .timeline-list {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-        position: relative;
-    }
-
-    .timeline-list::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        right: 15px;
-        width: 2px;
-        background: linear-gradient(180deg, var(--gray-200), transparent);
-    }
-
-    .timeline-item {
-        position: relative;
-        padding-right: 45px;
-        margin-bottom: 24px;
-    }
-
-    .timeline-item::before {
-        content: '';
-        position: absolute;
-        right: 10px;
-        top: 6px;
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: var(--primary);
-        border: 3px solid #fff;
-        box-shadow: 0 0 0 3px var(--primary);
-    }
-
-    .timeline-content {
-        background: var(--gray-50);
-        border-radius: 10px;
-        padding: 14px;
-        border: 1px solid var(--gray-100);
-    }
-
-    .timeline-type {
-        font-size: 0.75rem;
-        font-weight: 800;
-        color: var(--primary);
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
-    .timeline-summary {
-        font-size: 0.9rem;
-        color: var(--gray-800);
-        margin-top: 6px;
-    }
-
-    .timeline-meta {
-        font-size: 0.78rem;
-        color: #a0aec0;
-        margin-top: 8px;
-        display: flex;
-        justify-content: space-between;
-    }
-
-    /* ═══ فرم ═══ */
-    .form-section {
-        background: linear-gradient(135deg, var(--gray-50) 0%, #fff 100%);
-        border-radius: 12px;
-        padding: 20px;
-        border: 1px solid var(--gray-200);
-        margin-bottom: 20px;
-    }
-
-    .form-section-title {
-        font-size: 1rem;
-        font-weight: 700;
-        color: var(--gray-800);
-        margin-bottom: 16px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .form-label {
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: var(--gray-700);
-        margin-bottom: 6px;
-    }
-
-    .form-control, .form-select {
-        border-radius: 8px;
-        border: 1.5px solid var(--gray-300);
-        font-size: 0.9rem;
-        padding: 10px 14px;
-        transition: all 0.2s;
-    }
-
-    .form-control:focus, .form-select:focus {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(27, 105, 139, 0.1);
-    }
-
-    .btn-custom {
-        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-        color: #fff;
-        border: none;
-        border-radius: 8px;
-        padding: 10px 24px;
-        font-weight: 600;
-        transition: all 0.2s;
-    }
-
-    .btn-custom:hover {
-        background: linear-gradient(135deg, var(--primary-dark) 0%, #0f3d56 100%);
-        color: #fff;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(27, 105, 139, 0.2);
-    }
-
-    /* ═══ بج‌ها ═══ */
-    .badge-soft-success { background: #c6f6d5; color: #22543d; }
-    .badge-soft-warning { background: #fefcbf; color: #744210; }
-    .badge-soft-danger { background: #fed7d7; color: #742a2a; }
-    .badge-soft-info { background: #bee3f8; color: #2a4365; }
-    .badge-soft-secondary { background: var(--gray-200); color: var(--gray-700); }
-
-    /* ═══ انتخاب‌گر کاربران ═══ */
-    .user-picker-wrap {
-        position: relative;
-    }
-
-    .user-picker-results {
-        position: absolute;
-        width: 100%;
-        background: #fff;
-        border: 1.5px solid var(--gray-300);
-        border-radius: 10px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-        max-height: 280px;
-        overflow-y: auto;
-        z-index: 1050;
-        top: 100%;
-        margin-top: 4px;
-    }
-
-    .user-picker-item {
-        padding: 10px 14px;
-        cursor: pointer;
-        border-bottom: 1px solid var(--gray-100);
-        transition: background 0.15s;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        text-align: right;
-        width: 100%;
-        background: transparent;
-        border: none;
-    }
-
-    .user-picker-item:hover {
-        background: var(--primary-light);
-    }
-
-    .user-picker-item:last-child {
-        border-bottom: none;
-    }
-
-    .user-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-        color: #fff;
-        padding: 6px 12px;
-        border-radius: 20px;
-        font-size: 0.85rem;
-        margin: 3px;
-        font-weight: 500;
-    }
-
-    .user-chip .chip-remove {
-        cursor: pointer;
-        opacity: 0.8;
-        font-size: 0.75rem;
-    }
-
-    .user-chip .chip-remove:hover {
-        opacity: 1;
-    }
-
-    .user-chip .chip-primary {
-        background: #ffd700;
-        color: #744210;
-        padding: 1px 6px;
-        border-radius: 10px;
-        font-size: 0.7rem;
-        font-weight: 700;
-    }
-
-    /* ═══ کارت انتخاب‌گر ═══ */
-    .assignee-block {
-        background: #fff;
-        border: 1.5px solid var(--gray-200);
-        border-radius: 12px;
-        padding: 16px;
-        margin-bottom: 16px;
-        transition: all 0.2s;
-    }
-
-    .assignee-block:hover {
-        border-color: var(--primary);
-        box-shadow: 0 2px 8px rgba(27, 105, 139, 0.08);
-    }
-
-    .assignee-block.primary-assignee {
-        border-color: var(--warning);
-        background: #fffbeb;
-    }
-
-    /* ═══ جدول ═══ */
-    .table-custom {
-        font-size: 0.85rem;
-    }
-
-    .table-custom th {
-        background: var(--gray-50);
-        color: var(--gray-700);
-        font-weight: 700;
-        border-bottom: 2px solid var(--gray-200);
-        font-size: 0.8rem;
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
-    }
-
-    /* ═══ انتخاب‌گر چندگانه‌ی پیشرفته ═══ */
-    .multi-assignee-panel {
-        background: #f8fafc;
-        border: 2px dashed var(--gray-300);
-        border-radius: 12px;
-        padding: 16px;
-    }
-
-    /* ═══ ریسپانسیو ═══ */
-    @media (max-width: 768px) {
-        .pkg-title { font-size: 1rem; }
-        .pkg-title code { font-size: 0.85rem; }
-        .pkg-tabs .nav-link { padding: 8px 12px; font-size: 0.85rem; }
-        .step-circle { width: 40px; height: 40px; font-size: 0.9rem; }
-        .step-label { font-size: 0.72rem; }
-    }
-</style>
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/work_package/view.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -475,24 +10,50 @@
 
     {# ═══ هدر ═══ #}
     <div class="pkg-header">
-        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
-            <div>
-                <div class="pkg-title">
-                    <code>{{ package.dfc_code }}</code>
-                    <span class="badge bg-secondary">WP: {{ package.work_package_code }}</span>
-                    <a href="#" onclick="openWpEditor(); return false;" class="btn btn-sm btn-outline-primary"
-                       title="ویرایش اتصال‌ها">
-                        <i class="fa-solid fa-link"></i> WPها
-                    </a>
-                    <span class="text-muted">—</span>
-                    {{ package.subject }}
+        <div class="pkg-header-main">
+            <div class="pkg-header-ident">
+                <div class="pkg-eyebrow">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span>پرونده‌ی سند</span>
+                </div>
+                <h1 class="pkg-title">{{ package.subject }}</h1>
+                <div class="pkg-codes">
+                    <span class="pkg-code pkg-code-dfc">
+                        <i class="fa-solid fa-hashtag"></i>{{ package.dfc_code }}
+                    </span>
+                    <span class="pkg-code pkg-code-wp">
+                        <i class="fa-solid fa-diagram-project"></i>WP {{ package.work_package_code }}
+                    </span>
+                    <button type="button" class="pkg-code pkg-code-action"
+                            onclick="openWpEditor();" title="ویرایش اتصال‌ها">
+                        <i class="fa-solid fa-link"></i> اتصال WPها
+                    </button>
                 </div>
                 <div class="pkg-meta">
-                    <span><i class="fa-solid fa-user"></i> {{ package.registered_by_name or '-' }}</span>
+                    <span class="pkg-meta-item">
+                        <i class="fa-solid fa-user"></i>
+                        {{ package.registered_by_name or '-' }}
+                    </span>
                     {% if package.registered_at %}
-                    <span><i class="fa-regular fa-clock"></i> {{ package.registered_at }}</span>
+                    <span class="pkg-meta-item">
+                        <i class="fa-regular fa-clock"></i>
+                        ثبت: {{ package.registered_at }}
+                    </span>
                     {% endif %}
-                    <span class="badge badge-soft-info">{{ current_stage }}</span>
+                    {% if package.date_letter %}
+                    <span class="pkg-meta-item">
+                        <i class="fa-regular fa-calendar"></i>
+                        نامه: {{ package.date_letter }}
+                    </span>
+                    {% endif %}
+                    <span class="badge badge-soft-info stage-chip stage-{{ current_stage }}">
+                        {{ stage_labels.get(current_stage, current_stage) }}
+                    </span>
+                    {% if current_stage == 'archived' %}
+                    <span class="badge badge-soft-secondary">
+                        <i class="fa-solid fa-box-archive"></i> بایگانی‌شده
+                    </span>
+                    {% endif %}
                     {% if package.priority == 'urgent' %}
                     <span class="badge badge-soft-danger"><i class="fa-solid fa-fire"></i> فوری</span>
                     {% elif package.priority == 'high' %}
@@ -500,17 +61,78 @@
                     {% endif %}
                 </div>
             </div>
-            <div class="d-flex gap-2 flex-wrap">
-                <a href="/work-package/{{ package.id }}/print-label" target="_blank"
-                   class="btn btn-outline-secondary btn-sm">
-                    <i class="fa-solid fa-print"></i> چاپ DFC
-                </a>
-                <a href="/work-package/" class="btn btn-outline-secondary btn-sm">
-                    <i class="fa-solid fa-list"></i> لیست
-                </a>
+
+            {# ═══ حلقه‌ی مهلت پاسخ ═══ #}
+            {% if sla_status.available %}
+            <div class="pkg-sla-dial sla-dial-{{ sla_status.state }}">
+                <div class="pkg-sla-dial-value">{{ sla_status.percent|fa_digits }}<small>٪</small></div>
+                <div class="pkg-sla-dial-label">{{ sla_status.state_label }}</div>
+                <div class="pkg-sla-dial-foot">
+                    {% if sla_status.state == 'overdue' %}
+                    {{ sla_status.overdue|fa_digits }} روز دیرکرد
+                    {% else %}
+                    {{ sla_status.remaining|fa_digits }} روز باقی‌مانده
+                    {% endif %}
+                </div>
             </div>
+            {% endif %}
+        </div>
+
+        <div class="pkg-actions">
+            {# ═══ اقدامات چرخه‌ی عمر ═══ #}
+            {% if current_stage in ['approved'] %}
+            <button type="button" class="btn btn-success btn-sm" onclick="openCloseModal();">
+                <i class="fa-solid fa-flag-checkered"></i> ثبت نتیجه نهایی و بستن
+            </button>
+            {% endif %}
+            {% if current_stage in ['closed', 'cancelled'] %}
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="openArchiveModal();">
+                <i class="fa-solid fa-box-archive"></i> بایگانی
+            </button>
+            {% endif %}
+            {% if current_stage in ['closed', 'archived', 'cancelled'] %}
+            <button type="button" class="btn btn-warning btn-sm" onclick="openReopenModal();">
+                <i class="fa-solid fa-rotate-left"></i> بازگشایی
+                {% if package.reopen_count %}
+                <span class="badge bg-dark">{{ package.reopen_count|fa_digits }}</span>
+                {% endif %}
+            </button>
+            {% endif %}
+            {% if current_stage not in ['archived', 'cancelled'] %}
+            <a href="{{ url_for('work_package.new_package', reply_to=package.id) }}"
+               class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-reply"></i> ثبت پاسخ
+            </a>
+            {% endif %}
+            <a href="/work-package/{{ package.id }}/print-label" target="_blank"
+               class="btn btn-outline-secondary btn-sm">
+                <i class="fa-solid fa-print"></i> چاپ DFC
+            </a>
+            <a href="/work-package/" class="btn btn-outline-secondary btn-sm">
+                <i class="fa-solid fa-list"></i> لیست
+            </a>
         </div>
     </div>
+
+    {# ═══ بنر سند بایگانی‌شده ═══ #}
+    {% if package.archived_at %}
+    <div class="pkg-archive-banner">
+        <i class="fa-solid fa-box-archive"></i>
+        <div class="pkg-archive-banner-body">
+            <strong>این سند بایگانی شده است</strong>
+            <span>
+                تاریخ بایگانی: {{ package.archived_at }}
+                {% if package.archived_by_name %}· بایگانی‌کننده: {{ package.archived_by_name }}{% endif %}
+                {% if package.archive_reason %}· دلیل: {{ package.archive_reason }}{% endif %}
+            </span>
+        </div>
+        {% if current_stage == 'archived' %}
+        <button type="button" class="btn btn-warning btn-sm" onclick="openReopenModal();">
+            <i class="fa-solid fa-rotate-left"></i> بازگشایی
+        </button>
+        {% endif %}
+    </div>
+    {% endif %}
 
     {# ═══ نوار مراحل ═══ #}
     {% set current_idx = 1 %}
@@ -610,7 +232,7 @@
     {% elif current_stage in ['in_progress', 'under_review', 'approved'] %}
     <div class="alert alert-info">
         <i class="fa-solid fa-spinner fa-spin"></i>
-        سند در حال بررسی است — مرحله: <strong>{{ current_stage }}</strong>
+        سند در حال بررسی است — مرحله: <strong>{{ stage_labels.get(current_stage, current_stage) }}</strong>
     </div>
 
     {% elif current_stage == 'closed' %}
@@ -643,6 +265,14 @@
             </button>
         </li>
         <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-chain" type="button">
+                <i class="fa-solid fa-diagram-project"></i> زنجیره سند
+                {% if document_chain.has_chain %}
+                <span class="badge bg-info">{{ document_chain.replies|length + document_chain.siblings|length }}</span>
+                {% endif %}
+            </button>
+        </li>
+        <li class="nav-item">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-deficiencies" type="button">
                 <i class="fa-solid fa-clipboard-check"></i> نواقص
                 <span class="badge bg-secondary">{{ deficiencies|length }}</span>
@@ -661,6 +291,14 @@
             </button>
         </li>
         <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-alarms" type="button">
+                <i class="fa-solid fa-bell"></i> هشدارها
+                {% if package_alarms %}
+                <span class="badge bg-warning text-dark">{{ package_alarms|length }}</span>
+                {% endif %}
+            </button>
+        </li>
+        <li class="nav-item">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-timeline" type="button">
                 <i class="fa-solid fa-clock-rotate-left"></i> تایم‌لاین
                 <span class="badge bg-secondary">{{ events|length }}</span>
@@ -672,8 +310,63 @@
 
         {# ═══ تب ۱: خلاصه ═══ #}
         <div class="tab-pane fade show active" id="tab-summary">
-            <div class="row">
-                <div class="col-md-6">
+
+            {# ═══ نوار شاخص‌ها ═══ #}
+            <div class="pkg-kpis">
+                <div class="pkg-kpi">
+                    <span class="pkg-kpi-icon pkg-kpi-icon-stage"><i class="fa-solid fa-diagram-project"></i></span>
+                    <span class="pkg-kpi-body">
+                        <span class="pkg-kpi-label">مرحله‌ی جاری</span>
+                        <span class="pkg-kpi-value">{{ stage_labels.get(current_stage, current_stage) }}</span>
+                    </span>
+                </div>
+                <div class="pkg-kpi">
+                    <span class="pkg-kpi-icon pkg-kpi-icon-sla"><i class="fa-solid fa-hourglass-half"></i></span>
+                    <span class="pkg-kpi-body">
+                        <span class="pkg-kpi-label">مهلت پاسخ</span>
+                        <span class="pkg-kpi-value">
+                            {{ (package.sla_effective_days or package.sla_days or '-')|fa_digits }} روز کاری
+                        </span>
+                    </span>
+                </div>
+                <div class="pkg-kpi {% if package.is_overdue %}pkg-kpi-danger{% else %}pkg-kpi-ok{% endif %}">
+                    <span class="pkg-kpi-icon"><i class="fa-solid {% if package.is_overdue %}fa-triangle-exclamation{% else %}fa-circle-check{% endif %}"></i></span>
+                    <span class="pkg-kpi-body">
+                        <span class="pkg-kpi-label">وضعیت مهلت</span>
+                        <span class="pkg-kpi-value">
+                            {% if package.is_overdue %}
+                            {{ package.overdue_days|fa_digits }} روز دیرکرد
+                            {% else %}
+                            به‌موقع
+                            {% endif %}
+                        </span>
+                    </span>
+                </div>
+                <div class="pkg-kpi">
+                    <span class="pkg-kpi-icon pkg-kpi-icon-route"><i class="fa-solid fa-route"></i></span>
+                    <span class="pkg-kpi-body">
+                        <span class="pkg-kpi-label">ارجاع‌ها</span>
+                        <span class="pkg-kpi-value">{{ assignments|length|fa_digits }} مورد</span>
+                    </span>
+                </div>
+                <div class="pkg-kpi">
+                    <span class="pkg-kpi-icon pkg-kpi-icon-attach"><i class="fa-solid fa-paperclip"></i></span>
+                    <span class="pkg-kpi-body">
+                        <span class="pkg-kpi-label">پیوست‌ها</span>
+                        <span class="pkg-kpi-value">{{ attachments|length|fa_digits }} فایل</span>
+                    </span>
+                </div>
+                <div class="pkg-kpi">
+                    <span class="pkg-kpi-icon pkg-kpi-icon-bell"><i class="fa-solid fa-bell"></i></span>
+                    <span class="pkg-kpi-body">
+                        <span class="pkg-kpi-label">هشدارها</span>
+                        <span class="pkg-kpi-value">{{ package_alarms|length|fa_digits }} مورد</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="row g-3 pkg-summary-grid">
+                <div class="col-lg-6">
                     <div class="info-card">
                         <div class="info-card-header"><i class="fa-solid fa-file-lines"></i> اطلاعات اصلی</div>
                         <div class="info-card-body">
@@ -686,12 +379,47 @@
                                 <tr><th>شماره نامه</th><td>{{ package.sender_ref_no or '-' }}</td></tr>
                                 <tr><th>شماره قرارداد</th><td>{{ package.contract_number or '-' }}</td></tr>
                                 <tr><th>شماره اتوماسیون</th><td>{{ package.automation_number or '-' }}</td></tr>
+                                {% if package.response_to_id %}
+                                <tr>
+                                    <th>در پاسخ به</th>
+                                    <td>
+                                        <a href="{{ url_for('work_package.view', package_id=package.response_to_id) }}"
+                                           class="chain-link">
+                                            <i class="fa-solid fa-reply"></i>
+                                            <code>{{ package.response_to_dfc_code or ('#' ~ package.response_to_id) }}</code>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                {% if package.parent_package_id and package.parent_package_id != package.response_to_id %}
+                                <tr>
+                                    <th>سند ریشه</th>
+                                    <td>
+                                        <a href="{{ url_for('work_package.view', package_id=package.parent_package_id) }}"
+                                           class="chain-link">
+                                            <i class="fa-solid fa-sitemap"></i>
+                                            <code>{{ package.parent_dfc_code or ('#' ~ package.parent_package_id) }}</code>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                {% if document_chain.replies %}
+                                <tr>
+                                    <th>پاسخ‌های ثبت‌شده</th>
+                                    <td>
+                                        <a href="#tab-chain" class="chain-link" data-bs-toggle="tab">
+                                            <i class="fa-solid fa-reply-all"></i>
+                                            {{ document_chain.replies|length|fa_digits }} پاسخ
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endif %}
                             </table>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-md-6">
+                <div class="col-lg-6">
                     <div class="info-card">
                         <div class="info-card-header"><i class="fa-solid fa-user-tie"></i> فرستنده و ارتباطات</div>
                         <div class="info-card-body">
@@ -714,7 +442,7 @@
                     </div>
                 </div>
 
-                <div class="col-md-6">
+                <div class="col-lg-6">
                     <div class="info-card">
                         <div class="info-card-header"><i class="fa-solid fa-building-columns"></i> اطلاعات مدیریت</div>
                         <div class="info-card-body">
@@ -737,22 +465,85 @@
                     </div>
                 </div>
 
-                <div class="col-md-6">
-                    <div class="info-card">
-                        <div class="info-card-header"><i class="fa-solid fa-hourglass-half"></i> مهلت پاسخ (SLA)</div>
+                <div class="col-lg-6">
+                    <div class="info-card info-card-sla">
+                        <div class="info-card-header">
+                            <i class="fa-solid fa-hourglass-half"></i> مهلت پاسخ (SLA)
+                            <button type="button" id="recalc-sla-btn"
+                                    class="btn btn-sm btn-outline-secondary ms-auto"
+                                    title="محاسبه‌ی دوباره‌ی مهلت بر اساس گروه و زیرگروه سند">
+                                <i class="fa-solid fa-rotate"></i> محاسبه‌ی مجدد
+                            </button>
+                        </div>
                         <div class="info-card-body">
-                            <table class="info-table">
-                                <tr><th>مهلت</th><td>
-                                    <strong>{{ package.sla_effective_days or package.sla_days or '-' }}</strong> روز کاری
-                                    <small class="text-muted">({{ package.sla_source or '-' }})</small>
-                                </td></tr>
+                            <div id="recalc-sla-result"></div>
+
+                            {% if sla_status.available %}
+                            <div class="sla-gauge sla-gauge-{{ sla_status.state }}">
+                                <div class="sla-gauge-head">
+                                    <span class="sla-gauge-state">
+                                        <i class="fa-solid {% if sla_status.state == 'overdue' %}fa-triangle-exclamation{% elif sla_status.state == 'near' %}fa-hourglass-end{% else %}fa-circle-check{% endif %}"></i>
+                                        {{ sla_status.state_label }}
+                                    </span>
+                                    <span class="sla-gauge-pct">{{ sla_status.percent|fa_digits }}٪ سپری‌شده</span>
+                                </div>
+                                <div class="sla-gauge-track">
+                                    <div class="sla-gauge-fill" style="width: {{ sla_status.percent }}%"></div>
+                                </div>
+                                <div class="sla-gauge-legend">
+                                    <span><i class="fa-solid fa-play"></i> {{ package.sla_start_date or '-' }}</span>
+                                    <span class="sla-gauge-legend-mid">
+                                        {% if sla_status.state == 'overdue' %}
+                                        <strong>{{ sla_status.overdue|fa_digits }}</strong> روز دیرکرد
+                                        {% else %}
+                                        <strong>{{ sla_status.remaining|fa_digits }}</strong> روز باقی‌مانده
+                                        {% endif %}
+                                    </span>
+                                    <span><i class="fa-solid fa-flag-checkered"></i> {{ package.response_due_date or '-' }}</span>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            <div class="sla-metrics">
+                                <div class="sla-metric">
+                                    <span class="sla-metric-label">مهلت</span>
+                                    <span class="sla-metric-value">
+                                        {{ (package.sla_effective_days or package.sla_days or '-')|fa_digits }}
+                                        <small>روز کاری</small>
+                                    </span>
+                                    <span class="sla-metric-hint">
+                                        {{ sla_source_labels.get(package.sla_source, package.sla_source) if package.sla_source else '-' }}
+                                    </span>
+                                </div>
+                                <div class="sla-metric">
+                                    <span class="sla-metric-label">سپری‌شده</span>
+                                    <span class="sla-metric-value">
+                                        {{ sla_status.elapsed|fa_digits if sla_status.available else '-' }}
+                                        <small>روز کاری</small>
+                                    </span>
+                                </div>
+                                <div class="sla-metric">
+                                    <span class="sla-metric-label">باقی‌مانده</span>
+                                    <span class="sla-metric-value sla-metric-{{ sla_status.state if sla_status.available else 'unknown' }}">
+                                        {{ sla_status.remaining|fa_digits if sla_status.available else '-' }}
+                                        <small>روز کاری</small>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <table class="info-table info-table-sla">
                                 <tr><th>شروع</th><td>{{ package.sla_start_date or '-' }}</td></tr>
                                 <tr><th>سررسید</th><td>{{ package.response_due_date or '-' }}</td></tr>
-                                <tr><th>دیرکرد</th><td>
+                                <tr><th>وضعیت</th><td>
                                     {% if package.is_overdue %}
-                                    <span class="badge badge-soft-danger">{{ package.overdue_days }} روز دیرکرد</span>
+                                    <span class="badge badge-soft-danger">
+                                        <i class="fa-solid fa-triangle-exclamation"></i>
+                                        {{ package.overdue_days|fa_digits }} روز دیرکرد
+                                    </span>
                                     {% else %}
-                                    <span class="badge badge-soft-success">به‌موقع</span>
+                                    <span class="badge badge-soft-success">
+                                        <i class="fa-solid fa-circle-check"></i> به‌موقع
+                                    </span>
                                     {% endif %}
                                 </td></tr>
                             </table>
@@ -760,6 +551,58 @@
                     </div>
                 </div>
             </div>
+
+            {# ═══ چرخه‌ی عمر سند ═══ #}
+            {% if package.closed_at or package.archived_at or package.reopen_count %}
+            <div class="row mt-3">
+                <div class="col-12">
+                    <div class="info-card">
+                        <div class="info-card-header">
+                            <i class="fa-solid fa-box-archive"></i> چرخه‌ی عمر سند
+                        </div>
+                        <div class="info-card-body">
+                            <table class="info-table">
+                                {% if package.closed_at %}
+                                <tr>
+                                    <th>بسته‌شده در</th>
+                                    <td>
+                                        {{ package.closed_at }}
+                                        {% if package.closed_by_name %}
+                                        <small class="text-muted">توسط {{ package.closed_by_name }}</small>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                {% if package.archived_at %}
+                                <tr>
+                                    <th>بایگانی در</th>
+                                    <td>
+                                        {{ package.archived_at }}
+                                        {% if package.archived_by_name %}
+                                        <small class="text-muted">توسط {{ package.archived_by_name }}</small>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>دلیل بایگانی</th>
+                                    <td>{{ package.archive_reason or '-' }}</td>
+                                </tr>
+                                {% endif %}
+                                {% if package.reopen_count %}
+                                <tr>
+                                    <th>تعداد بازگشایی</th>
+                                    <td>
+                                        <span class="badge bg-dark">{{ package.reopen_count|fa_digits }}</span>
+                                        <small class="text-muted">بار از بایگانی/بسته‌شدن خارج شده است</small>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
         </div>
 
         {# ═══ تب ۲: ارجاع‌ها ═══ #}
@@ -948,6 +791,134 @@
                     {% endif %}
                 </div>
             </div>
+        </div>
+
+        {# ═══ تب: زنجیره سند ═══ #}
+        <div class="tab-pane fade" id="tab-chain">
+            {% macro chain_row(item, badge_text, badge_class, icon) %}
+            <tr>
+                <td><span class="badge {{ badge_class }}"><i class="fa-solid {{ icon }}"></i> {{ badge_text }}</span></td>
+                <td>
+                    <a href="{{ url_for('work_package.view', package_id=item.id) }}" class="text-decoration-none fw-bold">
+                        {{ item.dfc_code }}
+                    </a>
+                </td>
+                <td class="chain-subject">{{ item.subject or '—' }}</td>
+                <td class="chain-code">{{ item.work_package_code or '—' }}</td>
+                <td>{{ item.date_received|jalali_date if item.date_received else (item.date_letter|jalali_date if item.date_letter else '—') }}</td>
+                <td><span class="stage-chip stage-{{ item.stage }}">{{ stage_labels.get(item.stage, item.stage) }}</span></td>
+            </tr>
+            {% endmacro %}
+
+            {% if not document_chain.has_chain and not document_chain.related_wps %}
+            <div class="info-card">
+                <div class="info-card-body">
+                    <p class="text-muted text-center my-3">
+                        <i class="fa-solid fa-diagram-project fa-2x d-block mb-2 opacity-50"></i>
+                        این سند در هیچ زنجیره‌ی ارتباطی (پاسخ/عطف) قرار ندارد.
+                    </p>
+                </div>
+            </div>
+            {% else %}
+
+            {% if document_chain.parent %}
+            <div class="info-card mb-3">
+                <div class="info-card-header"><i class="fa-solid fa-arrow-up-long"></i> این سند در پاسخ به</div>
+                <div class="info-card-body">
+                    <div class="chain-focus">
+                        <a href="{{ url_for('work_package.view', package_id=document_chain.parent.id) }}" class="chain-focus-code">
+                            {{ document_chain.parent.dfc_code }}
+                        </a>
+                        <div class="chain-focus-subject">{{ document_chain.parent.subject or '—' }}</div>
+                        <div class="chain-focus-meta">
+                            <span><i class="fa-solid fa-calendar"></i> {{ document_chain.parent.date_received|jalali_date if document_chain.parent.date_received else '—' }}</span>
+                            <span><i class="fa-solid fa-layer-group"></i> {{ document_chain.parent.work_package_code or '—' }}</span>
+                            <span class="stage-chip stage-{{ document_chain.parent.stage }}">{{ stage_labels.get(document_chain.parent.stage, document_chain.parent.stage) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if document_chain.replies %}
+            <div class="info-card mb-3">
+                <div class="info-card-header">
+                    <i class="fa-solid fa-arrow-down-long"></i> پاسخ‌های ثبت‌شده
+                    <span class="badge bg-primary">{{ document_chain.replies|length }}</span>
+                </div>
+                <div class="info-card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm chain-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>نوع</th><th>کد سند</th><th>موضوع</th>
+                                    <th>پکیج</th><th>تاریخ</th><th>مرحله</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in document_chain.replies %}
+                                {{ chain_row(r, 'پاسخ', 'bg-success', 'fa-reply') }}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if document_chain.siblings %}
+            <div class="info-card mb-3">
+                <div class="info-card-header">
+                    <i class="fa-solid fa-sitemap"></i> سایر اسناد این زنجیره
+                    <span class="badge bg-secondary">{{ document_chain.siblings|length }}</span>
+                </div>
+                <div class="info-card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm chain-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>نوع</th><th>کد سند</th><th>موضوع</th>
+                                    <th>پکیج</th><th>تاریخ</th><th>مرحله</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in document_chain.siblings %}
+                                {{ chain_row(s, 'هم‌ریشه', 'bg-light text-dark border', 'fa-code-branch') }}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if document_chain.related_wps %}
+            <div class="info-card">
+                <div class="info-card-header">
+                    <i class="fa-solid fa-folder-tree"></i> سایر اسناد همین پکیج کاری
+                    <span class="badge bg-secondary">{{ document_chain.related_wps|length }}</span>
+                </div>
+                <div class="info-card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm chain-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>نوع</th><th>کد سند</th><th>موضوع</th>
+                                    <th>پکیج</th><th>تاریخ</th><th>مرحله</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for w in document_chain.related_wps %}
+                                {{ chain_row(w, 'هم‌پکیج', 'bg-light text-dark border', 'fa-file-lines') }}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% endif %}
         </div>
 
         {# ═══ تب ۴: نواقص ═══ #}
@@ -1142,7 +1113,11 @@
             <div class="info-card">
                 <div class="info-card-header">
                     <i class="fa-solid fa-layer-group"></i>
-                    همه‌ی اسناد پکیج {{ package.work_package_code }}
+                    اسناد هم‌پکیج
+                    {% if package.work_package_code %}
+                    <span class="text-muted small">({{ package.work_package_code }})</span>
+                    {% endif %}
+                    <span class="badge badge-soft-secondary ms-2">{{ siblings|length|fa_digits }}</span>
                 </div>
                 <div class="info-card-body">
                     <table class="table table-custom table-hover">
@@ -1155,8 +1130,8 @@
                                 <td>{{ loop.index }}</td>
                                 <td><code>{{ s.dfc_code }}</code></td>
                                 <td>{{ s.subject }}</td>
-                                <td><span class="badge badge-soft-secondary">{{ s.stage }}</span></td>
-                                <td><small>{{ s.registered_at or '-' }}</small></td>
+                                <td><span class="badge badge-soft-secondary">{{ stage_labels.get(s.stage, s.stage) }}</span></td>
+                                <td><small>{{ s.registered_at|jalali_datetime if s.registered_at else '-' }}</small></td>
                                 <td>
                                     {% if s.id != package.id %}
                                     <a href="/work-package/{{ s.id }}" class="btn btn-sm btn-outline-primary">
@@ -1174,7 +1149,69 @@
             </div>
         </div>
 
-        {# ═══ تب ۷: تایم‌لاین ═══ #}
+        {# ═══ تب ۷: هشدارها ═══ #}
+        <div class="tab-pane fade" id="tab-alarms">
+            <div class="info-card">
+                <div class="info-card-header">
+                    <i class="fa-solid fa-bell"></i>
+                    هشدارهای این پکیج
+                    {% if package_alarms %}
+                    <a href="{{ url_for('work_package.alarms') }}"
+                       class="btn btn-sm btn-outline-secondary ms-auto">
+                        همه‌ی هشدارهای من
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="info-card-body">
+                    {% if not package_alarms %}
+                    <p class="text-muted text-center my-3">
+                        برای این پکیج هشداری ثبت نشده است.
+                    </p>
+                    {% else %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>نوع</th>
+                                    <th>سطح</th>
+                                    <th>گیرنده</th>
+                                    <th>پیام</th>
+                                    <th>وضعیت</th>
+                                    <th>تاریخ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for a in package_alarms %}
+                                <tr>
+                                    <td>{{ alarm_type_labels.get(a.alarm_type, a.alarm_type) }}</td>
+                                    <td>
+                                        <span class="badge {% if a.level == 'critical' %}bg-danger{% elif a.level == 'warning' %}bg-warning text-dark{% else %}bg-info{% endif %}">
+                                            {{ alarm_level_labels.get(a.level, a.level) }}
+                                        </span>
+                                    </td>
+                                    <td>{{ a.target_user_name or '—' }}</td>
+                                    <td class="small">{{ a.message or '—' }}</td>
+                                    <td>
+                                        {% if a.status == 'acked' %}
+                                        <span class="badge bg-success">تأییدشده</span>
+                                        {% elif a.status == 'sent' %}
+                                        <span class="badge bg-primary">ارسال‌شده</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">در انتظار ارسال</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="small text-muted">{{ a.created_at|jalali_datetime or '—' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {# ═══ تب ۸: تایم‌لاین ═══ #}
         <div class="tab-pane fade" id="tab-timeline">
             <div class="info-card">
                 <div class="info-card-header">
@@ -1189,7 +1226,7 @@
                         {% for e in events %}
                         <li class="timeline-item">
                             <div class="timeline-content">
-                                <div class="timeline-type">{{ e.event_type }}</div>
+                                <div class="timeline-type">{{ event_labels.get(e.event_type, e.event_type) }}</div>
                                 {% if e.summary %}<div class="timeline-summary">{{ e.summary }}</div>{% endif %}
                                 <div class="timeline-meta">
                                     <span>
@@ -1197,7 +1234,7 @@
                                         <i class="fa-solid fa-user"></i> {{ e.actor_name }}
                                         {% endif %}
                                     </span>
-                                    <span>{{ e.created_at or '' }}</span>
+                                    <span>{{ e.created_at|jalali_datetime or '' }}</span>
                                 </div>
                             </div>
                         </li>
@@ -1384,614 +1421,130 @@
         </div>
     </div>
 
+    {# ═══ مودال بستن سند (ثبت نتیجه نهایی) ═══ #}
+    <div class="modal fade" id="closeModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5><i class="fa-solid fa-flag-checkered"></i> ثبت نتیجه نهایی و بستن سند</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">شماره نامه پاسخ</label>
+                            <input type="text" class="form-control" id="close_response_letter_number"
+                                   placeholder="مثال: ۱۴۰۵/۱۲۳۴">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">تاریخ نامه پاسخ</label>
+                            <input type="text" class="form-control" id="close_response_letter_date"
+                                   placeholder="۱۴۰۵/۰۹/۲۵">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">تاریخ ارسال پاسخ</label>
+                            <input type="text" class="form-control" id="close_date_sent_response"
+                                   placeholder="۱۴۰۵/۰۹/۲۶">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">نتیجه</label>
+                            <select class="form-select" id="close_final_result">
+                                <option value="approved">تایید شد</option>
+                                <option value="rejected">رد شد</option>
+                                <option value="partial">تایید مشروط</option>
+                                <option value="no_action">بدون اقدام</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">متن پاسخ نهایی</label>
+                            <textarea class="form-control" id="close_final_response" rows="4"
+                                      placeholder="خلاصه‌ی پاسخ ارسالی..."></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">یادداشت نتیجه</label>
+                            <textarea class="form-control" id="close_final_result_notes" rows="2"
+                                      placeholder="توضیحات تکمیلی (اختیاری)..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button class="btn btn-success" onclick="submitClose()">
+                        <i class="fa-solid fa-check"></i> ثبت و بستن سند
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# ═══ مودال بایگانی ═══ #}
+    <div class="modal fade" id="archiveModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h5><i class="fa-solid fa-box-archive"></i> بایگانی سند</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">
+                        سند بایگانی می‌شود و از فهرست اسناد در جریان خارج می‌گردد.
+                        در صورت نیاز می‌توانید بعداً آن را بازگشایی کنید.
+                    </p>
+                    <label class="form-label small fw-bold">دلیل بایگانی</label>
+                    <textarea class="form-control" id="archive_reason" rows="3"
+                              placeholder="مثال: پاسخ ارسال و پرونده مختومه شد"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button class="btn btn-dark" onclick="submitArchive()">
+                        <i class="fa-solid fa-box-archive"></i> بایگانی
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# ═══ مودال بازگشایی ═══ #}
+    <div class="modal fade" id="reopenModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-warning">
+                    <h5><i class="fa-solid fa-rotate-left"></i> بازگشایی سند</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">
+                        سند به جریان کاری بازمی‌گردد و شمارنده‌ی بازگشایی یک واحد افزایش می‌یابد.
+                        {% if package.reopen_count %}
+                        <br><strong>تعداد بازگشایی‌های قبلی: {{ package.reopen_count }}</strong>
+                        {% endif %}
+                    </p>
+                    <label class="form-label small fw-bold">بازگشت به مرحله</label>
+                    <select class="form-select mb-3" id="reopen_target_stage">
+                        <option value="in_progress">در حال انجام</option>
+                        <option value="under_review">در حال بررسی</option>
+                    </select>
+                    <label class="form-label small fw-bold">دلیل بازگشایی</label>
+                    <textarea class="form-control" id="reopen_reason" rows="3"
+                              placeholder="مثال: نیاز به اصلاح پاسخ"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button class="btn btn-warning" onclick="submitReopen()">
+                        <i class="fa-solid fa-rotate-left"></i> بازگشایی
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
 
-<script>
-const PACKAGE_ID = {{ package.id }};
-
-function postJSON(url, body) {
-    return fetch(url, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(body || {}),
-    }).then(r => r.json());
-}
-
-function escapeHtml(s) {
-    if (!s) return '';
-    return String(s).replace(/[&<>"']/g, c => ({
-        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-    }[c]));
-}
-
-// ═══════════════════════════════════════════════════════════
-// ★ انتخاب‌گر گیرندگان با جستجو
-// ═══════════════════════════════════════════════════════════
-const selectedAssignees = [];
-
-document.addEventListener('DOMContentLoaded', () => {
-    const input = document.getElementById('assignee_search');
-    const results = document.getElementById('assignee_results');
-    if (!input || !results) return;
-
-    let timer = null;
-
-    input.addEventListener('input', function() {
-        const q = this.value.trim();
-        clearTimeout(timer);
-        if (q.length < 2) {
-            results.style.display = 'none';
-            return;
-        }
-        timer = setTimeout(async () => {
-            try {
-                const res = await fetch('/work-package/search-users', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({q: q}),
-                });
-                const data = await res.json();
-                renderAssigneeResults(data.users || []);
-            } catch (e) { console.error(e); }
-        }, 250);
-    });
-
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('#assignee_search') && !e.target.closest('#assignee_results')) {
-            results.style.display = 'none';
-        }
-    });
-});
-
-function renderAssigneeResults(users) {
-    const results = document.getElementById('assignee_results');
-    if (!users.length) {
-        results.innerHTML = '<div class="p-3 text-muted small">نتیجه‌ای یافت نشد.</div>';
-        results.style.display = 'block';
-        return;
-    }
-
-    let html = '';
-    for (const u of users) {
-        if (selectedAssignees.find(s => s.id === u.id)) continue;
-        const roleLabel = {
-            'admin': 'مدیر نرم‌افزار',
-            'manager': 'مدیر',
-            'supervisor': 'سرپرست',
-            'expert': 'کارشناس',
-            'doc_controller': 'کنترل مستندات'
-        }[u.role] || u.role;
-
-        html += `<button type="button" class="user-picker-item"
-                       onclick='addAssignee(${JSON.stringify(u).replace(/'/g, "&apos;")})'>
-            <div>
-                <strong>${escapeHtml(u.full_name)}</strong>
-                <small class="text-muted ms-2">${escapeHtml(u.username || '')}</small>
-            </div>
-            <span class="badge bg-secondary">${roleLabel}</span>
-        </button>`;
-    }
-    if (!html) {
-        html = '<div class="p-3 text-muted small">همه انتخاب شده‌اند.</div>';
-    }
-    results.innerHTML = html;
-    results.style.display = 'block';
-}
-
-function addAssignee(user) {
-    if (selectedAssignees.find(s => s.id === user.id)) return;
-    selectedAssignees.push(user);
-    document.getElementById('assignee_search').value = '';
-    document.getElementById('assignee_results').style.display = 'none';
-    renderSelectedAssignees();
-    updatePrimaryOptions();
-}
-
-function removeAssignee(userId) {
-    const idx = selectedAssignees.findIndex(s => s.id === userId);
-    if (idx >= 0) {
-        selectedAssignees.splice(idx, 1);
-        renderSelectedAssignees();
-        updatePrimaryOptions();
-    }
-}
-
-function renderSelectedAssignees() {
-    const container = document.getElementById('assignee-chips');
-    if (!container) return;
-
-    if (selectedAssignees.length === 0) {
-        container.innerHTML = '<span class="text-muted small">هنوز کسی انتخاب نشده...</span>';
-        return;
-    }
-
-    let html = '';
-    for (const s of selectedAssignees) {
-        html += `<span class="user-chip">
-            ${escapeHtml(s.full_name)}
-            <i class="fa-solid fa-times chip-remove" onclick="removeAssignee(${s.id})"></i>
-        </span>`;
-    }
-    container.innerHTML = html;
-}
-
-function updatePrimaryOptions() {
-    const select = document.getElementById('route_primary');
-    if (!select) return;
-    select.innerHTML = '<option value="">— اولین گیرنده —</option>';
-    for (const s of selectedAssignees) {
-        select.innerHTML += `<option value="${s.id}">${escapeHtml(s.full_name)}</option>`;
-    }
-}
-
-// ═══ ارسال ارجاع ═══
-async function submitRoute() {
-    if (selectedAssignees.length === 0) {
-        document.getElementById('route-result').innerHTML =
-            '<span class="text-danger small">حداقل یک گیرنده انتخاب کنید</span>';
-        return;
-    }
-
-    const toIds = selectedAssignees.map(s => s.id);
-    const role = document.getElementById('route_role').value;
-    const dueDays = parseInt(document.getElementById('route_due_days').value || '3');
-    const priority = document.getElementById('route_priority').value;
-    const instruction = document.getElementById('route_instruction').value.trim() || null;
-    const primaryId = document.getElementById('route_primary').value;
-
-    try {
-        const data = await postJSON(`/work-package/${PACKAGE_ID}/route`, {
-            to_user_ids: toIds,
-            role: role,
-            instruction: instruction,
-            due_days: dueDays,
-            priority: priority,
-            primary_user_id: primaryId ? parseInt(primaryId) : null,
-        });
-        if (!data.ok) throw new Error(data.message || data.error || 'خطا');
-        document.getElementById('route-result').innerHTML =
-            '<span class="text-success small">✅ ارجاع با موفقیت ثبت شد</span>';
-        setTimeout(() => location.reload(), 800);
-    } catch (e) {
-        document.getElementById('route-result').innerHTML =
-            `<span class="text-danger small">${e.message}</span>`;
-    }
-}
-
-function openRouteTab() {
-    const tab = document.querySelector('[data-bs-target="#tab-assignments"]');
-    if (tab) new bootstrap.Tab(tab).show();
-}
-
-// ═══ اقدامات روی ارجاع ═══
-async function doAction(aid, action) {
-    try {
-        const data = await postJSON(`/work-package/assignments/${aid}/${action}`, {});
-        if (!data.ok) throw new Error(data.message || data.error || 'خطا');
-        location.reload();
-    } catch (e) { alert('خطا: ' + e.message); }
-}
-
-// ═══ انتخاب‌گر سرپرستان (مودال بازگشت) ═══
-const selectedSupervisors = [];
-
-document.addEventListener('DOMContentLoaded', () => {
-    const input = document.getElementById('supervisor_search');
-    const results = document.getElementById('supervisor_results');
-    if (!input || !results) return;
-
-    let timer = null;
-
-    input.addEventListener('input', function() {
-        const q = this.value.trim();
-        clearTimeout(timer);
-        if (q.length < 2) {
-            results.style.display = 'none';
-            return;
-        }
-        timer = setTimeout(async () => {
-            try {
-                const res = await fetch('/work-package/search-users', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({q: q}),
-                });
-                const data = await res.json();
-                renderSupervisorResults(data.users || []);
-            } catch (e) { console.error(e); }
-        }, 250);
-    });
-
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('#supervisor_search') && !e.target.closest('#supervisor_results')) {
-            results.style.display = 'none';
-        }
-    });
-});
-
-function renderSupervisorResults(users) {
-    const results = document.getElementById('supervisor_results');
-    if (!users.length) {
-        results.innerHTML = '<div class="p-3 text-muted small">نتیجه‌ای یافت نشد.</div>';
-        results.style.display = 'block';
-        return;
-    }
-    let html = '';
-    for (const u of users) {
-        if (selectedSupervisors.find(s => s.id === u.id)) continue;
-        const roleLabel = {
-            'admin': 'مدیر',
-            'manager': 'مدیر',
-            'supervisor': 'سرپرست',
-            'expert': 'کارشناس',
-            'doc_controller': 'کنترل مستندات'
-        }[u.role] || u.role;
-        html += `<button type="button" class="user-picker-item"
-                       onclick='addSupervisor(${JSON.stringify(u).replace(/'/g, "&apos;")})'>
-            <div>
-                <strong>${escapeHtml(u.full_name)}</strong>
-                <small class="text-muted ms-2">${escapeHtml(u.username || '')}</small>
-            </div>
-            <span class="badge bg-secondary">${roleLabel}</span>
-        </button>`;
-    }
-    if (!html) {
-        html = '<div class="p-3 text-muted small">همه انتخاب شده‌اند.</div>';
-    }
-    results.innerHTML = html;
-    results.style.display = 'block';
-}
-
-function addSupervisor(user) {
-    if (selectedSupervisors.find(s => s.id === user.id)) return;
-    selectedSupervisors.push(user);
-    document.getElementById('supervisor_search').value = '';
-    document.getElementById('supervisor_results').style.display = 'none';
-    renderSelectedSupervisors();
-}
-
-function removeSupervisor(userId) {
-    const idx = selectedSupervisors.findIndex(s => s.id === userId);
-    if (idx >= 0) {
-        selectedSupervisors.splice(idx, 1);
-        renderSelectedSupervisors();
-    }
-}
-
-function renderSelectedSupervisors() {
-    const container = document.getElementById('selected_supervisors');
-    if (!container) return;
-    if (selectedSupervisors.length === 0) {
-        container.innerHTML = '<span class="text-muted small">هنوز کسی انتخاب نشده.</span>';
-        return;
-    }
-    let html = '';
-    for (const s of selectedSupervisors) {
-        html += `<span class="user-chip">
-            ${escapeHtml(s.full_name)}
-            <i class="fa-solid fa-times chip-remove" onclick="removeSupervisor(${s.id})"></i>
-        </span>`;
-    }
-    container.innerHTML = html;
-}
-
-// ═══ ارسال به مدیریت ═══
-async function sendToManagement() {
-    if (!confirm('سند به دفتر مدیریت ارسال شود؟')) return;
-    const today = new Date();
-    const dateStr = today.getFullYear() + '/' +
-                    String(today.getMonth()+1).padStart(2,'0') + '/' +
-                    String(today.getDate()).padStart(2,'0');
-    try {
-        const data = await postJSON(`/work-package/${PACKAGE_ID}/change-stage`, {
-            stage: 'sent_to_management',
-            extra_fields: { date_sent_to_management: dateStr }
-        });
-        if (!data.ok) throw new Error(data.error || 'خطا');
-        location.reload();
-    } catch (e) { alert('خطا: ' + e.message); }
-}
-
-// ═══ بازگشت از مدیریت ═══
-function openReturnFromManagement() {
-    document.getElementById('ret_group_id').value = "{{ package.group_id or 0 }}";
-    document.getElementById('ret_priority').value = "{{ package.priority or 'normal' }}";
-    document.getElementById('ret_confidentiality').value = "{{ package.confidentiality or 'internal' }}";
-    if (document.getElementById('ret_group_id').value !== "0") {
-        onGroupChange();
-    }
-    new bootstrap.Modal(document.getElementById('returnModal')).show();
-}
-
-async function onGroupChange() {
-    const groupId = document.getElementById('ret_group_id').value;
-    const subSelect = document.getElementById('ret_subgroup_id');
-    subSelect.innerHTML = '<option value="0">در حال بارگذاری...</option>';
-    if (groupId === "0") {
-        subSelect.innerHTML = '<option value="0">— بدون زیرگروه —</option>';
-        onSubgroupChange();
-        return;
-    }
-    try {
-        const res = await fetch(`/documents/api/groups/${groupId}/subgroups`);
-        const data = await res.json();
-        subSelect.innerHTML = '<option value="0">— بدون زیرگروه —</option>';
-        (data.subgroups || []).forEach(sg => {
-            subSelect.innerHTML += `<option value="${sg.id}">${sg.title}</option>`;
-        });
-        onSubgroupChange();
-    } catch (e) {
-        subSelect.innerHTML = '<option value="0">خطا</option>';
-    }
-}
-
-function onSubgroupChange() {
-    const groupId = document.getElementById('ret_group_id').value;
-    const subgroupId = document.getElementById('ret_subgroup_id').value;
-    const slaText = document.getElementById('sla_text');
-    slaText.textContent = 'در حال محاسبه...';
-
-    fetch('/work-package/preview-sla', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-            group_id: groupId !== "0" ? parseInt(groupId) : null,
-            subgroup_id: subgroupId !== "0" ? parseInt(subgroupId) : null,
-        }),
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.ok) {
-            const sourceLabel = {
-                'subgroup': 'زیرگروه', 'group': 'گروه', 'default': 'پیش‌فرض'
-            }[data.sla_source] || data.sla_source;
-            slaText.innerHTML = `
-                <strong>${data.sla_days}</strong> روز کاری
-                (منبع: ${sourceLabel})
-                — سررسید: <strong>${data.response_due_date_jalali}</strong>
-            `;
-        } else {
-            slaText.textContent = 'خطا در محاسبه';
-        }
-    })
-    .catch(() => { slaText.textContent = 'خطا در محاسبه'; });
-}
-
-async function submitReturnFromManagement() {
-    const date = document.getElementById('ret_date').value.trim();
-    const instruction = document.getElementById('ret_instruction').value.trim();
-    const action = document.querySelector('input[name="mgmt_action"]:checked').value;
-
-    if (!date) { alert('تاریخ بازگشت الزامی است'); return; }
-    if (!instruction) { alert('دستور مدیریت الزامی است'); return; }
-
-    const letterDate = document.getElementById('ret_letter_date').value.trim();
-    const groupId = document.getElementById('ret_group_id').value;
-    const subgroupId = document.getElementById('ret_subgroup_id').value;
-    const priority = document.getElementById('ret_priority').value;
-    const confidentiality = document.getElementById('ret_confidentiality').value;
-    const supervisors = selectedSupervisors.map(s => s.id);
-
-    if (action === 'route_to_supervisor' && supervisors.length === 0) {
-        alert('برای ارجاع به سرپرست، حداقل یک سرپرست انتخاب کنید');
-        return;
-    }
-
-    try {
-        const data = await postJSON(`/work-package/${PACKAGE_ID}/return-from-management`, {
-            date_returned_from_management: date,
-            management_date_on_letter: letterDate || null,
-            management_instruction: instruction,
-            management_action: action,
-            group_id: groupId !== "0" ? parseInt(groupId) : null,
-            subgroup_id: subgroupId !== "0" ? parseInt(subgroupId) : null,
-            priority: priority,
-            confidentiality: confidentiality,
-            supervisor_ids: supervisors,
-        });
-        if (!data.ok) throw new Error(data.error || 'خطا');
-        location.reload();
-    } catch (e) { alert('خطا: ' + e.message); }
-}
-
-// ═══ نواقص ═══
-document.getElementById('deficiency-form')?.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const form = ev.target;
-    try {
-        const data = await postJSON(`/work-package/${PACKAGE_ID}/deficiencies`, {
-            mode: form.querySelector('[name="mode"]').value,
-            reference_no: form.querySelector('[name="reference_no"]').value || null,
-            request_date: form.querySelector('[name="request_date"]').value || null,
-            due_date: form.querySelector('[name="due_date"]').value || null,
-            items: form.querySelector('[name="items"]').value || '',
-        });
-        if (!data.ok) throw new Error(data.error || 'خطا');
-        location.reload();
-    } catch (e) {
-        document.getElementById('deficiency-result').innerHTML =
-            `<div class="alert alert-danger">${e.message}</div>`;
-    }
-});
-
-async function toggleDeficiencyItem(itemId, received) {
-    try {
-        const data = await postJSON(`/work-package/deficiency/items/${itemId}/toggle`, {received});
-        if (!data.ok) throw new Error(data.error || 'خطا');
-        location.reload();
-    } catch (e) { alert('خطا: ' + e.message); }
-}
-
-// ═══ آپلود ═══
-document.getElementById('upload-form')?.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const fileInput = document.getElementById('file-input');
-    if (!fileInput.files[0]) return;
-    const fd = new FormData();
-    fd.append('file', fileInput.files[0]);
-    fd.append('kind', document.getElementById('kind-input').value);
-
-    const progress = document.getElementById('progress');
-    progress.style.display = 'block';
-    progress.value = 0;
-
-    try {
-        const res = await fetch(`/work-package/${PACKAGE_ID}/attachments/upload`, {
-            method: 'POST', body: fd,
-        });
-        progress.style.display = 'none';
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-            document.getElementById('upload-result').innerHTML =
-                `<div class="alert alert-danger">${data.message || data.error || 'خطا'}</div>`;
-            return;
-        }
-        location.reload();
-    } catch (e) {
-        progress.style.display = 'none';
-        document.getElementById('upload-result').innerHTML =
-            `<div class="alert alert-danger">${e.message}</div>`;
-    }
-});
-
-async function delAttachment(id) {
-    if (!confirm('حذف شود؟')) return;
-    try {
-        const data = await postJSON(`/work-package/attachments/${id}/delete`, {});
-        if (!data.ok) throw new Error(data.error || 'خطا');
-        location.reload();
-    } catch (e) { alert('خطا: ' + e.message); }
-}
-
-// ═══ پیش‌نمایش ═══
-function openPreview(id, mime, name) {
-    const modalEl = document.getElementById('previewModal');
-    document.getElementById('previewModalTitle').textContent = 'پیش‌نمایش: ' + name;
-    const body = document.getElementById('previewModalBody');
-    const url = `/work-package/attachments/${id}/preview`;
-    let content = '';
-    if (mime.startsWith('image/')) {
-        content = `<img src="${url}" style="max-width:100%;max-height:75vh;border-radius:8px;">`;
-    } else if (mime === 'application/pdf') {
-        content = `<div class="text-center py-5">
-            <i class="fa-solid fa-file-pdf text-danger" style="font-size:5rem;"></i>
-            <h4 class="mt-3">فایل PDF آماده مشاهده است</h4>
-            <a href="${url}" target="_blank" class="btn btn-primary btn-lg mt-3">
-                <i class="fa-solid fa-up-right-from-square"></i> باز کردن در تب جدید
-            </a></div>`;
-    } else if (mime.startsWith('video/')) {
-        content = `<video controls src="${url}" style="max-width:100%;max-height:75vh;"></video>`;
-    } else if (mime.startsWith('audio/')) {
-        content = `<audio controls src="${url}" style="width:100%;"></audio>`;
-    } else if (mime.startsWith('text/')) {
-        content = `<iframe src="${url}" style="width:100%;height:75vh;border:none;"></iframe>`;
-    } else {
-        content = `<div class="text-center py-5">
-            <i class="fa-solid fa-file text-secondary" style="font-size:5rem;"></i>
-            <h4 class="mt-3">پیش‌نمایش امکان‌پذیر نیست</h4>
-            <a href="/work-package/attachments/${id}/download" class="btn btn-success btn-lg mt-3">
-                <i class="fa-solid fa-download"></i> دانلود
-            </a></div>`;
-    }
-    body.innerHTML = content;
-    new bootstrap.Modal(modalEl).show();
-}
-
-// ═══ مدیریت WPها ═══
-let currentWps = [];
-
-function openWpEditor() {
-    fetch(`/work-package/${PACKAGE_ID}/wps.json`)
-        .then(r => r.json())
-        .then(data => {
-            currentWps = (data.wps || []).map(w => w.work_package_code);
-            renderCurrentWps();
-            new bootstrap.Modal(document.getElementById('wpEditorModal')).show();
-        });
-}
-
-function renderCurrentWps() {
-    const container = document.getElementById('current_wps_list');
-    if (currentWps.length === 0) {
-        container.innerHTML = '<span class="text-muted small">هیچ WP متصلی وجود ندارد.</span>';
-        return;
-    }
-    container.innerHTML = currentWps.map(wp => `
-        <span class="user-chip">
-            ${wp}
-            <i class="fa-solid fa-times chip-remove" onclick="removeWpFromList('${wp}')"></i>
-        </span>
-    `).join('');
-}
-
-function removeWpFromList(wp) {
-    currentWps = currentWps.filter(w => w !== wp);
-    renderCurrentWps();
-}
-
-async function searchWpsToAdd() {
-    const query = document.getElementById('wp_search_input').value.trim();
-    if (query.length < 2) return;
-    try {
-        const res = await fetch('/work-package/search', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({q: query}),
-        });
-        const data = await res.json();
-        const container = document.getElementById('wp_search_results');
-        if (!data.results || data.results.length === 0) {
-            container.innerHTML = '<div class="alert alert-info small">نتیجه‌ای یافت نشد.</div>';
-            return;
-        }
-        const uniqueWps = {};
-        for (const r of data.results) {
-            if (!uniqueWps[r.work_package_code]) {
-                uniqueWps[r.work_package_code] = {
-                    work_package_code: r.work_package_code,
-                    sample_subject: r.subject,
-                    sample_dfc: r.dfc_code,
-                };
-            }
-        }
-        let html = '';
-        for (const wp in uniqueWps) {
-            const info = uniqueWps[wp];
-            const isAlready = currentWps.includes(wp);
-            html += `<div class="d-flex justify-content-between align-items-center border rounded p-2 mb-1 ${isAlready ? 'bg-light' : ''}">
-                <div>
-                    <strong style="font-family: monospace;">${wp}</strong>
-                    <div class="small">${escapeHtml(info.sample_subject || '-')}</div>
-                </div>
-                ${isAlready
-                    ? '<span class="badge bg-success">قبلاً متصل</span>'
-                    : `<button class="btn btn-sm btn-outline-primary" onclick="addWpToList('${wp}')">
-                        <i class="fa-solid fa-plus"></i> افزودن
-                       </button>`}
-            </div>`;
-        }
-        container.innerHTML = html;
-    } catch (e) { console.error(e); }
-}
-
-function addWpToList(wp) {
-    if (!currentWps.includes(wp)) {
-        currentWps.push(wp);
-        renderCurrentWps();
-    }
-    document.getElementById('wp_search_input').value = '';
-    document.getElementById('wp_search_results').innerHTML = '';
-}
-
-async function saveWpLinks() {
-    try {
-        const data = await postJSON(`/work-package/${PACKAGE_ID}/link-wps`, {
-            wp_codes: currentWps,
-            primary_wp: currentWps[0] || null,
-        });
-        if (!data.ok) throw new Error(data.error || 'خطا');
-        location.reload();
-    } catch (e) { alert('خطا: ' + e.message); }
-}
-</script>
+<script id="page-data" type="application/json">{
+  "packageId": {{ package.id | tojson }},
+  "groupId": {{ (package.group_id or 0) | tojson }},
+  "priority": {{ (package.priority or 'normal') | tojson }},
+  "confidentiality": {{ (package.confidentiality or 'internal') | tojson }}
+}</script>
+<script src="{{ url_for('static', filename='js/pages/work_package/view.js') }}"></script>
 {% endblock %}

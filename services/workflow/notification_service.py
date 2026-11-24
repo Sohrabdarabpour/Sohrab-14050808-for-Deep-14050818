@@ -1,6 +1,7 @@
 """
 سرویس نوتیفیکیشن — ایجاد و مدیریت نوتیفیکیشن‌ها
 """
+import logging
 from database.init_db import (
     create_notification,
     get_user_notifications,
@@ -13,6 +14,9 @@ from database.init_db import (
     get_document,
 )
 from helpers.date_helper import DateHelper
+
+
+logger = logging.getLogger(__name__)
 
 
 class NotificationService:
@@ -405,7 +409,7 @@ class NotificationService:
             return True
         except Exception as e:
             conn.rollback()
-            print(f"❌ خطا در read-all note: {e}")
+            logger.exception(f"خطا در read-all note: {e}")
             return False
         finally:
             conn.close()
@@ -432,7 +436,7 @@ class NotificationService:
             return True
         except Exception as e:
             conn.rollback()
-            print(f"❌ خطا در dismiss-all note: {e}")
+            logger.exception(f"خطا در dismiss-all note: {e}")
             return False
         finally:
             conn.close()
@@ -464,7 +468,7 @@ class NotificationService:
             return True
         except Exception as e:
             conn.rollback()
-            print(f"❌ خطا در read-all expert: {e}")
+            logger.exception(f"خطا در read-all expert: {e}")
             return False
         finally:
             conn.close()

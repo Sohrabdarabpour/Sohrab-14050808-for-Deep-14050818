@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}گزارش دیرکرد اسناد (میلادی){% endblock %}
+
+{% block body_class %}page-package-report page-delay-legacy{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reports/_package_report.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="pr-header">
+    <h1 class="pr-title">
+        <span class="pr-title-icon"><i class="fa-solid fa-hourglass-end"></i></span>
+        <span>
+            گزارش اسناد دارای تأخیر
+            <small>اسناد قدیمی با مقدار final_delay ثبت‌شده</small>
+        </span>
+    </h1>
+    <a href="{{ url_for('reports.package_overdue_report') }}" class="pr-btn pr-btn-primary">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        گزارش دیرکرد پکیج‌ها
+    </a>
+</div>
+
+<div class="pr-card">
+    {% if not delays %}
+    <div class="pr-empty">
+        <i class="fa-solid fa-circle-check"></i>
+        <strong>سندی با تأخیر ثبت نشده است</strong>
+        <span>هیچ رکوردی در جدول اسناد مقدار final_delay ندارد.</span>
+    </div>
+    {% else %}
+    <div class="pr-table-wrap">
+        <table class="pr-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>شماره نامه</th>
+                    <th>موضوع</th>
+                    <th class="pr-hide-sm">پیمانکار</th>
+                    <th class="pr-hide-sm">کارشناس</th>
+                    <th>تأخیر نهایی</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in delays %}
+                <tr>
+                    <td>{{ row.id }}</td>
+                    <td><span class="pr-code">{{ row.letter_number or '—' }}</span></td>
+                    <td>{{ row.subject or '—' }}</td>
+                    <td class="pr-hide-sm">{{ row.contractor or '—' }}</td>
+                    <td class="pr-hide-sm">{{ row.expert_name or '—' }}</td>
+                    <td><span class="pr-badge is-danger">{{ row.final_delay }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

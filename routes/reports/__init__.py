@@ -20,6 +20,11 @@ from . import area
 from . import area_departments
 from . import department_performance       # ★ این خط اضافه شد
 from . import responsible                  # ★ مسئول رسیدگی (قبلاً import نمی‌شد)
+from . import package_overdue              # ★ گزارش دیرکرد پکیج
+from . import package_workload             # ★ گزارش بار کاری
+from . import package_cycle_time           # ★ گزارش زمان چرخه
+from . import package_archive              # ★ گزارش بایگانی و نگهداری
+from . import index                        # ★ فهرست مرکزی گزارش‌ها
 
 
 __all__ = ["reports_bp"]

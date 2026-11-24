@@ -245,6 +245,16 @@ def create_app():
         except Exception:
             pass
 
+        # ---- تعداد هشدارهای باز ----
+        pending_alarm_count = 0
+        try:
+            user_id = session.get("user_id")
+            if user_id:
+                from services.work_package import wp_alarm_service
+                pending_alarm_count = wp_alarm_service.count_user_alarms(user_id)
+        except Exception:
+            pass
+
         return {
             # ---- Workflow permissions ----
             "can_add_note": can_add_note,
@@ -262,6 +272,7 @@ def create_app():
             # ---- Counters ----
             "unread_notif_count": unread_notif_count,
             "pending_notes_count": pending_notes_count,
+            "pending_alarm_count": pending_alarm_count,
         }
 
     # ============================================================

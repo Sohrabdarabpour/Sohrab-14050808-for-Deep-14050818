@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}نتیجه‌ی عملیات گروهی{% endblock %}
+{% block body_class %}page-wp-bulk-result{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/work_package/bulk_result.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="wpbr-wrap">
+
+    <div class="wpbr-card {% if ok %}is-ok{% else %}is-warn{% endif %}">
+        <div class="wpbr-icon">
+            {% if ok %}
+            <i class="fa-solid fa-circle-check"></i>
+            {% else %}
+            <i class="fa-solid fa-circle-exclamation"></i>
+            {% endif %}
+        </div>
+        <h1 class="wpbr-title">
+            {% if ok %}عملیات گروهی انجام شد{% else %}عملیات گروهی ناتمام ماند{% endif %}
+        </h1>
+        <p class="wpbr-msg">{{ message }}</p>
+
+        <div class="wpbr-counts">
+            <div class="wpbr-count is-ok">
+                <span class="wpbr-count-value">{{ done|length }}</span>
+                <span class="wpbr-count-label">موفق</span>
+            </div>
+            <div class="wpbr-count is-warn">
+                <span class="wpbr-count-value">{{ failed|length }}</span>
+                <span class="wpbr-count-label">رد‌شده</span>
+            </div>
+        </div>
+
+        {% if failed %}
+        <div class="wpbr-details">
+            <h2>موارد رد‌شده</h2>
+            <table class="wpbr-table">
+                <thead>
+                    <tr>
+                        <th>کد سند</th>
+                        <th>دلیل</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for f in failed %}
+                    <tr>
+                        <td class="wpbr-code">{{ f.code }}</td>
+                        <td>{{ f.error }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% if done %}
+        <div class="wpbr-details">
+            <h2>اسناد {{ action_label or 'تغییریافته' }}</h2>
+            <div class="wpbr-chips">
+                {% for d in done %}
+                <a class="wpbr-chip"
+                   href="{{ url_for('work_package.view', package_id=d.id) }}">{{ d.code }}</a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="wpbr-actions">
+            <a href="{{ url_for('work_package.list_packages', **back_args) if back_args is defined and back_args else url_for('work_package.list_packages') }}"
+               class="wpbr-btn wpbr-btn-primary">
+                <i class="fa-solid fa-list"></i> بازگشت به فهرست
+            </a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

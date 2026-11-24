@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "reports/_group_table.html" import group_table %}
+
+{% block title %}گزارش پروژه‌ها{% endblock %}
+
+{% block body_class %}page-package-report page-group-report{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reports/_package_report.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="pr-header">
+    <h1 class="pr-title">
+        <span class="pr-title-icon"><i class="fa-solid fa-diagram-project"></i></span>
+        <span>
+            گزارش پروژه‌ها
+            <small>توزیع اسناد بر اساس پروژه</small>
+        </span>
+    </h1>
+</div>
+
+<div class="pr-card">
+    {{ group_table(rows=projects, field="project_name", label="پروژه") }}
+</div>
+{% endblock %}

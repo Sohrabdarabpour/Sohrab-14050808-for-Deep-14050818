@@ -3,6 +3,7 @@
 اجرای مکرر بی‌خطر است.
 """
 
+import logging
 import sys
 import os
 
@@ -10,6 +11,8 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 sys.path.insert(0, PROJECT_ROOT)
 
 from database.connection import get_connection
+
+logger = logging.getLogger(__name__)
 
 
 def add_management_action_column():
@@ -22,7 +25,7 @@ def add_management_action_column():
             ).fetchall()
         }
         if "management_action" in existing:
-            print("ℹ️  ستون management_action قبلاً وجود دارد")
+            logger.debug("ستون management_action از قبل وجود دارد")
             return
 
         connection.execute(
@@ -33,7 +36,7 @@ def add_management_action_column():
             "ON document_packages(management_action)"
         )
         connection.commit()
-        print("✅ ستون management_action اضافه شد")
+        logger.info("ستون management_action به document_packages اضافه شد")
     finally:
         connection.close()
 

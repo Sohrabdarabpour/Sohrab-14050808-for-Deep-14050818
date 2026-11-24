@@ -4,6 +4,7 @@
 فقط همین فایل را باز کنید.
 """
 
+import logging
 import os
 from datetime import datetime
 
@@ -11,6 +12,9 @@ from config import Config
 
 from ..connection import get_connection
 from helpers.date_helper import now_tehran, now_tehran_str
+
+
+logger = logging.getLogger(__name__)
 
 
 def get_project_members(project_id):
@@ -98,7 +102,7 @@ def add_project_member(project_id, user_id, role_id,
         return cursor.lastrowid
     except Exception as e:
         connection.rollback()
-        print(f"❌ خطا در افزودن عضو: {e}")
+        logger.exception(f"خطا در افزودن عضو: {e}")
         return None
     finally:
         connection.close()

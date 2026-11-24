@@ -3,7 +3,7 @@
 from flask import abort, jsonify, request, session
 
 from services.documents import reference_service
-from .documents_routes import documents_bp
+from .bp import documents_bp
 
 
 def _uid():

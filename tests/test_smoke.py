@@ -19,6 +19,7 @@ EXPECTED_BLUEPRINTS = {
     "document_group",
     "documents",
     "excel",
+    "inbox",
     "main",
     "notifications",
     "panel",
@@ -27,6 +28,7 @@ EXPECTED_BLUEPRINTS = {
     "projects",
     "reports",
     "search",
+    "work_package",
     "workflow",
 }
 

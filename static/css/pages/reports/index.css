@@ -1,0 +1,214 @@
+/* ============================================================
+   فهرست مرکزی گزارش‌ها — صفحه‌ی page-reports-index
+   تمام قواعد به کلاس صفحه محدود شده‌اند.
+   ============================================================ */
+
+.page-reports-index {
+    --rpi-line: #e4e9f0;
+    --rpi-muted: #6b7a90;
+    --rpi-card-hover: color-mix(in srgb, var(--primary) 6%, #ffffff);
+    --rpi-chip: color-mix(in srgb, var(--primary) 12%, #ffffff);
+}
+
+.page-reports-index .rpi-wrap {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+}
+
+/* ---------- هدر ---------- */
+.page-reports-index .rpi-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    margin-bottom: 26px;
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--primary) 10%, #ffffff),
+        #ffffff
+    );
+    border: 1px solid var(--rpi-line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+}
+
+.page-reports-index .rpi-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 6px;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--primary-dark);
+}
+
+.page-reports-index .rpi-title i {
+    color: var(--primary);
+}
+
+.page-reports-index .rpi-subtitle {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--rpi-muted);
+}
+
+.page-reports-index .rpi-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--rpi-line);
+    color: var(--primary-dark);
+    text-decoration: none;
+    background: #ffffff;
+    transition: var(--transition);
+}
+
+.page-reports-index .rpi-btn:hover {
+    background: var(--rpi-chip);
+    border-color: var(--primary);
+    color: var(--primary-dark);
+    text-decoration: none;
+}
+
+/* ---------- گروه ---------- */
+.page-reports-index .rpi-group {
+    margin-bottom: 30px;
+}
+
+.page-reports-index .rpi-group-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--dark);
+    border-bottom: 2px solid var(--rpi-line);
+}
+
+.page-reports-index .rpi-group-title.is-primary i { color: var(--primary); }
+.page-reports-index .rpi-group-title.is-info i { color: var(--info); }
+.page-reports-index .rpi-group-title.is-success i { color: var(--success); }
+.page-reports-index .rpi-group-title.is-warning i { color: var(--warning); }
+
+.page-reports-index .rpi-group-count {
+    margin-inline-start: auto;
+    min-width: 24px;
+    padding: 2px 9px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-align: center;
+    color: var(--rpi-muted);
+    background: var(--light-gray);
+    border-radius: 999px;
+}
+
+/* ---------- شبکه ---------- */
+.page-reports-index .rpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+}
+
+/* ---------- کارت ---------- */
+.page-reports-index .rpi-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 18px;
+    background: #ffffff;
+    border: 1px solid var(--rpi-line);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    transition: var(--transition);
+}
+
+.page-reports-index .rpi-card:hover {
+    background: var(--rpi-card-hover);
+    border-color: var(--primary);
+    box-shadow: var(--shadow-md);
+    text-decoration: none;
+    transform: translateY(-2px);
+}
+
+.page-reports-index .rpi-card-icon {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    font-size: 1.05rem;
+    border-radius: var(--radius-sm);
+    background: var(--rpi-chip);
+    color: var(--primary);
+}
+
+.page-reports-index .rpi-card-icon.is-info {
+    background: color-mix(in srgb, var(--info) 12%, #ffffff);
+    color: var(--info);
+}
+
+.page-reports-index .rpi-card-icon.is-success {
+    background: color-mix(in srgb, var(--success) 14%, #ffffff);
+    color: var(--success);
+}
+
+.page-reports-index .rpi-card-icon.is-warning {
+    background: color-mix(in srgb, var(--warning) 20%, #ffffff);
+    color: #a9751a;
+}
+
+.page-reports-index .rpi-card-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.page-reports-index .rpi-card-title {
+    margin-bottom: 4px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--dark);
+}
+
+.page-reports-index .rpi-card-desc {
+    font-size: 0.81rem;
+    line-height: 1.65;
+    color: var(--rpi-muted);
+}
+
+.page-reports-index .rpi-card-arrow {
+    flex: 0 0 auto;
+    align-self: center;
+    font-size: 0.8rem;
+    color: var(--rpi-line);
+    transition: var(--transition);
+}
+
+.page-reports-index .rpi-card:hover .rpi-card-arrow {
+    color: var(--primary);
+    transform: translateX(-3px);
+}
+
+/* ---------- واکنش‌گرا ---------- */
+@media (max-width: 640px) {
+    .page-reports-index .rpi-wrap {
+        padding: 16px 10px 36px;
+    }
+
+    .page-reports-index .rpi-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .page-reports-index .rpi-header {
+        padding: 16px;
+    }
+}

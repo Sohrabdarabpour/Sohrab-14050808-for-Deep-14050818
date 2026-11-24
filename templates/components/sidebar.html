@@ -114,10 +114,24 @@
                     </li>
 
                     <!-- ============================================ -->
+                    <!-- ★★★ هشدارها ★★★ -->
+                    <!-- ============================================ -->
+                    <li class="sidebar-item">
+                        <a href="{{ url_for('work_package.alarms') }}"
+                           class="sidebar-link {% if request.endpoint == 'work_package.alarms' %}active{% endif %}"
+                           data-tooltip="هشدارها">
+                            <i class="fa-solid fa-bell"></i>
+                            <span>هشدارها</span>
+                            <span class="sidebar-badge badge-warning {% if not pending_alarm_count %}d-none{% endif %}"
+                                  data-alarm-badge>{{ pending_alarm_count or '' }}</span>
+                        </a>
+                    </li>
+
+                    <!-- ============================================ -->
                     <!-- ★★★ پکیج‌های سند (Work Package) ★★★ -->
                     <!-- ============================================ -->
                     <li class="sidebar-item sidebar-dropdown
-                        {% if request.path.startswith('/work-package') %}open{% endif %}">
+                        {% if (request.path.startswith('/work-package') and request.endpoint != 'work_package.alarms') or request.path.startswith('/search') or (request.endpoint and request.endpoint.startswith('document_group.')) %}open{% endif %}">
                         <button type="button" class="sidebar-link sidebar-dropdown-toggle" data-tooltip="پکیج‌های سند">
                             <i class="fa-solid fa-folder-tree"></i>
                             <span>پکیج‌های سند</span>
@@ -134,32 +148,26 @@
                             </li>
                             <li class="sidebar-item">
                                 <a href="/work-package/"
-                                   class="sidebar-link {% if request.path == '/work-package/' %}active{% endif %}"
+                                   class="sidebar-link {% if request.path == '/work-package/' and not request.args.get('scope') and not request.args.get('stage') %}active{% endif %}"
                                    data-tooltip="لیست پکیج‌ها">
                                     <i class="fa-solid fa-list"></i>
                                     <span>لیست پکیج‌ها</span>
                                 </a>
                             </li>
-                        </ul>
-                    </li>
-
-                    <!-- ============================================ -->
-                    <!-- ★★★ اسناد قدیمی (documents) ★★★ -->
-                    <!-- ============================================ -->
-                    <li class="sidebar-item sidebar-dropdown
-                        {% if request.endpoint and request.endpoint.startswith('documents.') and not request.path.startswith('/documents/package') %}open{% endif %}">
-                        <button type="button" class="sidebar-link sidebar-dropdown-toggle" data-tooltip="اسناد قدیمی">
-                            <i class="fa-solid fa-folder-open"></i>
-                            <span>اسناد قدیمی</span>
-                            <i class="fa-solid fa-plus sidebar-dropdown-icon"></i>
-                        </button>
-                        <ul class="sidebar-submenu">
                             <li class="sidebar-item">
-                                <a href="/documents/"
-                                   class="sidebar-link {% if request.path == '/documents/' %}active{% endif %}"
-                                   data-tooltip="لیست اسناد قدیمی">
-                                    <i class="fa-solid fa-list"></i>
-                                    <span>لیست اسناد</span>
+                                <a href="/work-package/?scope=open"
+                                   class="sidebar-link {% if request.args.get('scope') == 'open' %}active{% endif %}"
+                                   data-tooltip="اسناد در جریان">
+                                    <i class="fa-solid fa-spinner text-primary"></i>
+                                    <span>اسناد در جریان</span>
+                                </a>
+                            </li>
+                            <li class="sidebar-item">
+                                <a href="/work-package/?scope=archived"
+                                   class="sidebar-link {% if request.args.get('scope') == 'archived' %}active{% endif %}"
+                                   data-tooltip="بایگانی اسناد">
+                                    <i class="fa-solid fa-box-archive text-secondary"></i>
+                                    <span>بایگانی اسناد</span>
                                 </a>
                             </li>
                             <li class="sidebar-item">
@@ -262,6 +270,13 @@
 
                         <ul class="sidebar-submenu">
                             <li class="sidebar-item">
+                                <a href="{{ url_for('reports.reports_index') }}"
+                                   class="sidebar-link {% if request.endpoint == 'reports.reports_index' %}active{% endif %}">
+                                    <i class="fa-solid fa-grip text-primary"></i>
+                                    <span>مرکز گزارش‌ها</span>
+                                </a>
+                            </li>
+                            <li class="sidebar-item">
                                 <a href="/reports/package/overdue"
                                    class="sidebar-link {% if request.path.startswith('/reports/package/overdue') %}active{% endif %}">
                                     <i class="fa-solid fa-triangle-exclamation text-danger"></i>
@@ -327,7 +342,8 @@
                             request.endpoint.startswith('contractors.') or
                             request.endpoint.startswith('projects.') or
                             request.endpoint.startswith('contract_types.') or
-                            request.endpoint.startswith('project_roles.')
+                            request.endpoint.startswith('project_roles.') or
+                            request.endpoint == 'auth.change_password'
                         ) %}open{% endif %}">
                         <button type="button" class="sidebar-link sidebar-dropdown-toggle" data-tooltip="تنظیمات">
                             <i class="fa-solid fa-gear"></i>
@@ -408,6 +424,15 @@
                                    data-tooltip="پروفایل من">
                                     <i class="fa-solid fa-user-circle"></i>
                                     <span>پروفایل من</span>
+                                </a>
+                            </li>
+
+                            <li class="sidebar-item">
+                                <a href="{{ url_for('auth.change_password') }}"
+                                   class="sidebar-link {% if request.endpoint == 'auth.change_password' %}active{% endif %}"
+                                   data-tooltip="تغییر رمز عبور">
+                                    <i class="fa-solid fa-key"></i>
+                                    <span>تغییر رمز عبور</span>
                                 </a>
                             </li>
                         </ul>
@@ -534,154 +559,9 @@
 
 </aside>
 
-<!-- ============================================
-     ★ استایل باکس جستجو
-     ============================================ -->
-<style>
-    .sidebar-search-box {
-        padding: 12px 16px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    .sidebar-search-wrap {
-        position: relative;
-    }
-    .sidebar-search-input {
-        width: 100%;
-        padding: 8px 36px 8px 12px;
-        border-radius: 20px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
-        font-size: 0.8rem;
-        transition: all 0.2s;
-    }
-    .sidebar-search-input::placeholder {
-        color: rgba(255, 255, 255, 0.5);
-    }
-    .sidebar-search-input:focus {
-        outline: none;
-        background: rgba(255, 255, 255, 0.2);
-        border-color: rgba(255, 255, 255, 0.4);
-    }
-    .sidebar-search-icon {
-        position: absolute;
-        right: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: rgba(255, 255, 255, 0.5);
-        font-size: 0.8rem;
-        pointer-events: none;
-    }
-    .sidebar-search-results {
-        margin-top: 8px;
-        max-height: 300px;
-        overflow-y: auto;
-        background: rgba(255, 255, 255, 0.08);
-        border-radius: 8px;
-        padding: 4px;
-    }
-    .sidebar-search-item {
-        display: block;
-        padding: 8px 10px;
-        color: #fff !important;
-        text-decoration: none;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        font-size: 0.78rem;
-        transition: background 0.15s;
-        border-radius: 4px;
-    }
-    .sidebar-search-item:hover {
-        background: rgba(255, 255, 255, 0.12);
-    }
-    .sidebar-search-item .ssi-code {
-        color: #ffd700;
-        font-weight: 700;
-    }
-    .sidebar-search-item .ssi-subject {
-        margin-top: 2px;
-        color: rgba(255, 255, 255, 0.9);
-    }
-    .sidebar-search-item .ssi-meta {
-        color: rgba(255, 255, 255, 0.5);
-        font-size: 0.7rem;
-        margin-top: 2px;
-    }
-</style>
+<!-- استایل باکس جستجو در css/components/sidebar.css است (base.html بارگذاری می‌کند) -->
 
 <!-- ============================================
      ★ اسکریپت جستجوی سریع
      ============================================ -->
-<script>
-(function() {
-    const input = document.getElementById('sidebarSearchInput');
-    const results = document.getElementById('sidebarSearchResults');
-    if (!input || !results) return;
-
-    let timer = null;
-
-    input.addEventListener('input', function() {
-        const query = this.value.trim();
-        clearTimeout(timer);
-        if (query.length < 2) {
-            results.style.display = 'none';
-            return;
-        }
-        timer = setTimeout(async () => {
-            try {
-                const res = await fetch('/work-package/search', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ q: query }),
-                });
-                const data = await res.json();
-                renderResults(data.results || []);
-            } catch (e) {
-                console.error('search error', e);
-            }
-        }, 300);
-    });
-
-    function escapeHtml(s) {
-        if (!s) return '';
-        return String(s).replace(/[&<>"']/g, c => ({
-            '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-        }[c]));
-    }
-
-    function renderResults(items) {
-        if (!items.length) {
-            results.innerHTML = '<div class="p-2 text-center small" style="color:rgba(255,255,255,0.5);">نتیجه‌ای یافت نشد.</div>';
-            results.style.display = 'block';
-            return;
-        }
-        let html = '';
-        for (const item of items) {
-            html += `<a href="/work-package/${item.id}" class="sidebar-search-item">
-                <div>
-                    <span class="ssi-code">${escapeHtml(item.dfc_code)}</span>
-                    <span class="badge bg-light text-dark ms-1" style="font-size:0.65rem;">${escapeHtml(item.stage)}</span>
-                </div>
-                <div class="ssi-subject">${escapeHtml(item.subject || '-')}</div>
-                ${item.sender_ref_no ? `<div class="ssi-meta">شماره نامه: ${escapeHtml(item.sender_ref_no)}</div>` : ''}
-            </a>`;
-        }
-        results.innerHTML = html;
-        results.style.display = 'block';
-    }
-
-    // بستن نتایج با کلیک بیرون
-    document.addEventListener('click', function(e) {
-        if (!e.target.closest('.sidebar-search-box')) {
-            results.style.display = 'none';
-        }
-    });
-
-    // Escape بستن
-    input.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            this.value = '';
-            results.style.display = 'none';
-        }
-    });
-})();
-</script>
+<script src="{{ url_for('static', filename='js/components/sidebar.js') }}"></script>

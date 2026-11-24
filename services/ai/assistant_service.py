@@ -3,6 +3,7 @@
 ============================================
 ★ معماری Registry-based
 """
+import logging
 import time
 from collections import defaultdict
 
@@ -33,6 +34,9 @@ from services.ai.handlers import (   # noqa: F401
     FilterHandlers,    # ★ جستجوی پیشرفته + اکسل
 
     )
+
+
+logger = logging.getLogger(__name__)
 
 
 class AssistantService:
@@ -95,7 +99,7 @@ class AssistantService:
                 )
             except Exception as e:
                 if debug:
-                    print(f"⚠️ Handler error for '{intent_name}': {e}")
+                    logger.exception(f"Handler error for '{intent_name}': {e}")
                 result = None
 
         if result is None:
@@ -141,7 +145,7 @@ class AssistantService:
 
             if not result.get("success"):
                 if debug:
-                    print(f"⚠️ LLM error: {result.get('error')}")
+                    logger.warning(f"LLM error: {result.get('error')}")
                 return None
 
             answer = result.get("answer", "").strip()
@@ -169,7 +173,7 @@ class AssistantService:
             )
         except Exception as e:
             if debug:
-                print(f"⚠️ LLM exception: {e}")
+                logger.exception(f"LLM exception: {e}")
             return None
 
     @staticmethod

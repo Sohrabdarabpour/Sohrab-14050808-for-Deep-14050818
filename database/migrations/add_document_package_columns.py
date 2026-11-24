@@ -3,6 +3,7 @@
 اجرای مکرر بی‌خطر است (هر ستون فقط اگر نبود اضافه می‌شود).
 """
 
+import logging
 import sys
 import os
 
@@ -10,6 +11,8 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 sys.path.insert(0, PROJECT_ROOT)
 
 from database.connection import get_connection
+
+logger = logging.getLogger(__name__)
 
 
 #: (نام ستون، نوع)
@@ -79,16 +82,16 @@ def add_document_package_columns():
                 f"ALTER TABLE documents ADD COLUMN {name} {col_type}"
             )
             added.append(name)
-            print(f"✅ ستون {name} اضافه شد")
+            logger.info("ستون %s به documents اضافه شد", name)
 
         for stmt in INDEX_SQL:
             connection.execute(stmt)
         connection.commit()
 
         if not added:
-            print("ℹ️  همه‌ی ستون‌ها قبلاً وجود داشتند")
+            logger.info("همه‌ی ستون‌های پکیج از قبل در documents وجود داشتند")
         else:
-            print(f"✅ {len(added)} ستون اضافه شد")
+            logger.info("%s ستون به documents اضافه شد", len(added))
     finally:
         connection.close()
 

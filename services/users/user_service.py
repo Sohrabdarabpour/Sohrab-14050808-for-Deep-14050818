@@ -1,8 +1,12 @@
 """
 سرویس کاربران — مدیریت کامل کاربران
 """
+import logging
 from database import users
 from database.connection import get_connection
+
+
+logger = logging.getLogger(__name__)
 
 
 # ============================================================
@@ -133,7 +137,7 @@ class UserService:
             finally:
                 connection.close()
         except Exception as e:
-            print(f"⚠️ خطا در به‌روزرسانی فیلدهای اضافی: {e}")
+            logger.exception(f"خطا در به‌روزرسانی فیلدهای اضافی: {e}")
             # ★ کاربر اصلی ساخته شده، پس موفقیت‌آمیز است
 
         return True
@@ -320,7 +324,7 @@ class UserService:
 
         except Exception as e:
             connection.rollback()
-            print(f"⚠️ خطا در به‌روزرسانی کاربر: {e}")
+            logger.exception(f"خطا در به‌روزرسانی کاربر: {e}")
             return False
 
         finally:
@@ -517,5 +521,5 @@ class UserService:
             file_storage.save(file_path)
             return new_filename
         except Exception as e:
-            print(f"❌ خطا در ذخیره آواتار: {e}")
+            logger.exception(f"خطا در ذخیره آواتار: {e}")
             return None

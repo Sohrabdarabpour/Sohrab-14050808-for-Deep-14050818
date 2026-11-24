@@ -1,5 +1,6 @@
 """سرویس اصلی پکیج سند — تخصیص DFC/WP، ثبت، تغییر مرحله، خواندن."""
 
+import logging
 from datetime import datetime
 
 import jdatetime
@@ -8,6 +9,8 @@ from database.connection import get_connection
 from helpers.date_helper import now_tehran_str
 
 from . import wp_event_service
+
+logger = logging.getLogger(__name__)
 
 
 # ============================================================
@@ -27,6 +30,76 @@ class Stage:
     CANCELLED = "cancelled"
 
 
+# ★ برچسب و ظاهر هر مرحله — منبع واحد حقیقت برای همه‌ی صفحات
+STAGE_META = {
+    Stage.REGISTERED: {
+        "label": "ثبت اولیه", "badge": "secondary",
+        "icon": "fa-file-circle-plus", "open": True, "sort": 1,
+    },
+    Stage.SENT_TO_MANAGEMENT: {
+        "label": "ارسال به مدیریت", "badge": "info",
+        "icon": "fa-paper-plane", "open": True, "sort": 2,
+    },
+    Stage.RETURNED_FROM_MANAGEMENT: {
+        "label": "بازگشت از مدیریت", "badge": "warning",
+        "icon": "fa-reply-all", "open": True, "sort": 3,
+    },
+    Stage.ROUTED: {
+        "label": "ارجاع‌شده", "badge": "primary",
+        "icon": "fa-share-nodes", "open": True, "sort": 4,
+    },
+    Stage.IN_PROGRESS: {
+        "label": "در حال بررسی", "badge": "primary",
+        "icon": "fa-spinner", "open": True, "sort": 5,
+    },
+    Stage.AWAITING_CONTRACTOR: {
+        "label": "در انتظار پیمانکار", "badge": "warning",
+        "icon": "fa-hourglass-half", "open": True, "sort": 6,
+    },
+    Stage.UNDER_REVIEW: {
+        "label": "در حال بازبینی", "badge": "info",
+        "icon": "fa-magnifying-glass-chart", "open": True, "sort": 7,
+    },
+    Stage.APPROVED: {
+        "label": "تأییدشده", "badge": "success",
+        "icon": "fa-circle-check", "open": True, "sort": 8,
+    },
+    Stage.CLOSED: {
+        "label": "بسته‌شده", "badge": "dark",
+        "icon": "fa-lock", "open": False, "sort": 9,
+    },
+    Stage.ARCHIVED: {
+        "label": "بایگانی", "badge": "dark",
+        "icon": "fa-box-archive", "open": False, "sort": 10,
+    },
+    Stage.CANCELLED: {
+        "label": "لغوشده", "badge": "danger",
+        "icon": "fa-ban", "open": False, "sort": 11,
+    },
+}
+
+# مراحلی که سند «باز» شمرده می‌شود (در جریان کار)
+OPEN_STAGES = tuple(
+    code for code, meta in STAGE_META.items() if meta["open"]
+)
+
+# مراحلی که سند «پایان‌یافته» شمرده می‌شود
+FINAL_STAGES = (Stage.CLOSED, Stage.ARCHIVED, Stage.CANCELLED)
+
+
+def stage_label(code):
+    """برچسب فارسی مرحله؛ برای مقدار ناشناخته خود مقدار را برمی‌گرداند."""
+    return (STAGE_META.get(code) or {}).get("label") or code
+
+
+def stage_meta(code):
+    """اطلاعات ظاهری مرحله با مقادیر پیش‌فرض ایمن."""
+    return STAGE_META.get(code) or {
+        "label": code, "badge": "secondary",
+        "icon": "fa-circle", "open": False, "sort": 99,
+    }
+
+
 STAGE_TRANSITIONS = {
     Stage.REGISTERED: [Stage.SENT_TO_MANAGEMENT, Stage.CANCELLED],
     Stage.SENT_TO_MANAGEMENT: [Stage.RETURNED_FROM_MANAGEMENT, Stage.CANCELLED, Stage.ARCHIVED],
@@ -39,8 +112,8 @@ STAGE_TRANSITIONS = {
     Stage.UNDER_REVIEW: [Stage.APPROVED, Stage.IN_PROGRESS],
     Stage.APPROVED: [Stage.CLOSED, Stage.IN_PROGRESS],
     Stage.CLOSED: [Stage.ARCHIVED],
+    Stage.CANCELLED: [Stage.ARCHIVED],
     Stage.ARCHIVED: [],
-    Stage.CANCELLED: [],
 }
 
 
@@ -254,9 +327,9 @@ def register_package(
 
     primary_reference = all_refs[0] if all_refs else None
 
-    print(f"\n=== REGISTER_PACKAGE DEBUG ===")
-    print(f"  all_refs: {all_refs}")
-    print(f"  primary_reference: {primary_reference}")
+    logger.debug(
+        "register_package: refs=%s primary=%s", all_refs, primary_reference
+    )
 
     connection = get_connection()
     try:
@@ -286,7 +359,7 @@ def register_package(
                     automation_number=automation_number,
                 )
 
-        print(f"  existing_wp_info: {existing_wp_info}")
+        logger.debug("register_package: existing_wp=%s", existing_wp_info)
 
         # ★ تخصیص DFC
         dfc_value = _allocate_counter(connection, "dfc", year)
@@ -363,8 +436,7 @@ def register_package(
             registered_by, now,
         ))
         package_id = cursor.lastrowid
-
-        print(f"  package_id: {package_id}")
+        logger.debug("register_package: package_id=%s", package_id)
 
         # ★ ثبت رفرنس‌های چندگانه
         for ref in all_refs:
@@ -374,9 +446,10 @@ def register_package(
                     (package_id, reference_no, created_by)
                     VALUES (?, ?, ?)
                 """, (package_id, ref, registered_by))
-                print(f"  ✅ ref inserted: {ref}")
             except Exception as ref_exc:
-                print(f"  ❌ ref insert error: {ref_exc}")
+                logger.warning(
+                    "register_package: ref insert failed (ref=%s): %s", ref, ref_exc
+                )
 
         # ★ ثبت در جدول لینک‌ها
         try:
@@ -386,14 +459,12 @@ def register_package(
                 VALUES (?, ?, 1, ?)
             """, (package_id, wp_code, registered_by))
         except Exception as link_exc:
-            print(f"⚠️ wp_links insert error: {link_exc}")
+            logger.warning("register_package: wp_links insert failed: %s", link_exc)
 
         connection.commit()
-        print(f"  ✅ COMMITTED")
     except Exception as exc:
         connection.rollback()
-        import traceback
-        traceback.print_exc()
+        logger.exception("register_package failed")
         return {"ok": False, "error": f"خطا در ثبت سند: {exc}"}
     finally:
         connection.close()
@@ -417,6 +488,36 @@ def register_package(
     except Exception:
         pass
 
+    # ★ زنجیره‌ی پاسخ: هر دو طرف باید رویداد بگیرند
+    if response_to_id and parent_id:
+        parent_code = response_to_id
+        try:
+            parent_row = get_connection().execute(
+                "SELECT dfc_code FROM document_packages WHERE id = ?",
+                (response_to_id,),
+            ).fetchone()
+            if parent_row and parent_row["dfc_code"]:
+                parent_code = parent_row["dfc_code"]
+        except Exception:
+            logger.debug("register_package: parent_code lookup failed", exc_info=True)
+        try:
+            wp_event_service.log_event(
+                package_id=package_id,
+                actor_id=registered_by,
+                event_type=wp_event_service.EventType.RESPONSE_LINKED,
+                summary=f"این سند در پاسخ به سند {parent_code} ثبت شد",
+                payload={"role": "reply", "linked_package_id": response_to_id},
+            )
+            wp_event_service.log_event(
+                package_id=response_to_id,
+                actor_id=registered_by,
+                event_type=wp_event_service.EventType.RESPONSE_LINKED,
+                summary=f"پاسخ با کد {dfc_code} برای این سند ثبت شد",
+                payload={"role": "parent", "linked_package_id": package_id},
+            )
+        except Exception:
+            logger.debug("register_package: response events failed", exc_info=True)
+
     return {
         "ok": True,
         "package_id": package_id,
@@ -427,6 +528,8 @@ def register_package(
         "dfc_sequence": dfc_value,
         "existing_wp": bool(existing_wp_info),
         "references_count": len(all_refs),
+        "response_to_id": response_to_id,
+        "parent_package_id": parent_id,
     }
 
 
@@ -444,7 +547,7 @@ def change_stage(
     if new_stage not in set(STAGE_TRANSITIONS.keys()) | {
         v for vals in STAGE_TRANSITIONS.values() for v in vals
     }:
-        return {"ok": False, "error": f"مرحله نامعتبر: {new_stage}"}
+        return {"ok": False, "error": f"مرحله نامعتبر: {stage_label(new_stage)}"}
 
     connection = get_connection()
     try:
@@ -460,7 +563,10 @@ def change_stage(
         if new_stage not in allowed:
             return {
                 "ok": False,
-                "error": f"انتقال از {current} به {new_stage} مجاز نیست",
+                "error": (
+                    f"انتقال از «{stage_label(current)}» "
+                    f"به «{stage_label(new_stage)}» مجاز نیست"
+                ),
             }
 
         now = now_tehran_str()
@@ -513,13 +619,218 @@ def change_stage(
             package_id=package_id,
             actor_id=actor_id,
             event_type=wp_event_service.EventType.STAGE_CHANGED,
-            summary=f"مرحله از «{current}» به «{new_stage}» تغییر کرد",
+            summary=(
+                f"مرحله از «{stage_label(current)}» "
+                f"به «{stage_label(new_stage)}» تغییر کرد"
+            ),
             payload=payload,
         )
     except Exception:
         pass
 
     return {"ok": True, "from_stage": current, "to_stage": new_stage}
+
+
+# ============================================================
+# ★ چرخه‌ی عمر: نهایی‌سازی، بایگانی، بازگشایی
+# ============================================================
+# مراحلی که «پایان‌یافته» تلقی می‌شوند و بایگانی برایشان مجاز است
+ARCHIVABLE_STAGES = (Stage.CLOSED, Stage.CANCELLED)
+# مراحلی که «بازگشایی» از آن‌ها مجاز است
+REOPENABLE_STAGES = (Stage.ARCHIVED, Stage.CLOSED, Stage.CANCELLED)
+
+
+def archive_package(
+    package_id: int,
+    actor_id: int,
+    reason: str | None = None,
+) -> dict:
+    """بایگانی سندِ بسته/لغوشده.
+
+    فقط اسناد پایان‌یافته بایگانی می‌شوند تا سابقه‌ی در جریان قفل نشود.
+    """
+    connection = get_connection()
+    try:
+        row = connection.execute(
+            "SELECT stage, archived_at FROM document_packages WHERE id = ?",
+            (package_id,),
+        ).fetchone()
+        if not row:
+            return {"ok": False, "error": "سند پیدا نشد"}
+        if row["archived_at"]:
+            return {"ok": False, "error": "این سند قبلاً بایگانی شده است"}
+        if row["stage"] not in ARCHIVABLE_STAGES:
+            return {
+                "ok": False,
+                "error": "تنها اسناد بسته‌شده یا لغوشده قابل بایگانی هستند",
+            }
+    finally:
+        connection.close()
+
+    result = change_stage(
+        package_id, Stage.ARCHIVED, actor_id, reason=reason,
+        extra_fields=None,
+    )
+    if result.get("ok"):
+        try:
+            wp_event_service.log_event(
+                package_id=package_id,
+                actor_id=actor_id,
+                event_type=wp_event_service.EventType.ARCHIVED,
+                summary=(reason or "سند بایگانی شد"),
+                payload={"reason": reason},
+            )
+        except Exception:
+            pass
+    return result
+
+
+def close_package(
+    package_id: int,
+    actor_id: int,
+    *,
+    final_response: str | None = None,
+    final_result: str | None = None,
+    final_result_notes: str | None = None,
+    response_letter_number: str | None = None,
+    response_letter_date: str | None = None,
+    date_sent_response: str | None = None,
+) -> dict:
+    """بستن سند همراه با ثبت پاسخ نهایی (گام ۹ چرخه)."""
+    extra = {
+        "final_response": final_response,
+        "final_result": final_result,
+        "final_result_notes": final_result_notes,
+        "response_letter_number": response_letter_number,
+        "response_letter_date": response_letter_date,
+        "date_sent_response": date_sent_response,
+    }
+    extra = {k: v for k, v in extra.items() if v not in (None, "")}
+
+    result = change_stage(
+        package_id, Stage.CLOSED, actor_id, reason="ثبت نتیجه نهایی",
+        extra_fields=extra or None,
+    )
+    if not result.get("ok"):
+        return result
+
+    try:
+        wp_event_service.log_event(
+            package_id=package_id,
+            actor_id=actor_id,
+            event_type=wp_event_service.EventType.FINALIZED,
+            summary="نتیجه‌ی نهایی ثبت و سند بسته شد",
+            payload=extra or {},
+        )
+    except Exception:
+        pass
+
+    return result
+
+
+def reopen_package(
+    package_id: int,
+    actor_id: int,
+    *,
+    reason: str | None = None,
+    target_stage: str = Stage.IN_PROGRESS,
+) -> dict:
+    """بازگشایی سند بایگانی/بسته‌شده و شمارش دفعات بازگشایی.
+
+    از ARCHIVED مستقیماً به IN_PROGRESS می‌رویم و نشانگرهای پایان را پاک می‌کنیم
+    تا سند واقعاً دوباره در جریان قرار بگیرد (نه فقط تغییر برچسب).
+    """
+    if target_stage not in (Stage.IN_PROGRESS, Stage.UNDER_REVIEW):
+        return {"ok": False, "error": "مرحله‌ی مقصد بازگشایی نامعتبر است"}
+
+    connection = get_connection()
+    try:
+        row = connection.execute(
+            "SELECT stage, reopen_count FROM document_packages WHERE id = ?",
+            (package_id,),
+        ).fetchone()
+        if not row:
+            return {"ok": False, "error": "سند پیدا نشد"}
+
+        current = row["stage"]
+        if current not in REOPENABLE_STAGES:
+            return {
+                "ok": False,
+                "error": "تنها اسناد بایگانی، بسته یا لغوشده قابل بازگشایی هستند",
+            }
+
+        now = now_tehran_str()
+        connection.execute(
+            """
+            UPDATE document_packages
+               SET stage = ?,
+                   closed_by = NULL, closed_at = NULL,
+                   archived_by = NULL, archived_at = NULL, archive_reason = NULL,
+                   reopen_count = COALESCE(reopen_count, 0) + 1,
+                   updated_at = ?
+             WHERE id = ?
+            """,
+            (target_stage, now, package_id),
+        )
+        connection.commit()
+        new_count = (row["reopen_count"] or 0) + 1
+    except Exception as exc:
+        logger.exception("reopen_package failed")
+        return {"ok": False, "error": f"خطا در بازگشایی: {exc}"}
+    finally:
+        connection.close()
+
+    # ★ بازتنظیم مهلت پاسخ: سند بازگشایی‌شده نباید با مهلت منقضی
+    #   بلافاصله «دیرکرد» نشان دهد. مهلت از امروز دوباره محاسبه می‌شود.
+    sla_result = None
+    try:
+        from . import wp_sla_service
+        from datetime import datetime as _dt
+        sla_result = wp_sla_service.recalculate_sla(
+            package_id, actor_id,
+            start_date=_dt.now().strftime("%Y/%m/%d"),
+        )
+    except Exception:
+        logger.exception("reopen_package: SLA recalculation failed")
+
+    try:
+        summary = (
+            f"سند از «{stage_label(current)}» بازگشایی شد "
+            f"(بازگشایی شماره {new_count})"
+        )
+        if sla_result and sla_result.get("ok"):
+            summary += (
+                f" — مهلت پاسخ جدید: {sla_result['response_due_date']}"
+            )
+        wp_event_service.log_event(
+            package_id=package_id,
+            actor_id=actor_id,
+            event_type=wp_event_service.EventType.REOPENED,
+            summary=summary,
+            payload={
+                "from": current,
+                "to": target_stage,
+                "reason": reason,
+                "reopen_count": new_count,
+                "new_due_date": (
+                    sla_result.get("response_due_date")
+                    if sla_result and sla_result.get("ok") else None
+                ),
+            },
+        )
+    except Exception:
+        pass
+
+    return {
+        "ok": True,
+        "from_stage": current,
+        "to_stage": target_stage,
+        "reopen_count": new_count,
+        "response_due_date": (
+            sla_result.get("response_due_date")
+            if sla_result and sla_result.get("ok") else None
+        ),
+    }
 
 
 # ============================================================
@@ -537,6 +848,8 @@ def get_package(package_id: int) -> dict | None:
                    u.full_name AS registered_by_name,
                    sup.full_name AS current_supervisor_name,
                    exp.full_name AS current_expert_name,
+                   arc.full_name AS archived_by_name,
+                   cls.full_name AS closed_by_name,
                    parent.dfc_code AS parent_dfc_code,
                    resp.dfc_code AS response_to_dfc_code
             FROM document_packages p
@@ -547,6 +860,8 @@ def get_package(package_id: int) -> dict | None:
             LEFT JOIN users u ON u.id = p.registered_by
             LEFT JOIN users sup ON sup.id = p.current_supervisor_id
             LEFT JOIN users exp ON exp.id = p.current_expert_id
+            LEFT JOIN users arc ON arc.id = p.archived_by
+            LEFT JOIN users cls ON cls.id = p.closed_by
             LEFT JOIN document_packages parent ON parent.id = p.parent_package_id
             LEFT JOIN document_packages resp ON resp.id = p.response_to_id
             WHERE p.id = ?
@@ -780,18 +1095,6 @@ def _format_suggestion_rows(rows):
             item["matching_references"] = item["matching_references_str"].split(",")
         else:
             item["matching_references"] = []
-        item.pop("matching_references_str", None)
-        result.append(item)
-    return result
-def _format_suggestion_rows(rows):
-    """تبدیل ردیف‌های SQL به dict با matching_references."""
-    result = []
-    for r in rows:
-        item = dict(r)
-        if item.get("matching_references_str"):
-            item["matching_references"] = item["matching_references_str"].split(",")
-        else:
-            item["matching_references"] = []
         # حذف فیلد موقت
         item.pop("matching_references_str", None)
         result.append(item)
@@ -919,5 +1222,116 @@ def get_package_references(package_id: int) -> list[dict]:
             ORDER BY r.id ASC
         """, (package_id,)).fetchall()
         return [dict(r) for r in rows]
+    finally:
+        connection.close()
+
+
+# ============================================================
+# ★ زنجیره‌ی اسناد مرتبط (پاسخ / والد / هم‌پکیج)
+# ============================================================
+# خلاصه‌ی سند در زنجیره — فقط ستون‌هایی که UI لازم دارد
+_CHAIN_SELECT = """
+    SELECT p.id, p.dfc_code, p.work_package_code, p.subject, p.stage,
+           p.date_letter, p.date_received, p.direction, p.response_due_date,
+           p.registered_at, p.is_overdue, p.overdue_days,
+           p.response_to_id, p.parent_package_id,
+           c.name AS contractor_name
+    FROM document_packages p
+    LEFT JOIN contractors c ON c.id = p.contractor_id
+"""
+
+
+def get_document_chain(package_id: int) -> dict:
+    """زنجیره‌ی کامل ارتباطی یک سند.
+
+    خروجی:
+        parent      : سندی که این سند پاسخِ آن است (response_to_id)
+        root        : سند ریشه‌ی زنجیره (parent_package_id)
+        replies     : پاسخ‌های ثبت‌شده به این سند
+        siblings    : سایر اسناد همان زنجیره (هم‌ریشه، به‌جز خود سند)
+        related_wps : اسناد هم‌پکیج (work_package_code مشترک)
+        has_chain   : آیا این سند اصلاً در زنجیره‌ای قرار دارد
+    """
+    empty = {
+        "parent": None, "root": None, "replies": [], "siblings": [],
+        "related_wps": [], "has_chain": False,
+    }
+
+    connection = get_connection()
+    try:
+        row = connection.execute(
+            "SELECT response_to_id, parent_package_id, work_package_code "
+            "FROM document_packages WHERE id = ?",
+            (package_id,),
+        ).fetchone()
+        if not row:
+            return empty
+
+        response_to_id = row["response_to_id"]
+        parent_package_id = row["parent_package_id"]
+        wp_code = row["work_package_code"]
+
+        parent = None
+        if response_to_id:
+            parent = connection.execute(
+                _CHAIN_SELECT + " WHERE p.id = ?", (response_to_id,)
+            ).fetchone()
+            parent = dict(parent) if parent else None
+
+        root = None
+        if parent_package_id and parent_package_id != package_id:
+            root = connection.execute(
+                _CHAIN_SELECT + " WHERE p.id = ?", (parent_package_id,)
+            ).fetchone()
+            root = dict(root) if root else None
+
+        replies = [
+            dict(r) for r in connection.execute(
+                _CHAIN_SELECT + " WHERE p.response_to_id = ? ORDER BY p.id ASC",
+                (package_id,),
+            ).fetchall()
+        ]
+
+        # هم‌ریشه‌ها: همان ریشه، به‌جز خود سند، والد مستقیم، ردیف «سند ریشه»
+        # و پاسخ‌های مستقیم — این‌ها در بخش‌های parent/root/replies نمایش داده می‌شوند
+        root_id = parent_package_id or package_id
+        exclude_ids = {package_id}
+        if response_to_id:
+            exclude_ids.add(response_to_id)
+        if parent_package_id:
+            exclude_ids.add(parent_package_id)
+        exclude_marks = ",".join("?" * len(exclude_ids))
+        exclude_params = sorted(exclude_ids)
+        siblings = [
+            dict(r) for r in connection.execute(
+                _CHAIN_SELECT
+                + " WHERE (p.parent_package_id = ? OR p.id = ?)"
+                  f"   AND p.id NOT IN ({exclude_marks})"
+                  f"   AND (p.response_to_id IS NULL OR p.response_to_id NOT IN ({exclude_marks}))"
+                  " ORDER BY p.id ASC",
+                (root_id, root_id) + tuple(exclude_params) + tuple(exclude_params),
+            ).fetchall()
+        ]
+
+        related_wps = []
+        if wp_code:
+            related_wps = [
+                dict(r) for r in connection.execute(
+                    _CHAIN_SELECT
+                    + " WHERE p.work_package_code = ? AND p.id != ?"
+                      "   AND (p.response_to_id IS NULL OR p.response_to_id != ?)"
+                      " ORDER BY p.id ASC LIMIT 50",
+                    (wp_code, package_id, package_id),
+                ).fetchall()
+            ]
+
+        return {
+            "parent": parent,
+            "root": root,
+            "replies": replies,
+            "siblings": siblings,
+            "related_wps": related_wps,
+            "has_chain": bool(parent or replies or siblings),
+        }
     finally:
         connection.close()

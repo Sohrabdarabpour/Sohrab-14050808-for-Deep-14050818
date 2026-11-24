@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}هشدارها{% endblock %}
+{% block body_class %}page-wp-alarms{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/work_package/alarms.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="wpa-wrap">
+
+    {# ═══════ سربرگ ═══════ #}
+    <div class="wpa-header">
+        <div class="wpa-title">
+            <span class="wpa-title-icon"><i class="fa-solid fa-bell"></i></span>
+            <div>
+                <h1>هشدارها</h1>
+                <small>
+                    یادآوری مهلت ارجاع، دیرکرد پاسخ و ارجاع‌های بدون اقدام
+                </small>
+            </div>
+        </div>
+        <div class="wpa-header-actions">
+            {% if stats.open %}
+            <form method="POST"
+                  action="{{ url_for('work_package.ack_all_alarms') }}"
+                  class="wpa-ack-all-form"
+                  onsubmit="return confirm('همه‌ی هشدارهای باز تأیید شوند؟');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="{{ status }}">
+                <button type="submit" class="wpa-btn wpa-btn-ghost">
+                    <i class="fa-solid fa-check-double"></i>
+                    تأیید همه ({{ stats.open }})
+                </button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('work_package.list_packages') }}" class="wpa-btn wpa-btn-primary">
+                <i class="fa-solid fa-folder-open"></i> پکیج‌های سند
+            </a>
+        </div>
+    </div>
+
+    {# ═══════ آمار ═══════ #}
+    <div class="wpa-stats">
+        <a href="{{ url_for('work_package.alarms', status='open') }}"
+           class="wpa-stat {% if status == 'open' %}is-active{% endif %}">
+            <span class="wpa-stat-value">{{ stats.open }}</span>
+            <span class="wpa-stat-label">باز</span>
+        </a>
+        <a href="{{ url_for('work_package.alarms', level='critical') }}"
+           class="wpa-stat is-danger {% if level == 'critical' %}is-active{% endif %}">
+            <span class="wpa-stat-value">{{ stats.critical }}</span>
+            <span class="wpa-stat-label">بحرانی</span>
+        </a>
+        <a href="{{ url_for('work_package.alarms', level='warning') }}"
+           class="wpa-stat is-warning {% if level == 'warning' %}is-active{% endif %}">
+            <span class="wpa-stat-value">{{ stats.warning }}</span>
+            <span class="wpa-stat-label">هشدار</span>
+        </a>
+        <a href="{{ url_for('work_package.alarms', level='info') }}"
+           class="wpa-stat is-info {% if level == 'info' %}is-active{% endif %}">
+            <span class="wpa-stat-value">{{ stats.info }}</span>
+            <span class="wpa-stat-label">اطلاع</span>
+        </a>
+        <a href="{{ url_for('work_package.alarms', status='acked') }}"
+           class="wpa-stat is-muted {% if status == 'acked' %}is-active{% endif %}">
+            <span class="wpa-stat-value">{{ stats.acked }}</span>
+            <span class="wpa-stat-label">تأییدشده</span>
+        </a>
+    </div>
+
+    {# ═══════ فیلترها ═══════ #}
+    <form method="GET" class="wpa-filters">
+        <div class="wpa-filter-field">
+            <label for="wpaStatus">وضعیت</label>
+            <select id="wpaStatus" name="status" class="wpa-select">
+                <option value="open" {% if status == 'open' %}selected{% endif %}>باز</option>
+                <option value="pending" {% if status == 'pending' %}selected{% endif %}>در انتظار ارسال</option>
+                <option value="sent" {% if status == 'sent' %}selected{% endif %}>ارسال‌شده</option>
+                <option value="acked" {% if status == 'acked' %}selected{% endif %}>تأییدشده</option>
+                <option value="all" {% if status == 'all' %}selected{% endif %}>همه</option>
+            </select>
+        </div>
+        <div class="wpa-filter-field">
+            <label for="wpaLevel">سطح</label>
+            <select id="wpaLevel" name="level" class="wpa-select">
+                <option value="">— همه —</option>
+                {% for code, label in level_labels.items() %}
+                <option value="{{ code }}" {% if level == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="wpa-filter-field">
+            <label for="wpaType">نوع</label>
+            <select id="wpaType" name="type" class="wpa-select">
+                <option value="">— همه —</option>
+                {% for code, label in alarm_titles.items() %}
+                <option value="{{ code }}" {% if alarm_type == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="wpa-filter-actions">
+            <button type="submit" class="wpa-btn wpa-btn-primary">
+                <i class="fa-solid fa-filter"></i> اعمال فیلتر
+            </button>
+            <a href="{{ url_for('work_package.alarms') }}" class="wpa-btn wpa-btn-ghost">
+                <i class="fa-solid fa-filter-circle-xmark"></i> پاک کردن
+            </a>
+        </div>
+    </form>
+
+    {# ═══════ فهرست هشدارها ═══════ #}
+    <div class="wpa-card">
+        <div class="wpa-card-head">
+            <span>
+                {{ alarms|length }} هشدار
+                {% if status == 'open' %}<em>· باز</em>{% endif %}
+                {% if status == 'pending' %}<em>· در انتظار ارسال</em>{% endif %}
+                {% if status == 'acked' %}<em>· تأییدشده</em>{% endif %}
+                {% if level %}<em>· {{ level_labels.get(level, level) }}</em>{% endif %}
+                {% if alarm_type %}<em>· {{ alarm_titles.get(alarm_type, alarm_type) }}</em>{% endif %}
+            </span>
+        </div>
+
+        {% if not alarms %}
+        <div class="wpa-empty">
+            <i class="fa-solid fa-bell-slash"></i>
+            <p>
+                {% if status == 'open' %}
+                هیچ هشدار بازی ندارید. همه‌چیز مرتب است.
+                {% else %}
+                هشداری با این فیلترها یافت نشد.
+                {% endif %}
+            </p>
+            {% if status != 'open' %}
+            <a href="{{ url_for('work_package.alarms', status='open') }}" class="wpa-btn wpa-btn-ghost">
+                نمایش هشدارهای باز
+            </a>
+            {% endif %}
+        </div>
+        {% else %}
+        <ul class="wpa-list">
+            {% for a in alarms %}
+            <li class="wpa-item is-{{ a.level or 'info' }} {% if a.status == 'acked' %}is-acked{% endif %}">
+                <span class="wpa-item-level" title="{{ a.level_label }}">
+                    <i class="fa-solid
+                        {% if a.level == 'critical' %}fa-circle-exclamation
+                        {% elif a.level == 'warning' %}fa-triangle-exclamation
+                        {% else %}fa-circle-info{% endif %}"></i>
+                </span>
+
+                <div class="wpa-item-body">
+                    <div class="wpa-item-top">
+                        <span class="wpa-item-type">{{ a.type_label }}</span>
+                        <span class="wpa-badge is-{{ a.level or 'info' }}">{{ a.level_label }}</span>
+                        {% if a.status == 'acked' %}
+                        <span class="wpa-badge is-muted">
+                            <i class="fa-solid fa-check"></i> تأییدشده
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <p class="wpa-item-msg">{{ a.message or a.type_label }}</p>
+
+                    <div class="wpa-item-meta">
+                        <a href="{{ url_for('work_package.view', package_id=a.package_id) }}"
+                           class="wpa-item-pkg">
+                            <i class="fa-solid fa-folder-open"></i>
+                            {{ a.dfc_code or ('#' ~ a.package_id) }}
+                        </a>
+                        {% if a.subject %}
+                        <span class="wpa-item-subject">{{ a.subject }}</span>
+                        {% endif %}
+                        <span class="wpa-item-time">
+                            <i class="fa-regular fa-clock"></i> {{ a.created_jalali }}
+                        </span>
+                        {% if a.due_jalali and a.due_jalali != '—' %}
+                        <span class="wpa-item-time">
+                            <i class="fa-regular fa-calendar"></i> سررسید: {{ a.due_jalali }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="wpa-item-actions">
+                    {% if a.status != 'acked' %}
+                    <button type="button"
+                            class="wpa-btn wpa-btn-ack js-ack-alarm"
+                            data-alarm-id="{{ a.id }}"
+                            data-url="{{ url_for('work_package.ack_alarm', alarm_id=a.id) }}">
+                        <i class="fa-solid fa-check"></i>
+                        تأیید کردم
+                    </button>
+                    {% else %}
+                    <span class="wpa-item-acked-at">{{ a.acked_jalali }}</span>
+                    {% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pages/work_package/alarms.js') }}"></script>
+{% endblock %}

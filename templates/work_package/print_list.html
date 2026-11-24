@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>فهرست پکیج‌های سند — چاپ</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+      rel="stylesheet">
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/pages/work_package/print_list.css') }}">
+</head>
+<body class="page-wp-print">
+
+<div class="wp-print-toolbar">
+    <button type="button" class="wp-print-btn" onclick="window.print()">
+        <i class="fa-solid fa-print"></i> چاپ / ذخیره PDF
+    </button>
+    <a class="wp-print-btn wp-print-btn-ghost"
+       href="{{ url_for('work_package.list_packages', stage=stage, scope=scope, search=search, from=date_from, to=date_to, sort=request.args.get('sort')) }}">
+        بازگشت به فهرست
+    </a>
+</div>
+
+<div class="wp-print-sheet">
+
+    <header class="wp-print-head">
+        <div class="wp-print-brand">
+            <span class="wp-print-logo"><i class="fa-solid fa-folder-open"></i></span>
+            <div>
+                <h1>فهرست پکیج‌های سند</h1>
+                <p>سیستم مدیریت اسناد SSPE</p>
+            </div>
+        </div>
+        <div class="wp-print-meta">
+            <div><span>تاریخ چاپ:</span> <strong>{{ printed_at }}</strong></div>
+            <div><span>تعداد ردیف:</span> <strong>{{ total }}</strong></div>
+        </div>
+    </header>
+
+    {% set active_filters = [] %}
+    {% if search %}{% set _ = active_filters.append('جستجو: «' ~ search ~ '»') %}{% endif %}
+    {% if overdue_only %}{% set _ = active_filters.append('فقط دیرکردها') %}{% endif %}
+    {% if date_from %}{% set _ = active_filters.append('از ' ~ date_from) %}{% endif %}
+    {% if date_to %}{% set _ = active_filters.append('تا ' ~ date_to) %}{% endif %}
+    {% if stage %}{% set _ = active_filters.append('مرحله: ' ~ stage_meta.get(stage, {}).get('label', stage)) %}{% endif %}
+    {% if scope != 'all' and not stage %}{% set _ = active_filters.append(scope_label) %}{% endif %}
+
+    <div class="wp-print-filters">
+        <span class="wp-print-filters-label">فیلترها:</span>
+        {% if active_filters %}
+            {% for f in active_filters %}
+                <span class="wp-print-chip">{{ f }}</span>
+            {% endfor %}
+        {% else %}
+            <span class="wp-print-chip wp-print-chip-empty">بدون فیلتر (همه اسناد)</span>
+        {% endif %}
+    </div>
+
+    {% if not packages %}
+    <p class="wp-print-empty">هیچ سندی با این فیلترها یافت نشد.</p>
+    {% else %}
+    <table class="wp-print-table">
+        <thead>
+            <tr>
+                <th class="col-num">#</th>
+                <th class="col-code">کد DFC</th>
+                <th class="col-subject">موضوع</th>
+                <th class="col-contractor">پیمانکار</th>
+                <th class="col-stage">مرحله</th>
+                <th class="col-date">تاریخ نامه</th>
+                <th class="col-date">سررسید</th>
+                <th class="col-status">وضعیت</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in packages %}
+            <tr class="{% if p.is_overdue and not p.archived_at and p.stage != 'archived' %}is-overdue{% endif %}">
+                <td class="col-num">{{ loop.index }}</td>
+                <td class="col-code">{{ p.dfc_code or '—' }}</td>
+                <td class="col-subject">
+                    {{ p.subject or '—' }}
+                    {% if p.work_package_code %}
+                    <span class="wp-print-wpcode">{{ p.work_package_code }}</span>
+                    {% endif %}
+                </td>
+                <td class="col-contractor">{{ p.contractor_name or '—' }}</td>
+                <td class="col-stage">
+                    <span class="wp-print-stage">{{ stage_meta.get(p.stage, {}).get('label', p.stage) }}</span>
+                </td>
+                <td class="col-date">{{ p.date_letter or p.date_received or '—' }}</td>
+                <td class="col-date">{{ p.response_due_date or '—' }}</td>
+                <td class="col-status">
+                    {% if p.archived_at or p.stage == 'archived' %}
+                        <span class="wp-print-tag tag-muted">بایگانی</span>
+                    {% elif p.stage == 'cancelled' %}
+                        <span class="wp-print-tag tag-muted">لغو</span>
+                    {% elif p.stage == 'closed' or p.closed_at %}
+                        <span class="wp-print-tag tag-done">بسته‌شده</span>
+                    {% elif p.is_overdue %}
+                        <span class="wp-print-tag tag-late">{{ p.overdue_days or 0 }} روز تأخیر</span>
+                    {% else %}
+                        <span class="wp-print-tag tag-ok">در موعد</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <footer class="wp-print-foot">
+        <span>مجموع: {{ total }} سند</span>
+        <span>SSPE — فهرست پکیج‌های سند</span>
+    </footer>
+    {% endif %}
+
+</div>
+</body>
+</html>

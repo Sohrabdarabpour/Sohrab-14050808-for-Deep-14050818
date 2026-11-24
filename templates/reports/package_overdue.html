@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}گزارش دیرکرد اسناد{% endblock %}
+
+{% block body_class %}page-package-report page-package-overdue{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reports/_package_report.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="pr-header">
+    <h1 class="pr-title">
+        <span class="pr-title-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+        <span>
+            گزارش دیرکرد اسناد
+            <small>پکیج‌هایی که از مهلت پاسخ (SLA) گذشته‌اند</small>
+        </span>
+    </h1>
+    <a href="{{ url_for('work_package.list_packages') }}" class="pr-btn pr-btn-ghost">
+        <i class="fa-solid fa-folder-open"></i>
+        لیست پکیج‌ها
+    </a>
+</div>
+
+<div class="pr-summary">
+    <div class="pr-stat is-danger">
+        <span class="pr-stat-icon"><i class="fa-solid fa-fire"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.high }}</strong>
+            <span class="pr-stat-label">تأخیر بحرانی (بیش از ۱۰ روز)</span>
+        </div>
+    </div>
+    <div class="pr-stat is-warning">
+        <span class="pr-stat-icon"><i class="fa-solid fa-clock"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.medium }}</strong>
+            <span class="pr-stat-label">تأخیر متوسط (۴ تا ۱۰ روز)</span>
+        </div>
+    </div>
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-hourglass-half"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.low }}</strong>
+            <span class="pr-stat-label">تأخیر کم (تا ۳ روز)</span>
+        </div>
+    </div>
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-list-ol"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.total }}</strong>
+            <span class="pr-stat-label">کل موارد دیرکرد</span>
+        </div>
+    </div>
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-calculator"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.avg_days }}</strong>
+            <span class="pr-stat-label">میانگین روز تأخیر</span>
+        </div>
+    </div>
+</div>
+
+<form method="GET" class="pr-filters">
+    <div class="pr-filter-field">
+        <label for="stageFilter"><i class="fa-solid fa-diagram-project"></i> مرحله</label>
+        <select id="stageFilter" name="stage">
+            <option value="all" {% if selected_stage=='all' %}selected{% endif %}>همه مراحل باز</option>
+            {% for item in stages %}
+            <option value="{{ item.code }}" {% if selected_stage==item.code %}selected{% endif %}>{{ item.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="pr-filter-field">
+        <label for="severityFilter"><i class="fa-solid fa-gauge-high"></i> شدت تأخیر</label>
+        <select id="severityFilter" name="severity">
+            <option value="all" {% if selected_severity=='all' %}selected{% endif %}>همه</option>
+            <option value="high" {% if selected_severity=='high' %}selected{% endif %}>بحرانی (بیش از ۱۰ روز)</option>
+            <option value="medium" {% if selected_severity=='medium' %}selected{% endif %}>متوسط (۴ تا ۱۰ روز)</option>
+            <option value="low" {% if selected_severity=='low' %}selected{% endif %}>کم (تا ۳ روز)</option>
+        </select>
+    </div>
+    <button type="submit" class="pr-btn pr-btn-primary">
+        <i class="fa-solid fa-filter"></i>
+        اعمال فیلتر
+    </button>
+    <a href="{{ url_for('reports.package_overdue_report') }}" class="pr-btn pr-btn-ghost">
+        <i class="fa-solid fa-filter-circle-xmark"></i>
+        پاک کردن
+    </a>
+</form>
+
+<div class="pr-card">
+    {% if not items %}
+    <div class="pr-empty">
+        <i class="fa-solid fa-circle-check"></i>
+        <strong>هیچ سند دیرکردی وجود ندارد</strong>
+        <span>همه پکیج‌های باز در محدوده مهلت پاسخ هستند.</span>
+    </div>
+    {% else %}
+    <div class="pr-table-wrap">
+        <table class="pr-table">
+            <thead>
+                <tr>
+                    <th>کد DFC</th>
+                    <th>موضوع</th>
+                    <th>مرحله</th>
+                    <th>سررسید</th>
+                    <th>تأخیر</th>
+                    <th class="pr-hide-sm">کارشناس</th>
+                    <th class="pr-hide-sm">پیمانکار</th>
+                    <th>عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <span class="pr-code">{{ item.dfc_code }}</span>
+                        <span class="pr-sub">{{ item.work_package_code or '' }}</span>
+                    </td>
+                    <td>{{ item.subject or '—' }}</td>
+                    <td><span class="pr-badge is-info">{{ item.stage_label }}</span></td>
+                    <td>{{ item.due_jalali or '—' }}</td>
+                    <td>
+                        {% if item.severity == 'high' %}
+                        <span class="pr-badge is-danger"><i class="fa-solid fa-fire"></i> {{ item.overdue_days }} روز</span>
+                        {% elif item.severity == 'medium' %}
+                        <span class="pr-badge is-warning"><i class="fa-solid fa-clock"></i> {{ item.overdue_days }} روز</span>
+                        {% else %}
+                        <span class="pr-badge"><i class="fa-solid fa-hourglass-half"></i> {{ item.overdue_days }} روز</span>
+                        {% endif %}
+                    </td>
+                    <td class="pr-hide-sm">{{ item.expert_name or '—' }}</td>
+                    <td class="pr-hide-sm">{{ item.contractor_name or '—' }}</td>
+                    <td>
+                        <a href="{{ url_for('work_package.view', package_id=item.id) }}"
+                           class="pr-btn pr-btn-ghost" title="مشاهده پکیج">
+                            <i class="fa-solid fa-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

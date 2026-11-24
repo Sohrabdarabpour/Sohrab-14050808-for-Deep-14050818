@@ -1,0 +1,675 @@
+/* ══════════════════════════════════════════════════════════════
+   صفحه‌ی فهرست پکیج‌های سند
+   همه‌ی قاعده‌ها به .page-wp-list / .wpl-* محدود هستند.
+   ══════════════════════════════════════════════════════════════ */
+
+.page-wp-list {
+    --wpl-teal: var(--primary, #3d8499);
+    --wpl-teal-dark: var(--primary-dark, #424f5f);
+    --wpl-line: var(--gray-200, #e2e8f0);
+    --wpl-muted: var(--gray-500, #636e72);
+    --wpl-head: var(--gray-50, #f8fafc);
+}
+
+.page-wp-list .wpl-wrap {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 22px 18px 40px;
+}
+
+/* ─── سربرگ ─── */
+.page-wp-list .wpl-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.page-wp-list .wpl-title {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.page-wp-list .wpl-title-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: var(--radius-md, 10px);
+    display: grid;
+    place-items: center;
+    font-size: 1.15rem;
+    color: #fff;
+    background: linear-gradient(135deg, var(--wpl-teal), var(--wpl-teal-dark));
+    box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, .1));
+    flex-shrink: 0;
+}
+
+.page-wp-list .wpl-title h1 {
+    margin: 0;
+    font-size: 1.28rem;
+    font-weight: 700;
+    color: var(--gray-800, #1e293b);
+}
+
+.page-wp-list .wpl-title small {
+    display: block;
+    margin-top: 3px;
+    font-size: .78rem;
+    color: var(--wpl-muted);
+}
+
+.page-wp-list .wpl-header-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* ─── دکمه‌ها ─── */
+.page-wp-list .wpl-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm, 8px);
+    font-size: .82rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: var(--transition, .2s ease);
+    white-space: nowrap;
+    font-family: inherit;
+}
+
+.page-wp-list .wpl-btn-primary {
+    background: var(--wpl-teal);
+    color: #fff;
+    border-color: var(--wpl-teal);
+}
+
+.page-wp-list .wpl-btn-primary:hover {
+    background: var(--wpl-teal-dark);
+    border-color: var(--wpl-teal-dark);
+    color: #fff;
+}
+
+.page-wp-list .wpl-btn-ghost {
+    background: #fff;
+    color: var(--gray-700, #334155);
+    border-color: var(--wpl-line);
+}
+
+.page-wp-list .wpl-btn-ghost:hover {
+    background: var(--wpl-head);
+    color: var(--wpl-teal-dark);
+    border-color: var(--wpl-teal);
+}
+
+.page-wp-list .wpl-btn-icon {
+    padding: 6px 9px;
+    background: transparent;
+    color: var(--wpl-teal);
+    border-color: transparent;
+}
+
+.page-wp-list .wpl-btn-icon:hover {
+    background: var(--wpl-head);
+    border-color: var(--wpl-line);
+}
+
+/* ─── آمار ─── */
+.page-wp-list .wpl-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.page-wp-list .wpl-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 13px 15px;
+    background: #fff;
+    border: 1px solid var(--wpl-line);
+    border-inline-start: 3px solid var(--wpl-teal);
+    border-radius: var(--radius-md, 10px);
+    text-decoration: none;
+    transition: var(--transition, .2s ease);
+    box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, .04));
+}
+
+.page-wp-list .wpl-stat:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, .08));
+}
+
+.page-wp-list .wpl-stat.is-active {
+    background: var(--wpl-head);
+    box-shadow: inset 0 0 0 1px var(--wpl-teal);
+}
+
+.page-wp-list .wpl-stat.is-info { border-inline-start-color: var(--info, #0984e3); }
+.page-wp-list .wpl-stat.is-danger { border-inline-start-color: var(--danger, #e17055); }
+.page-wp-list .wpl-stat.is-success { border-inline-start-color: var(--success, #00b894); }
+.page-wp-list .wpl-stat.is-muted { border-inline-start-color: var(--gray-400, #94a3b8); }
+
+.page-wp-list .wpl-stat-value {
+    font-size: 1.42rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--gray-800, #1e293b);
+    font-variant-numeric: tabular-nums;
+}
+
+.page-wp-list .wpl-stat-label {
+    font-size: .74rem;
+    color: var(--wpl-muted);
+    font-weight: 500;
+}
+
+/* ─── فیلترها ─── */
+.page-wp-list .wpl-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 15px 16px;
+    background: #fff;
+    border: 1px solid var(--wpl-line);
+    border-radius: var(--radius-md, 10px);
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, .04));
+}
+
+.page-wp-list .wpl-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 150px;
+}
+
+.page-wp-list .wpl-filter-search {
+    flex: 1 1 260px;
+    min-width: 240px;
+}
+
+.page-wp-list .wpl-filter-date {
+    min-width: 128px;
+    flex: 0 1 128px;
+}
+
+.page-wp-list .wpl-filter-field label {
+    font-size: .74rem;
+    font-weight: 600;
+    color: var(--gray-600, #475569);
+}
+
+.page-wp-list .wpl-input,
+.page-wp-list .wpl-select {
+    width: 100%;
+    padding: 7px 10px;
+    font-size: .82rem;
+    font-family: inherit;
+    color: var(--gray-800, #1e293b);
+    background: #fff;
+    border: 1px solid var(--wpl-line);
+    border-radius: var(--radius-sm, 8px);
+    transition: var(--transition, .2s ease);
+}
+
+.page-wp-list .wpl-input:focus,
+.page-wp-list .wpl-select:focus {
+    outline: none;
+    border-color: var(--wpl-teal);
+    box-shadow: 0 0 0 3px rgba(61, 132, 153, .13);
+}
+
+.page-wp-list .wpl-filter-check {
+    justify-content: flex-end;
+    min-width: 0;
+}
+
+.page-wp-list .wpl-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .78rem;
+    color: var(--gray-700, #334155);
+    padding-bottom: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.page-wp-list .wpl-check input {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--wpl-teal);
+    cursor: pointer;
+}
+
+.page-wp-list .wpl-filter-actions {
+    display: flex;
+    gap: 8px;
+    padding-bottom: 1px;
+}
+
+/* ─── کارت نتیجه ─── */
+.page-wp-list .wpl-card {
+    background: #fff;
+    border: 1px solid var(--wpl-line);
+    border-radius: var(--radius-md, 10px);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, .04));
+}
+
+.page-wp-list .wpl-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--gray-600, #475569);
+    background: var(--wpl-head);
+    border-bottom: 1px solid var(--wpl-line);
+}
+
+.page-wp-list .wpl-card-head em {
+    font-style: normal;
+    color: var(--wpl-teal-dark);
+}
+
+.page-wp-list .wpl-card-hint {
+    font-weight: 400;
+    color: var(--wpl-muted);
+}
+
+/* ─── جدول ─── */
+.page-wp-list .wpl-table-wrap {
+    overflow-x: auto;
+}
+
+.page-wp-list .wpl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .82rem;
+}
+
+.page-wp-list .wpl-table thead th {
+    padding: 9px 12px;
+    text-align: right;
+    font-size: .74rem;
+    font-weight: 700;
+    color: var(--gray-600, #475569);
+    background: #fcfdfe;
+    border-bottom: 1px solid var(--wpl-line);
+    white-space: nowrap;
+}
+
+.page-wp-list .wpl-table tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--wpl-line);
+    color: var(--gray-700, #334155);
+    vertical-align: middle;
+}
+
+.page-wp-list .wpl-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.page-wp-list .wpl-table tbody tr:hover {
+    background: #fafcfd;
+}
+
+.page-wp-list .wpl-table tbody tr.is-overdue {
+    background: color-mix(in srgb, var(--danger, #e17055) 4%, #fff);
+}
+
+.page-wp-list .wpl-table tbody tr.is-overdue:hover {
+    background: color-mix(in srgb, var(--danger, #e17055) 8%, #fff);
+}
+
+.page-wp-list .wpl-code {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--wpl-teal);
+    text-decoration: none;
+}
+
+.page-wp-list .wpl-code:hover {
+    color: var(--wpl-teal-dark);
+    text-decoration: underline;
+}
+
+.page-wp-list .wpl-code-sub {
+    display: block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .68rem;
+    color: var(--gray-400, #94a3b8);
+    margin-top: 1px;
+}
+
+.page-wp-list .wpl-flag {
+    display: inline-block;
+    margin-top: 3px;
+    font-size: .65rem;
+    color: var(--info, #0984e3);
+}
+
+.page-wp-list .wpl-subject {
+    max-width: 320px;
+    min-width: 180px;
+    font-weight: 500;
+}
+
+.page-wp-list .wpl-sub {
+    display: block;
+    font-size: .7rem;
+    font-weight: 400;
+    color: var(--wpl-muted);
+    margin-top: 2px;
+}
+
+/* ─── دلیل بایگانی — یک‌خطی با نقطه‌چین در صورت سرریز ─── */
+.page-wp-list .wpl-archive-reason {
+    max-width: 150px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-style: italic;
+}
+
+.page-wp-list .wpl-date {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-size: .78rem;
+}
+
+/* ─── نشان مرحله ─── */
+.page-wp-list .wpl-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: .72rem;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.page-wp-list .wpl-badge i { font-size: .66rem; }
+
+.page-wp-list .wpl-badge.is-secondary {
+    background: var(--gray-100, #f1f5f9);
+    color: var(--gray-600, #475569);
+    border-color: var(--wpl-line);
+}
+
+.page-wp-list .wpl-badge.is-primary {
+    background: color-mix(in srgb, var(--wpl-teal) 12%, #fff);
+    color: var(--wpl-teal-dark);
+    border-color: color-mix(in srgb, var(--wpl-teal) 30%, #fff);
+}
+
+.page-wp-list .wpl-badge.is-info {
+    background: color-mix(in srgb, var(--info, #0984e3) 12%, #fff);
+    color: color-mix(in srgb, var(--info, #0984e3) 78%, #000);
+    border-color: color-mix(in srgb, var(--info, #0984e3) 30%, #fff);
+}
+
+.page-wp-list .wpl-badge.is-success {
+    background: color-mix(in srgb, var(--success, #00b894) 14%, #fff);
+    color: color-mix(in srgb, var(--success, #00b894) 72%, #000);
+    border-color: color-mix(in srgb, var(--success, #00b894) 32%, #fff);
+}
+
+.page-wp-list .wpl-badge.is-warning {
+    background: color-mix(in srgb, var(--warning, #fdcb6e) 22%, #fff);
+    color: #7a5312;
+    border-color: color-mix(in srgb, var(--warning, #fdcb6e) 45%, #fff);
+}
+
+.page-wp-list .wpl-badge.is-danger {
+    background: color-mix(in srgb, var(--danger, #e17055) 12%, #fff);
+    color: color-mix(in srgb, var(--danger, #e17055) 78%, #000);
+    border-color: color-mix(in srgb, var(--danger, #e17055) 30%, #fff);
+}
+
+.page-wp-list .wpl-badge.is-dark {
+    background: var(--gray-800, #1e293b);
+    color: #fff;
+    border-color: var(--gray-800, #1e293b);
+}
+
+/* ─── نشان وضعیت ─── */
+.page-wp-list .wpl-flag-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: .74rem;
+    white-space: nowrap;
+}
+
+.page-wp-list .wpl-flag-text.is-success { color: #0a8f70; }
+.page-wp-list .wpl-flag-text.is-danger { color: #c15034; font-weight: 600; }
+.page-wp-list .wpl-flag-text.is-muted { color: var(--wpl-muted); }
+
+/* ─── خالی ─── */
+.page-wp-list .wpl-empty {
+    padding: 54px 20px;
+    text-align: center;
+    color: var(--wpl-muted);
+}
+
+.page-wp-list .wpl-empty i {
+    font-size: 2.2rem;
+    color: var(--gray-300, #cbd5e1);
+    margin-bottom: 12px;
+    display: block;
+}
+
+.page-wp-list .wpl-empty p {
+    margin: 0 0 14px;
+    font-size: .86rem;
+}
+
+/* ─── صفحه‌بندی ─── */
+.page-wp-list .wpl-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+}
+
+.page-wp-list .wpl-page {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    display: inline-grid;
+    place-items: center;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--gray-700, #334155);
+    background: #fff;
+    border: 1px solid var(--wpl-line);
+    border-radius: var(--radius-sm, 8px);
+    text-decoration: none;
+    transition: var(--transition, .2s ease);
+}
+
+.page-wp-list .wpl-page:hover {
+    border-color: var(--wpl-teal);
+    color: var(--wpl-teal-dark);
+}
+
+.page-wp-list .wpl-page.is-active {
+    background: var(--wpl-teal);
+    border-color: var(--wpl-teal);
+    color: #fff;
+}
+
+.page-wp-list .wpl-page-ellipsis {
+    color: var(--gray-400, #94a3b8);
+    font-size: .8rem;
+    padding: 0 3px;
+}
+
+/* ─── نمودار خلاصه ─── */
+.page-wp-list .wpl-chart-card {
+    background: #fff;
+    border: 1px solid var(--wpl-line);
+    border-radius: var(--radius-md, 10px);
+    box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, .04));
+    margin-bottom: 16px;
+    overflow: hidden;
+}
+
+.page-wp-list .wpl-chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--gray-600, #475569);
+    background: var(--wpl-head);
+    border-bottom: 1px solid var(--wpl-line);
+}
+
+.page-wp-list .wpl-chart-head i {
+    color: var(--wpl-teal);
+    margin-left: 4px;
+}
+
+.page-wp-list .wpl-chart-hint {
+    font-weight: 400;
+    color: var(--wpl-muted);
+    font-size: .72rem;
+}
+
+.page-wp-list .wpl-chart-body {
+    position: relative;
+    height: 200px;
+    padding: 12px 14px 8px;
+}
+
+/* ─── انتخاب و عملیات گروهی ─── */
+.page-wp-list .wpl-bulk-form {
+    margin: 0;
+}
+
+.page-wp-list .wpl-bulk-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 9px 16px;
+    background: #fbfcfd;
+    border-bottom: 1px solid var(--wpl-line);
+    transition: background .18s ease;
+}
+
+.page-wp-list .wpl-bulk-bar.has-selection {
+    background: #f1f8fb;
+    border-bottom-color: #cfe2ec;
+}
+
+.page-wp-list .wpl-bulk-selectall {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .78rem;
+    color: var(--gray-600, #475569);
+    cursor: pointer;
+    user-select: none;
+    margin: 0;
+}
+
+.page-wp-list .wpl-bulk-selectall input,
+.page-wp-list .wpl-row-check {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--wpl-teal);
+    cursor: pointer;
+    margin: 0;
+    vertical-align: middle;
+}
+
+.page-wp-list .wpl-bulk-count {
+    font-size: .76rem;
+    color: var(--wpl-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.page-wp-list .wpl-bulk-bar.has-selection .wpl-bulk-count {
+    color: var(--wpl-teal-dark);
+    font-weight: 600;
+}
+
+.page-wp-list .wpl-bulk-actions {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin-right: auto;
+}
+
+.page-wp-list .wpl-bulk-actions .wpl-btn {
+    font-size: .76rem;
+    padding: 5px 11px;
+}
+
+.page-wp-list .wpl-bulk-actions .wpl-btn:disabled {
+    opacity: .42;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.page-wp-list .wpl-col-check {
+    width: 36px;
+    text-align: center;
+    padding-left: 0;
+    padding-right: 8px;
+}
+
+/* ─── موبایل ─── */
+@media (max-width: 768px) {
+    .page-wp-list .wpl-wrap { padding: 14px 12px 30px; }
+
+    .page-wp-list .wpl-header { flex-direction: column; align-items: stretch; }
+
+    .page-wp-list .wpl-header-actions { justify-content: stretch; }
+
+    .page-wp-list .wpl-header-actions .wpl-btn { flex: 1 1 auto; justify-content: center; }
+
+    .page-wp-list .wpl-stats { grid-template-columns: repeat(2, 1fr); }
+
+    .page-wp-list .wpl-filter-field,
+    .page-wp-list .wpl-filter-date,
+    .page-wp-list .wpl-filter-search { min-width: 100%; flex-basis: 100%; }
+
+    .page-wp-list .wpl-filter-actions { width: 100%; }
+
+    .page-wp-list .wpl-filter-actions .wpl-btn { flex: 1 1 auto; justify-content: center; }
+
+    .page-wp-list .wpl-subject { max-width: 200px; min-width: 140px; }
+
+    .page-wp-list .wpl-stat-value { font-size: 1.2rem; }
+
+    .page-wp-list .wpl-chart-body { height: 170px; }
+
+    .page-wp-list .wpl-bulk-actions { margin-right: 0; width: 100%; }
+
+    .page-wp-list .wpl-bulk-actions .wpl-btn { flex: 1 1 auto; justify-content: center; }
+}

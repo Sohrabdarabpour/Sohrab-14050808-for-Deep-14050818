@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}گزارش زمان چرخه{% endblock %}
+
+{% block body_class %}page-package-report page-package-cycle{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reports/_package_report.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="pr-header">
+    <h1 class="pr-title">
+        <span class="pr-title-icon"><i class="fa-solid fa-arrows-spin"></i></span>
+        <span>
+            گزارش زمان چرخه
+            <small>مدت زمان طی‌شده از ثبت تا بسته‌شدن هر سند</small>
+        </span>
+    </h1>
+    <a href="{{ url_for('reports.package_workload_report') }}" class="pr-btn pr-btn-ghost">
+        <i class="fa-solid fa-user-clock"></i>
+        بار کاری
+    </a>
+</div>
+
+<div class="pr-summary">
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-layer-group"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.total }}</strong>
+            <span class="pr-stat-label">کل پکیج‌ها</span>
+        </div>
+    </div>
+    <div class="pr-stat is-warning">
+        <span class="pr-stat-icon"><i class="fa-solid fa-folder-open"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.open }}</strong>
+            <span class="pr-stat-label">در جریان</span>
+        </div>
+    </div>
+    <div class="pr-stat is-success">
+        <span class="pr-stat-icon"><i class="fa-solid fa-circle-check"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.closed }}</strong>
+            <span class="pr-stat-label">بسته‌شده</span>
+        </div>
+    </div>
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-stopwatch"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.avg_cycle }}</strong>
+            <span class="pr-stat-label">میانگین زمان چرخه (روز)</span>
+        </div>
+    </div>
+    <div class="pr-stat {% if summary.sla_rate >= 80 %}is-success{% elif summary.sla_rate >= 50 %}is-warning{% else %}is-danger{% endif %}">
+        <span class="pr-stat-icon"><i class="fa-solid fa-bullseye"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.sla_rate }}٪</strong>
+            <span class="pr-stat-label">انطباق با SLA</span>
+        </div>
+    </div>
+</div>
+
+<form method="GET" class="pr-filters">
+    <div class="pr-filter-field">
+        <label for="stageFilter"><i class="fa-solid fa-diagram-project"></i> مرحله</label>
+        <select id="stageFilter" name="stage">
+            <option value="all" {% if selected_stage=='all' %}selected{% endif %}>همه مراحل</option>
+            {% for item in stages %}
+            <option value="{{ item.code }}" {% if selected_stage==item.code %}selected{% endif %}>{{ item.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="pr-btn pr-btn-primary">
+        <i class="fa-solid fa-filter"></i>
+        اعمال فیلتر
+    </button>
+    <a href="{{ url_for('reports.package_cycle_time_report') }}" class="pr-btn pr-btn-ghost">
+        <i class="fa-solid fa-filter-circle-xmark"></i>
+        پاک کردن
+    </a>
+</form>
+
+{% if stage_stats %}
+<div class="pr-card" style="margin-bottom:18px;">
+    <div class="pr-table-wrap">
+        <table class="pr-table">
+            <thead>
+                <tr>
+                    <th>مرحله</th>
+                    <th>تعداد</th>
+                    <th>میانگین روز</th>
+                    <th>بیشترین روز</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in stage_stats %}
+                <tr>
+                    <td><span class="pr-badge is-info">{{ stat.label }}</span></td>
+                    <td><strong>{{ stat.count }}</strong></td>
+                    <td>{{ stat.avg_days }}</td>
+                    <td>{{ stat.max_days }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="pr-card">
+    {% if not items %}
+    <div class="pr-empty">
+        <i class="fa-solid fa-inbox"></i>
+        <strong>داده‌ای برای نمایش نیست</strong>
+        <span>هنوز پکیجی مطابق فیلتر انتخاب‌شده ثبت نشده است.</span>
+    </div>
+    {% else %}
+    <div class="pr-table-wrap">
+        <table class="pr-table">
+            <thead>
+                <tr>
+                    <th>کد DFC</th>
+                    <th>موضوع</th>
+                    <th>مرحله</th>
+                    <th>ثبت</th>
+                    <th class="pr-hide-sm">بسته‌شدن</th>
+                    <th>زمان چرخه</th>
+                    <th>SLA</th>
+                    <th class="pr-hide-sm">بازگشایی</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <span class="pr-code">{{ item.dfc_code }}</span>
+                        <span class="pr-sub">{{ item.work_package_code or '' }}</span>
+                    </td>
+                    <td>{{ item.subject or '—' }}</td>
+                    <td><span class="pr-badge is-info">{{ item.stage_label }}</span></td>
+                    <td>{{ item.registered_jalali or '—' }}</td>
+                    <td class="pr-hide-sm">{{ item.closed_jalali or '—' }}</td>
+                    <td>
+                        {% if item.cycle_days is not none %}
+                            {% if item.is_open %}
+                            <span class="pr-badge is-warning">{{ item.cycle_days }} روز (جاری)</span>
+                            {% elif item.within_sla %}
+                            <span class="pr-badge is-success">{{ item.cycle_days }} روز</span>
+                            {% else %}
+                            <span class="pr-badge is-danger">{{ item.cycle_days }} روز</span>
+                            {% endif %}
+                        {% else %}
+                        —
+                        {% endif %}
+                    </td>
+                    <td>{{ item.sla_days or '—' }}</td>
+                    <td class="pr-hide-sm">
+                        {% if item.reopen_count > 0 %}
+                        <span class="pr-badge is-warning">{{ item.reopen_count }}</span>
+                        {% else %}
+                        <span class="pr-badge is-muted">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

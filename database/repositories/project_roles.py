@@ -4,6 +4,7 @@
 فقط همین فایل را باز کنید.
 """
 
+import logging
 import os
 from datetime import datetime
 
@@ -11,6 +12,9 @@ from config import Config
 
 from ..connection import get_connection
 from helpers.date_helper import now_tehran, now_tehran_str
+
+
+logger = logging.getLogger(__name__)
 
 
 def get_all_project_roles(only_active=False):
@@ -68,7 +72,7 @@ def create_project_role(title, code=None, color="#1b698b",
         return cursor.lastrowid
     except Exception as e:
         connection.rollback()
-        print(f"❌ خطا در ایجاد نقش پروژه: {e}")
+        logger.exception(f"خطا در ایجاد نقش پروژه: {e}")
         return None
     finally:
         connection.close()
@@ -107,7 +111,10 @@ def delete_project_role(role_id):
             (role_id,)
         ).fetchone()
         if used and used["c"] > 0:
-            print(f"⚠️  این نقش در {used['c']} پروژه استفاده شده")
+            logger.warning(
+                "delete_project_role: نقش %s در %s پروژه در حال استفاده است",
+                role_id, used["c"],
+            )
             return False
         connection.execute("DELETE FROM project_roles WHERE id = ?", (role_id,))
         connection.commit()

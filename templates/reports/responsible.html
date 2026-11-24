@@ -1,110 +1,167 @@
 {% extends "base.html" %}
 
-{% block title %}
-گزارش مسئولین
-{% endblock %}
+{% block title %}گزارش عوامل پروژه{% endblock %}
 
-{% block body_class %}
-page-responsible
+{% block body_class %}page-package-report page-responsible{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reports/_package_report.css') }}">
 {% endblock %}
 
 {% block content %}
-
-<div class="page-header">
-
-    <div class="page-header-content">
-
-        <div class="page-header-title">
-
-            <div class="page-header-icon">
-                <i class="fa-solid fa-user-tie"></i>
-            </div>
-
-            <div>
-
-                <h1 class="page-title">
-                    گزارش عوامل پروژه
-                </h1>
-
-                <p class="page-description">
-                    لیست عملکرد عوامل پروژه
-                </p>
-
-            </div>
-
-        </div>
-
+<div class="pr-header">
+    <h1 class="pr-title">
+        <span class="pr-title-icon"><i class="fa-solid fa-user-tie"></i></span>
+        <span>
+            گزارش عوامل پروژه
+            <small>عملکرد کارشناسان و سرپرستان در اسناد در جریان</small>
+        </span>
+    </h1>
+    <div class="pr-header-actions">
+        <a href="{{ url_for('reports.package_workload_report') }}" class="pr-btn pr-btn-ghost">
+            <i class="fa-solid fa-user-clock"></i>
+            بار کاری
+        </a>
+        <a href="{{ url_for('reports.package_overdue_report') }}" class="pr-btn pr-btn-ghost">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            دیرکرد
+        </a>
     </div>
-
 </div>
 
-
-<div class="responsible-grid">
-
-
-    <div class="card responsible-card">
-
-        <div class="responsible-card-header">
-
-            <div class="responsible-icon">
-                <i class="fa-solid fa-user-check"></i>
-            </div>
-
-            <div>
-
-                <h3>
-                    عوامل پروژه
-                </h3>
-
-                <span>
-                    اطلاعات عملکرد عامل
-                </span>
-
-            </div>
-
+<div class="pr-summary">
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-users"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.actors }}</strong>
+            <span class="pr-stat-label">عوامل فعال</span>
         </div>
-
-
-        <div class="responsible-card-body">
-
-            <div class="responsible-item">
-
-                <i class="fa-solid fa-file-lines"></i>
-
-                <span>
-                    تعداد اسناد:
-                </span>
-
-                <strong>
-                    0
-                </strong>
-
-            </div>
-
-
-            <div class="responsible-item">
-
-                <i class="fa-solid fa-clock"></i>
-
-                <span>
-                    در انتظار بررسی:
-                </span>
-
-                <strong>
-                    0
-                </strong>
-
-            </div>
-
-
-        </div>
-
-
     </div>
-
-
-
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-file-lines"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.total_docs }}</strong>
+            <span class="pr-stat-label">کل اسناد درگیر</span>
+        </div>
+    </div>
+    <div class="pr-stat is-warning">
+        <span class="pr-stat-icon"><i class="fa-solid fa-hourglass-half"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.open_total }}</strong>
+            <span class="pr-stat-label">اسناد باز</span>
+        </div>
+    </div>
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-circle-check"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.closed_total }}</strong>
+            <span class="pr-stat-label">اسناد پایان‌یافته</span>
+        </div>
+    </div>
+    <div class="pr-stat is-danger">
+        <span class="pr-stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.overdue_total }}</strong>
+            <span class="pr-stat-label">دارای دیرکرد</span>
+        </div>
+    </div>
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-scale-balanced"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.avg_docs }}</strong>
+            <span class="pr-stat-label">میانگین سند هر عامل</span>
+        </div>
+    </div>
 </div>
 
+<form method="GET" class="pr-filters">
+    <div class="pr-filter-field">
+        <label for="roleFilter"><i class="fa-solid fa-user-tag"></i> نقش</label>
+        <select id="roleFilter" name="role">
+            {% for item in roles %}
+            <option value="{{ item.code }}" {% if selected_role == item.code %}selected{% endif %}>{{ item.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="pr-btn pr-btn-primary">
+        <i class="fa-solid fa-filter"></i>
+        اعمال فیلتر
+    </button>
+    <a href="{{ url_for('reports.responsible') }}" class="pr-btn pr-btn-ghost">
+        <i class="fa-solid fa-filter-circle-xmark"></i>
+        پاک کردن
+    </a>
+    <span class="pr-filter-meta">
+        <i class="fa-regular fa-clock"></i>
+        {{ generated_at }}
+    </span>
+</form>
 
+<div class="pr-card">
+    {% if not items %}
+    <div class="pr-empty">
+        <i class="fa-solid fa-user-slash"></i>
+        <strong>عاملی یافت نشد</strong>
+        <span>در حال حاضر هیچ کاربری به سندی به‌عنوان کارشناس یا سرپرست متصل نیست.</span>
+    </div>
+    {% else %}
+    <div class="pr-table-wrap">
+        <table class="pr-table">
+            <thead>
+                <tr>
+                    <th>عامل</th>
+                    <th>نقش</th>
+                    <th>کل اسناد</th>
+                    <th>باز</th>
+                    <th>در انتظار بررسی</th>
+                    <th>پایان‌یافته</th>
+                    <th>تکمیل</th>
+                    <th>دیرکرد</th>
+                    <th class="pr-hide-sm">آخرین سند</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                {% set pct = item.completion_rate if item.completion_rate <= 100 else 100 %}
+                <tr>
+                    <td><strong>{{ item.user_name }}</strong></td>
+                    <td>
+                        {% if item.user_role == 'expert' %}
+                        <span class="pr-badge is-info">{{ item.role_label }}</span>
+                        {% else %}
+                        <span class="pr-badge is-muted">{{ item.role_label }}</span>
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ item.total_docs }}</strong></td>
+                    <td>
+                        {% if item.open_docs > 0 %}
+                        <span class="pr-badge is-warning">{{ item.open_docs }}</span>
+                        {% else %}
+                        <span class="pr-badge is-success">۰</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ item.awaiting }}</td>
+                    <td>{{ item.closed_docs }}</td>
+                    <td>
+                        <span class="pr-load-track">
+                            <span class="pr-load-fill is-{{ 'normal' if pct >= 60 else ('light' if pct >= 25 else 'high') }}"
+                                  style="width: {{ pct }}%"></span>
+                        </span>
+                        <small class="pr-pct">{{ item.completion_rate }}٪</small>
+                    </td>
+                    <td>
+                        {% if item.overdue_docs > 0 %}
+                        <span class="pr-badge is-danger">{{ item.overdue_docs }}</span>
+                        {% else %}
+                        <span class="pr-badge is-success">۰</span>
+                        {% endif %}
+                    </td>
+                    <td class="pr-hide-sm">{{ item.last_doc_jalali or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
 {% endblock %}

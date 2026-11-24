@@ -1,6 +1,7 @@
 """
 سرویس Import/Export اکسل پروژه‌ها
 """
+import logging
 import os
 from datetime import datetime
 import openpyxl
@@ -17,6 +18,9 @@ from database.init_db import (
     get_all_contract_types,
     get_all_areas,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 # ================================================================
@@ -530,4 +534,4 @@ def create_sample_projects():
             inserted += 1
 
     if inserted:
-        print(f"✅ {inserted} پروژه نمونه ایجاد شد")
+        logger.info(f"{inserted} پروژه نمونه ایجاد شد")

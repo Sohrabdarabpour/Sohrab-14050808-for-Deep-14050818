@@ -1,0 +1,29 @@
+/* ═══════════════════════════════════════════════════════════════
+   استایل استخراج‌شده از templates/inbox/inbox.html
+   ظاهر عیناً حفظ شده است — فقط از قالب جدا شد.
+   ═══════════════════════════════════════════════════════════════ */
+
+.inbox-header { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid #e2e8f0; }
+.inbox-tabs .nav-link { border: none; color: #4a5568; font-weight: 500; padding: 10px 16px;
+                        border-radius: 8px; margin: 0 4px 4px 0; }
+.inbox-tabs .nav-link:hover { background: #f7fafc; color: #1b698b; }
+.inbox-tabs .nav-link.active { background: #1b698b; color: #fff; }
+.inbox-tabs .nav-link .badge { font-size: 0.7rem; margin-right: 4px; }
+.inbox-tabs .nav-link.active .badge { background: rgba(255,255,255,0.3) !important; }
+
+.inbox-table { font-size: 0.88rem; }
+.inbox-table th { background: #f8fafc; color: #4a5568; font-weight: 600;
+                  border-bottom: 2px solid #e2e8f0; font-size: 0.8rem; }
+.inbox-table td { vertical-align: middle; }
+
+.type-badge-package { background: #c6f6d5; color: #22543d; padding: 2px 8px;
+                      border-radius: 4px; font-size: 0.7rem; font-weight: 700; }
+.type-badge-legacy { background: #e2e8f0; color: #4a5568; padding: 2px 8px;
+                     border-radius: 4px; font-size: 0.7rem; font-weight: 700; }
+.overdue-row { background: #fff5f5 !important; }
+.priority-urgent { color: #c53030; font-weight: 700; }
+.priority-high { color: #c05621; font-weight: 600; }
+
+.empty-state { text-align: center; padding: 60px 20px; color: #a0aec0; }
+.empty-state i { font-size: 4rem; margin-bottom: 16px; }

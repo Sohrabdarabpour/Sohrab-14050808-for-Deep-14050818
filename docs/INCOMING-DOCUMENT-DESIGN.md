@@ -160,17 +160,18 @@ CREATE TABLE IF NOT EXISTS document_counters (
 );
 ```
 
-### ۳-۸. `document_alarms` — هشدارها (برای جلوگیری از تکرار)
+### ۳-۸. `document_package_alarms` — هشدارها (برای جلوگیری از تکرار)
 
 | ستون | توضیح |
 |---|---|
-| `id`, `document_id` | — |
-| `alarm_type` | `assignment_due` · `assignment_overdue` · `completion_due` · `document_deadline` · `no_action` |
+| `id`, `package_id` | پکیج سند مرتبط |
+| `assignment_id` | ارجاع مرتبط (اختیاری) |
+| `alarm_type` | `assignment_due` · `assignment_overdue` · `document_overdue` · `no_action` |
 | `target_user_id` | گیرنده |
 | `level` | `info` · `warning` · `critical` |
 | `due_at` | زمان مؤثر |
-| `status` | `pending` · `sent` · `acked` · `dismissed` |
-| `dedupe_key` UNIQUE | مثل `assignment:42:overdue:3d` |
+| `status` | `pending` · `sent` · `acked` |
+| `dedupe_key` UNIQUE | مثل `pkg_doc:2:overdue:3d` |
 | `created_at` / `sent_at` / `acked_at` | — |
 
 خروجی هر هشدار یک ردیف در `notifications` موجود هم می‌سازد تا زنگ و badge فعلی کار کند.
@@ -443,7 +444,7 @@ with transaction():                    # BEGIN IMMEDIATE
 | `database/tables/document_references.py` | `document_references` |
 | `database/tables/document_completion_requests.py` | `document_completion_requests` + `items` |
 | `database/tables/document_attachments.py` | `document_attachments` |
-| `database/tables/document_alarms.py` | `document_alarms` |
+| `database/tables/document_package_alarms.py` | `document_package_alarms` |
 | `database/tables/document_watchers.py` | `document_watchers` |
 
 ### قدم ۲ — Migration ستون‌ها (✅ انجام شد)
@@ -541,7 +542,7 @@ with transaction():                    # BEGIN IMMEDIATE
 ### قدم ۱۰ — سرویس پکیج سند (✅ انجام شد)
 
 فایل: `services/documents/package_service.py` (جدید)
-فایل: `services/documents/__init__.py` (ادغام DocumentService + جدید)
+فایل: `services/documents/__init__.py` (به‌روزرسانی — `DocumentService` حذف شد)
 
 توابع:
 - `allocate_package_code()` — شماره‌گذاری اتمیک DFC-YYYY-NNNN (BEGIN + commit)
@@ -596,35 +597,32 @@ with transaction():                    # BEGIN IMMEDIATE
 
 تست: کارتابل ۵ تب، شمارنده‌ها، اقدامات inline.
 
-### قدم ۱۳ — صفحه‌ی تست ارجاع (✅ انجام شد)
+### قدم ۱۳ — صفحه‌ی تست ارجاع (❌ حذف شد)
 
-فایل: `routes/documents/assignment_test_routes.py` (جدید)
-فایل: `routes/documents/__init__.py` (ویرایش)
-
-آدرس: `GET /documents/assignment-test-page/<id>` (فقط DEBUG)
-امکانات: انتخاب چند گیرنده، دستور، مهلت، اولویت، نمایش درخت ارجاع‌ها.
-
-تست: ارجاع از صفحه‌ی تست + مشاهده در کارتابل + چرخه‌ی accept/start/complete.
+`routes/documents/assignment_test_routes.py` حذف شد؛ ارجاع از خود صفحه‌ی پکیج
+(`/work-package/<id>`) انجام می‌شود.
 
 ### قدم ۱۴ — سرویس SLA (✅ انجام شد)
 
-فایل: `services/documents/sla_service.py` (جدید)
+فایل: `services/work_package/wp_sla_service.py`
 - `recalculate_sla()` — اولویت زیرگروه → گروه → پیش‌فرض
 - `refresh_overdue_flags()` — پرچم دیرکرد همه‌ی اسناد
-- `is_document_overdue()`
+- `preview_sla()`
 - `_add_working_days()` / `_working_days_between()` — با fallback
 
 تست: سند 8785 → ۷ روز، سررسید 2026/11/21، دیرکرد ۰.
 
 ### قدم ۱۵ — سرویس هشدار (✅ انجام شد)
 
-فایل: `services/documents/alarm_service.py` (جدید)
+فایل: `services/work_package/wp_alarm_service.py`
 - `scan_assignments()` — نزدیک مهلت / دیرکرد ۱-۳-۷ / بدون اقدام ۴۸h
 - `scan_documents()` — دیرکرد مهلت کل ۱-۳-۷-۱۴
 - `scan_all()` — اجرای همه
-- `list_user_alarms()` / `ack_alarm()`
+- `list_user_alarms()` / `alarm_stats()` / `ack_alarm()` / `ack_all_user_alarms()`
 - dedupe_key یکتا → جلوگیری از اسپم
 - اتصال به `notifications` موجود
+
+صفحه‌ی مستقل: `GET /work-package/alarms` (فهرست، فیلتر سطح/نوع، تأیید تکی و گروهی)
 
 تست: `flask alarms-scan` → ۲ هشدار ارجاع، notification ساخته شد.
 

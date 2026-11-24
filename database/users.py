@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timedelta
 
 from security.passwords import (
@@ -7,6 +8,9 @@ from security.passwords import (
 )
 
 from .connection import get_connection
+
+
+logger = logging.getLogger(__name__)
 
 # ------------------------------------------------------------------
 # ★ هش رمز عبور
@@ -53,7 +57,7 @@ def create_user(username, password, full_name, role="expert", department_id=None
         connection.commit()
         return True
     except Exception as e:
-        print(f"Error create_user: {e}")
+        logger.exception(f"Error create_user: {e}")
         return False
     finally:
         connection.close()
@@ -110,7 +114,7 @@ def authenticate_user(username, password):
             "SELECT * FROM users WHERE id = ?", (user["id"],)
         ).fetchone()
     except Exception as e:
-        print(f"Error authenticate_user: {e}")
+        logger.exception(f"Error authenticate_user: {e}")
         return None
     finally:
         connection.close()
@@ -187,7 +191,7 @@ def update_last_seen(user_id):
         connection.commit()
         return True
     except Exception as e:
-        print(f"Error update_last_seen: {e}")
+        logger.exception(f"Error update_last_seen: {e}")
         return False
     finally:
         connection.close()
@@ -204,7 +208,7 @@ def set_user_offline(user_id):
         connection.commit()
         return True
     except Exception as e:
-        print(f"Error set_user_offline: {e}")
+        logger.exception(f"Error set_user_offline: {e}")
         return False
     finally:
         connection.close()
@@ -233,7 +237,7 @@ def is_user_online(user_id, threshold_minutes=5):
         diff = datetime.now() - last_seen
         return diff < timedelta(minutes=threshold_minutes)
     except Exception as e:
-        print(f"Error is_user_online: {e}")
+        logger.exception(f"Error is_user_online: {e}")
         return False
     finally:
         connection.close()
@@ -262,7 +266,7 @@ def cleanup_stale_users(threshold_minutes=5):
         connection.commit()
         return True
     except Exception as e:
-        print(f"Error cleanup_stale_users: {e}")
+        logger.exception(f"Error cleanup_stale_users: {e}")
         return False
     finally:
         connection.close()
@@ -288,7 +292,7 @@ def get_online_users(threshold_minutes=5):
 
         return rows
     except Exception as e:
-        print(f"Error get_online_users: {e}")
+        logger.exception(f"Error get_online_users: {e}")
         return []
     finally:
         connection.close()
@@ -308,7 +312,7 @@ def get_last_login_and_seen(user_id):
         ).fetchone()
         return row
     except Exception as e:
-        print(f"Error get_last_login_and_seen: {e}")
+        logger.exception(f"Error get_last_login_and_seen: {e}")
         return None
     finally:
         connection.close()

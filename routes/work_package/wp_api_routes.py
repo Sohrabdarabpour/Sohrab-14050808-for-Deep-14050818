@@ -150,25 +150,6 @@ def suggest_wps_api():
     )
 
     return jsonify({"ok": True, "suggestions": suggestions})
-# ============================================================
-# ★ پیشنهاد WPها از چند رفرنس (قدیمی — برای سازگاری)
-# ============================================================
-@work_package_bp.route("/suggest-wps-by-refs", methods=["POST"])
-def suggest_wps_by_refs_api():
-    if not _uid():
-        return jsonify({"ok": False, "error": "unauthorized"}), 401
-
-    data = request.get_json(silent=True) or {}
-    refs = data.get("references") or []
-    if isinstance(refs, str):
-        refs = [refs]
-    refs = [r.strip() for r in refs if r and r.strip()]
-
-    if not refs:
-        return jsonify({"ok": True, "suggestions": []})
-
-    suggestions = wp_service.find_wps_by_references(refs)
-    return jsonify({"ok": True, "suggestions": suggestions})
 
 
 # ============================================================
@@ -464,6 +445,22 @@ def recalc_sla_api(package_id):
     result = wp_sla_service.recalculate_sla(package_id, actor_id=_uid())
     if not result["ok"]:
         return jsonify(result), 400
+
+    # ★ وضعیت گرافیکی تازه تا نوار پیشرفت بدون بارگذاری مجدد به‌روز شود
+    connection = get_connection()
+    try:
+        row = connection.execute(
+            "SELECT * FROM document_packages WHERE id = ?", (package_id,)
+        ).fetchone()
+    finally:
+        connection.close()
+
+    if row:
+        status = wp_sla_service.sla_progress(dict(row))
+        result["sla_status"] = status
+        result["is_overdue"] = int(row["is_overdue"] or 0)
+        result["overdue_days"] = int(row["overdue_days"] or 0)
+
     return jsonify(result)
 
 
@@ -514,3 +511,76 @@ def get_wps_api(package_id):
         return jsonify({"ok": False, "error": "unauthorized"}), 401
     wps = wp_service.get_package_wps(package_id)
     return jsonify({"ok": True, "wps": wps})
+
+
+# ============================================================
+# ★ بستن سند با ثبت نتیجه‌ی نهایی (گام ۹)
+# ============================================================
+@work_package_bp.route("/<int:package_id>/close", methods=["POST"])
+def close_package_api(package_id):
+    if not _uid():
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+    if session.get("role") not in ("admin", "manager", "supervisor"):
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+
+    data = request.get_json(silent=True) or {}
+    result = wp_service.close_package(
+        package_id,
+        actor_id=_uid(),
+        final_response=(data.get("final_response") or "").strip() or None,
+        final_result=(data.get("final_result") or "").strip() or None,
+        final_result_notes=(data.get("final_result_notes") or "").strip() or None,
+        response_letter_number=(data.get("response_letter_number") or "").strip() or None,
+        response_letter_date=DateHelper.convert_to_gregorian(
+            data.get("response_letter_date") or ""
+        ),
+        date_sent_response=DateHelper.convert_to_gregorian(
+            data.get("date_sent_response") or ""
+        ),
+    )
+    if not result.get("ok"):
+        return jsonify(result), 400
+    return jsonify(result)
+
+
+# ============================================================
+# ★ بایگانی سند
+# ============================================================
+@work_package_bp.route("/<int:package_id>/archive", methods=["POST"])
+def archive_package_api(package_id):
+    if not _uid():
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+    if session.get("role") not in ("admin", "manager", "supervisor"):
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+
+    data = request.get_json(silent=True) or {}
+    result = wp_service.archive_package(
+        package_id,
+        actor_id=_uid(),
+        reason=(data.get("reason") or "").strip() or "بایگانی سند پایان‌یافته",
+    )
+    if not result.get("ok"):
+        return jsonify(result), 400
+    return jsonify(result)
+
+
+# ============================================================
+# ★ بازگشایی سند
+# ============================================================
+@work_package_bp.route("/<int:package_id>/reopen", methods=["POST"])
+def reopen_package_api(package_id):
+    if not _uid():
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+    if session.get("role") not in ("admin", "manager", "supervisor"):
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+
+    data = request.get_json(silent=True) or {}
+    result = wp_service.reopen_package(
+        package_id,
+        actor_id=_uid(),
+        reason=(data.get("reason") or "").strip() or None,
+        target_stage=data.get("target_stage") or "in_progress",
+    )
+    if not result.get("ok"):
+        return jsonify(result), 400
+    return jsonify(result)

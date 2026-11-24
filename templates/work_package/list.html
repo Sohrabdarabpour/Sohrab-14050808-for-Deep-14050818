@@ -1,99 +1,336 @@
 {% extends "base.html" %}
-{% block title %}لیست پکیج‌های سند{% endblock %}
+{% block title %}پکیج‌های سند{% endblock %}
+{% block body_class %}page-wp-list{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/work_package/list.css') }}">
+{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3><i class="fa-solid fa-folder-open text-primary"></i> پکیج‌های سند</h3>
-        <a href="/work-package/new/step1" class="btn btn-primary">
-            <i class="fa-solid fa-plus"></i> ثبت سند جدید
-        </a>
-    </div>
+{% set q = {'search': search or None, 'stage': stage or None, 'scope': scope,
+            'sort': sort, 'overdue': '1' if overdue_only else None,
+            'from': date_from or None, 'to': date_to or None,
+            'contractor': contractor_id or None} %}
+<div class="wpl-wrap">
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <form method="GET" class="row g-2 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label small">جستجو</label>
-                    <input type="text" name="search" class="form-control form-control-sm"
-                           value="{{ search or '' }}" placeholder="کد، موضوع، شماره قرارداد...">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small">مرحله</label>
-                    <select name="stage" class="form-select form-select-sm">
-                        <option value="">— همه —</option>
-                        <option value="registered" {% if stage=='registered' %}selected{% endif %}>ثبت اولیه</option>
-                        <option value="sent_to_management" {% if stage=='sent_to_management' %}selected{% endif %}>ارسال به مدیریت</option>
-                        <option value="returned_from_management" {% if stage=='returned_from_management' %}selected{% endif %}>بازگشت از مدیریت</option>
-                        <option value="routed" {% if stage=='routed' %}selected{% endif %}>ارجاع‌شده</option>
-                        <option value="in_progress" {% if stage=='in_progress' %}selected{% endif %}>در حال بررسی</option>
-                        <option value="closed" {% if stage=='closed' %}selected{% endif %}>بسته‌شده</option>
-                        <option value="archived" {% if stage=='archived' %}selected{% endif %}>آرشیو</option>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-sm btn-primary w-100">
-                        <i class="fa-solid fa-magnifying-glass"></i> جستجو
-                    </button>
-                </div>
-            </form>
+    {# ═══════ سربرگ ═══════ #}
+    <div class="wpl-header">
+        <div class="wpl-title">
+            <span class="wpl-title-icon"><i class="fa-solid fa-folder-open"></i></span>
+            <div>
+                <h1>پکیج‌های سند</h1>
+                <small>
+                    گردش کامل اسناد: از ثبت ورودی تا پاسخ، بسته‌شدن و بایگانی
+                </small>
+            </div>
+        </div>
+        <div class="wpl-header-actions">
+            <a href="{{ url_for('work_package.export_excel', **q) }}"
+               class="wpl-btn wpl-btn-ghost" title="خروجی اکسل با همین فیلترها">
+                <i class="fa-solid fa-file-excel"></i> خروجی اکسل
+            </a>
+            <a href="{{ url_for('work_package.print_list', **q) }}"
+               class="wpl-btn wpl-btn-ghost" target="_blank"
+               title="نسخه‌ی چاپی / PDF با همین فیلترها">
+                <i class="fa-solid fa-print"></i> چاپ
+            </a>
+            <a href="{{ url_for('reports.package_overdue_report') }}" class="wpl-btn wpl-btn-ghost">
+                <i class="fa-solid fa-triangle-exclamation"></i> گزارش تأخیر
+            </a>
+            <a href="{{ url_for('work_package.new_package') }}" class="wpl-btn wpl-btn-primary">
+                <i class="fa-solid fa-plus"></i> ثبت سند جدید
+            </a>
         </div>
     </div>
 
-    {% if not packages %}
-        <div class="alert alert-info text-center">هیچ پکیجی با این فیلترها یافت نشد.</div>
-    {% else %}
-        <div class="card">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead class="table-light">
+    {# ═══════ آمار کلی ═══════ #}
+    <div class="wpl-stats">
+        <a href="{{ url_for('work_package.list_packages') }}"
+           class="wpl-stat {% if not stage and scope == 'all' and not overdue_only %}is-active{% endif %}">
+            <span class="wpl-stat-value">{{ stats.total }}</span>
+            <span class="wpl-stat-label">کل اسناد</span>
+        </a>
+        <a href="{{ url_for('work_package.list_packages', scope='open') }}"
+           class="wpl-stat is-info {% if scope == 'open' %}is-active{% endif %}">
+            <span class="wpl-stat-value">{{ stats.open }}</span>
+            <span class="wpl-stat-label">در جریان</span>
+        </a>
+        <a href="{{ url_for('work_package.list_packages', overdue='1') }}"
+           class="wpl-stat is-danger {% if overdue_only %}is-active{% endif %}">
+            <span class="wpl-stat-value">{{ stats.overdue }}</span>
+            <span class="wpl-stat-label">دارای تأخیر</span>
+        </a>
+        <a href="{{ url_for('work_package.list_packages', stage='closed') }}"
+           class="wpl-stat is-success {% if stage == 'closed' %}is-active{% endif %}">
+            <span class="wpl-stat-value">{{ stats.closed }}</span>
+            <span class="wpl-stat-label">بسته‌شده</span>
+        </a>
+        <a href="{{ url_for('work_package.list_packages', scope='archived') }}"
+           class="wpl-stat is-muted {% if scope == 'archived' %}is-active{% endif %}">
+            <span class="wpl-stat-value">{{ stats.archived }}</span>
+            <span class="wpl-stat-label">بایگانی</span>
+        </a>
+    </div>
+
+    {# ═══════ نمودار خلاصه ═══════ #}
+    {% if stage_breakdown %}
+    <div class="wpl-chart-card">
+        <div class="wpl-chart-head">
+            <span><i class="fa-solid fa-chart-simple"></i> توزیع اسناد در مراحل</span>
+            <span class="wpl-chart-hint">
+                روی هر ستون کلیک کنید تا فهرست به همان مرحله فیلتر شود
+            </span>
+        </div>
+        <div class="wpl-chart-body">
+            <canvas id="wplStageChart"
+                    data-chart='{{ stage_breakdown|tojson }}'></canvas>
+        </div>
+    </div>
+    {% endif %}
+
+    {# ═══════ فیلترها ═══════ #}
+    <form method="GET" class="wpl-filters">
+        {% if scope != 'all' %}
+        <input type="hidden" name="scope" value="{{ scope }}">
+        {% endif %}
+        <div class="wpl-filter-field wpl-filter-search">
+            <label for="wplSearch">جستجو</label>
+            <input type="text" id="wplSearch" name="search" class="wpl-input"
+                   value="{{ search or '' }}"
+                   placeholder="کد DFC، کد WP، موضوع، شماره قرارداد، شماره نامه...">
+        </div>
+        <div class="wpl-filter-field">
+            <label for="wplStage">مرحله</label>
+            <select id="wplStage" name="stage" class="wpl-select">
+                <option value="">— همه —</option>
+                {% for code, meta in stage_meta.items() %}
+                <option value="{{ code }}" {% if stage == code %}selected{% endif %}>
+                    {{ meta.label }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="wpl-filter-field">
+            <label for="wplContractor">پیمانکار</label>
+            <select id="wplContractor" name="contractor" class="wpl-select">
+                <option value="">— همه —</option>
+                {% for ct in contractors %}
+                <option value="{{ ct.id }}" {% if contractor_id == ct.id %}selected{% endif %}>
+                    {{ ct.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="wpl-filter-field wpl-filter-date">
+            <label for="wplFrom">از تاریخ</label>
+            <input type="text" id="wplFrom" name="from" class="wpl-input"
+                   value="{{ date_from or '' }}" placeholder="۱۴۰۵/۰۱/۰۱">
+        </div>
+        <div class="wpl-filter-field wpl-filter-date">
+            <label for="wplTo">تا تاریخ</label>
+            <input type="text" id="wplTo" name="to" class="wpl-input"
+                   value="{{ date_to or '' }}" placeholder="۱۴۰۵/۱۲/۲۹">
+        </div>
+        <div class="wpl-filter-field">
+            <label for="wplSort">ترتیب</label>
+            <select id="wplSort" name="sort" class="wpl-select">
+                <option value="newest" {% if sort == 'newest' %}selected{% endif %}>جدیدترین</option>
+                <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>قدیمی‌ترین</option>
+                <option value="due" {% if sort == 'due' %}selected{% endif %}>نزدیک‌ترین سررسید</option>
+                <option value="overdue" {% if sort == 'overdue' %}selected{% endif %}>بیشترین تأخیر</option>
+            </select>
+        </div>
+        <div class="wpl-filter-field wpl-filter-check">
+            <label class="wpl-check">
+                <input type="checkbox" name="overdue" value="1"
+                       {% if overdue_only %}checked{% endif %}>
+                <span>فقط دارای تأخیر</span>
+            </label>
+        </div>
+        <div class="wpl-filter-actions">
+            <button type="submit" class="wpl-btn wpl-btn-primary">
+                <i class="fa-solid fa-filter"></i> اعمال فیلتر
+            </button>
+            <a href="{{ url_for('work_package.list_packages') }}" class="wpl-btn wpl-btn-ghost">
+                <i class="fa-solid fa-filter-circle-xmark"></i> پاک کردن
+            </a>
+        </div>
+    </form>
+
+    {# ═══════ نتیجه ═══════ #}
+    <div class="wpl-card">
+        <div class="wpl-card-head">
+            <span>
+                {{ total }} سند
+                {% if scope == 'open' %}<em>· در جریان</em>{% endif %}
+                {% if scope == 'final' %}<em>· پایان‌یافته</em>{% endif %}
+                {% if scope == 'archived' %}<em>· بایگانی</em>{% endif %}
+                {% if stage %}<em>· {{ stage_meta[stage].label if stage in stage_meta else stage }}</em>{% endif %}
+            </span>
+            {% if search %}<span class="wpl-card-hint">جستجو: «{{ search }}»</span>{% endif %}
+        </div>
+
+        {% if not packages %}
+        <div class="wpl-empty">
+            <i class="fa-solid fa-folder-open"></i>
+            <p>هیچ سندی با این فیلترها یافت نشد.</p>
+            <a href="{{ url_for('work_package.list_packages') }}" class="wpl-btn wpl-btn-ghost">
+                پاک کردن فیلترها
+            </a>
+        </div>
+        {% else %}
+        <form method="POST" action="{{ url_for('work_package.bulk_action') }}"
+              id="wplBulkForm" class="wpl-bulk-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% for k, v in q.items() if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+
+            {# ═══ نوار عملیات گروهی ═══ #}
+            <div class="wpl-bulk-bar" id="wplBulkBar">
+                <label class="wpl-bulk-selectall">
+                    <input type="checkbox" id="wplSelectAll">
+                    <span>انتخاب همه در این صفحه</span>
+                </label>
+                <span class="wpl-bulk-count" id="wplBulkCount">۰ انتخاب‌شده</span>
+                <div class="wpl-bulk-actions">
+                    <button type="submit" name="action" value="close"
+                            class="wpl-btn wpl-btn-ghost wpl-bulk-btn"
+                            data-label="بستن" title="بستن اسناد انتخاب‌شده">
+                        <i class="fa-solid fa-lock"></i> بستن دسته‌ای
+                    </button>
+                    <button type="submit" name="action" value="archive"
+                            class="wpl-btn wpl-btn-ghost wpl-bulk-btn"
+                            data-label="بایگانی"
+                            title="بایگانی اسناد بسته/لغوشده‌ی انتخاب‌شده">
+                        <i class="fa-solid fa-box-archive"></i> بایگانی دسته‌ای
+                    </button>
+                </div>
+            </div>
+
+            <div class="wpl-table-wrap">
+                <table class="wpl-table">
+                    <thead>
                         <tr>
+                            <th class="wpl-col-check"></th>
                             <th>کد DFC</th>
-                            <th>کد WP</th>
                             <th>موضوع</th>
                             <th>پیمانکار</th>
-                            <th>ثبت‌کننده</th>
                             <th>مرحله</th>
+                            <th>ثبت‌کننده</th>
                             <th>سررسید</th>
-                            <th>عملیات</th>
+                            <th>وضعیت</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for p in packages %}
-                        <tr>
-                            <td><code class="text-primary">{{ p.dfc_code }}</code></td>
-                            <td><small class="text-muted">{{ p.work_package_code }}</small></td>
-                            <td>{{ p.subject or '-' }}</td>
-                            <td>{{ p.contractor_name or '-' }}</td>
-                            <td>{{ p.registered_by_name or '-' }}</td>
-                            <td>
-                                <span class="badge bg-secondary">{{ p.stage }}</span>
+                        {% set meta = stage_meta.get(p.stage, {}) %}
+                        <tr class="{% if p.is_overdue %}is-overdue{% endif %}">
+                            <td class="wpl-col-check">
+                                <input type="checkbox" name="package_ids"
+                                       value="{{ p.id }}" class="wpl-row-check"
+                                       aria-label="انتخاب {{ p.dfc_code }}">
                             </td>
-                            <td>{{ p.response_due_date or '-' }}</td>
-                            <td>
-                                <a href="/work-package/{{ p.id }}" class="btn btn-sm btn-outline-primary">
-                                    <i class="fa-solid fa-eye"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                        <td>
+                            <a href="{{ url_for('work_package.view', package_id=p.id) }}"
+                               class="wpl-code">{{ p.dfc_code }}</a>
+                            {% if p.work_package_code %}
+                            <small class="wpl-code-sub">{{ p.work_package_code }}</small>
+                            {% endif %}
+                            {% if p.response_to_id %}
+                            <span class="wpl-flag" title="پاسخ به سند دیگر">
+                                <i class="fa-solid fa-reply"></i>
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="wpl-subject">
+                            {{ p.subject or '—' }}
+                            {% if p.contract_number %}
+                            <small class="wpl-sub">قرارداد: {{ p.contract_number }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ p.contractor_name or '—' }}</td>
+                        <td>
+                            <span class="wpl-badge is-{{ meta.get('badge', 'secondary') }}">
+                                <i class="fa-solid {{ meta.get('icon', 'fa-circle') }}"></i>
+                                {{ meta.get('label', p.stage) }}
+                            </span>
+                        </td>
+                        <td>{{ p.registered_by_name or '—' }}</td>
+                        <td class="wpl-date">{{ p.response_due_date or '—' }}</td>
+                        <td>
+                            {% if p.archived_at %}
+                            <span class="wpl-flag-text is-muted">
+                                <i class="fa-solid fa-box-archive"></i> بایگانی‌شده
+                            </span>
+                            <small class="wpl-sub">{{ p.archived_at }}</small>
+                            {% if p.archive_reason %}
+                            <small class="wpl-sub wpl-archive-reason"
+                                   title="{{ p.archive_reason }}">{{ p.archive_reason }}</small>
+                            {% endif %}
+                            {% elif p.stage == 'cancelled' %}
+                            <span class="wpl-flag-text is-muted">
+                                <i class="fa-solid fa-ban"></i> لغو‌شده
+                            </span>
+                            {% elif p.stage == 'closed' %}
+                            <span class="wpl-flag-text is-muted">
+                                <i class="fa-solid fa-lock"></i> بسته‌شده
+                            </span>
+                            {% elif p.is_overdue %}
+                            <span class="wpl-flag-text is-danger">
+                                <i class="fa-solid fa-clock"></i>
+                                {{ p.overdue_days }} روز تأخیر
+                            </span>
+                            {% else %}
+                            <span class="wpl-flag-text is-success">
+                                <i class="fa-solid fa-check"></i> در موعد
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('work_package.view', package_id=p.id) }}"
+                               class="wpl-btn wpl-btn-icon" title="مشاهده سند">
+                                <i class="fa-solid fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-
-        {% if pages > 1 %}
-        <nav class="mt-3">
-            <ul class="pagination justify-content-center">
-                {% for p in range(1, pages+1) %}
-                <li class="page-item {% if p == page %}active{% endif %}">
-                    <a class="page-link"
-                       href="?page={{ p }}{% if search %}&search={{ search }}{% endif %}{% if stage %}&stage={{ stage }}{% endif %}">{{ p }}</a>
-                </li>
-                {% endfor %}
-            </ul>
-        </nav>
+        </form>
         {% endif %}
+    </div>
+
+    {# ═══════ صفحه‌بندی ═══════ #}
+    {% if pages > 1 %}
+    <nav class="wpl-pagination">
+        {% if page > 1 %}
+        <a class="wpl-page"
+           href="{{ url_for('work_package.list_packages', page=page-1, **q) }}">
+            <i class="fa-solid fa-chevron-right"></i>
+        </a>
+        {% endif %}
+        {% for p in range(1, pages + 1) %}
+            {% if p == 1 or p == pages or (p >= page - 2 and p <= page + 2) %}
+            <a class="wpl-page {% if p == page %}is-active{% endif %}"
+               href="{{ url_for('work_package.list_packages', page=p, **q) }}">{{ p }}</a>
+            {% elif p == page - 3 or p == page + 3 %}
+            <span class="wpl-page-ellipsis">…</span>
+            {% endif %}
+        {% endfor %}
+        {% if page < pages %}
+        <a class="wpl-page"
+           href="{{ url_for('work_package.list_packages', page=page+1, **q) }}">
+            <i class="fa-solid fa-chevron-left"></i>
+        </a>
+        {% endif %}
+    </nav>
     {% endif %}
+
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/pages/work_package/list.js') }}"></script>
 {% endblock %}

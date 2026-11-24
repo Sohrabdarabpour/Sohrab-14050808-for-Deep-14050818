@@ -4,6 +4,10 @@
 همه‌ی اسناد یک موضوع، یک WORK_PACKAGE_CODE مشترک دارند.
 """
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 TABLE_NAME = "document_packages"
 
 CREATE_SQL = """
@@ -168,6 +172,6 @@ def migrate(cursor):
                 cursor.execute(
                     f"ALTER TABLE document_packages ADD COLUMN {name} {col_type}"
                 )
-                print(f"✅ ستون {name} به document_packages اضافه شد")
+                logger.info("ستون %s به document_packages اضافه شد", name)
             except Exception as e:
-                print(f"⚠️ خطا در افزودن {name}: {e}")
+                logger.warning("خطا در افزودن ستون %s: %s", name, e)

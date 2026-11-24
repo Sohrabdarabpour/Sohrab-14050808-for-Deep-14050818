@@ -1,0 +1,16 @@
+/* ═══════════════════════════════════════════════════════════════
+   استایل استخراج‌شده از templates/documents/package_new.html
+   ظاهر عیناً حفظ شده است — فقط از قالب جدا شد.
+   ═══════════════════════════════════════════════════════════════ */
+
+.form-card { background: #fff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); padding: 30px; max-width: 900px; margin: 0 auto; border: 1px solid #e2e8f0; }
+.form-title { color: #1b698b; font-weight: 700; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 2px solid #f0f4f8; display: flex; align-items: center; gap: 10px; }
+.section-title { font-size: 1rem; font-weight: 600; color: #4a5568; margin-top: 24px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.section-title::before { content: ''; display: block; width: 4px; height: 16px; background: #1b698b; border-radius: 2px; }
+.form-label { font-size: 0.85rem; font-weight: 600; color: #718096; }
+.form-control, .form-select { border-radius: 8px; border: 1px solid #cbd5e0; padding: 10px 14px; }
+.form-control:focus, .form-select:focus { border-color: #1b698b; box-shadow: 0 0 0 3px rgba(27,105,139,0.1); }
+.btn-submit { background: #1b698b; color: #fff; padding: 12px 30px; border-radius: 8px; font-weight: 600; width: 100%; border: none; transition: all 0.2s; }
+.btn-submit:hover { background: #145272; transform: translateY(-2px); }
+.suggestion-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; transition: all 0.2s; }
+.suggestion-item:hover { border-color: #1b698b; box-shadow: 0 2px 8px rgba(27,105,139,0.1); }

@@ -2,6 +2,11 @@
 
 برنامه وب مبتنی بر **Flask** برای مدیریت اسناد سازمانی، پروژه‌ها، پیمانکاران، کارشناسان، دپارتمان‌ها، گردش‌کار تأیید یادداشت‌ها و دستیار هوش مصنوعی.
 
+هستهٔ سیستم، **کنترل اسناد حرفه‌ای** است: هر سند یک کد ثابت `DFC` می‌گیرد، در یک
+**پکیج کاری** (`WP-<سال>-<شماره>`) قرار می‌گیرد، از ۱۱ مرحلهٔ چرخهٔ عمر عبور می‌کند،
+مهلت پاسخ (SLA) روی روزهای کاری محاسبه می‌شود، زنجیرهٔ «ورود → پاسخ» و اسناد
+هم‌پکیج قابل ردیابی است، و در پایان با ثبت دلیل بایگانی می‌شود.
+
 ---
 
 ## پیش‌نیازها
@@ -82,21 +87,24 @@ SSPE/
 ├── pyproject.toml          ← تنظیمات black / ruff / isort / pytest
 ├── requirements.txt        ← وابستگی‌های اجرا
 │
-├── routes/                 ← کنترلرها (۱۸ Blueprint)
+├── routes/                 ← کنترلرها (۲۱ Blueprint، ۲۲۹ مسیر)
 │   ├── __init__.py         ← ثبت و صادرات همه Blueprintها
 │   ├── auth.py  dashboard.py  documents.py  excel.py  main.py  panel.py
 │   └── <module>/           ← هر ماژول: __init__.py + <module>_routes.py
 │       ai/ contract_types/ contractors/ departments/ document_group/
-│       profile/ project_roles/ projects/ reports/ search/ workflow/
+│       inbox/ profile/ project_roles/ projects/ reports/ search/
+│       work_package/ workflow/
 │
 ├── services/               ← منطق کسب‌وکار، یک پوشه برای هر موجودیت
 │   ├── users/              ← user_service, user_excel_service, avatar_service
-│   ├── documents/          ← document_service
+│   ├── documents/          ← package_service, assignment_service, …
+│   ├── work_package/       ← wp_package_service, wp_sla_service,
+│   │                         wp_alarm_service, wp_event_service
 │   ├── departments/        ← department_service و ۴ سرویس دیگر
-│   ├── reports/            ← سرویس‌های گزارش (area, status, …)
+│   ├── reports/            ← سرویس‌های گزارش (package, area, status, …)
 │   ├── projects/           ← project_service, project_member_service, …
 │   ├── contractors/  contract_types/  project_roles/  document_group/
-│   ├── workflow/  search/  dashboard/  profile/  excel/
+│   ├── workflow/  search/  dashboard/  profile/  excel/  calendar/
 │   └── ai/                 ← NLU, registry, LLM, handlers/
 │
 ├── database/               ← دسترسی به داده (سه لایه مجزا)
@@ -204,6 +212,35 @@ app.py  →  routes/  →  services/  →  database/
 > ⚠️ اگر ماژول route را در `routes/<name>/__init__.py` import نکنید، مسیرهایش ثبت نمی‌شوند
 > و صفحه ۴۰۴ می‌دهد. تست `test_every_route_module_is_imported` این حالت را می‌گیرد.
 
+### افزودن یک گزارش جدید
+
+گزارش‌ها سه فایل دارند و الگوی ثابتی را دنبال می‌کنند:
+
+1. **`services/reports/<name>_service.py`** — یک کلاس با
+   `@staticmethod get_report_data(...)` که دیکشنری
+   `{"items", "summary", "selected_*", "<فیلترها>"}` برمی‌گرداند.
+   منطق فیلتر و محاسبه همین‌جاست؛ route هیچ محاسبه‌ای نمی‌کند.
+2. **`routes/reports/<name>.py`** — ماژول نازک: `request.args` را می‌خواند،
+   سرویس را صدا می‌زند و قالب را رندر می‌کند.
+   ```python
+   from routes.reports import reports_bp
+   from security.decorators import role_required
+
+   @reports_bp.route("/package/<name>")
+   @role_required("admin", "manager", "supervisor")
+   def package_<name>_report():
+       ...
+   ```
+   سپس در `routes/reports/__init__.py` اضافه کنید: `from . import <name>`.
+3. **`templates/reports/<name>.html`** — ساختار ثابت:
+   `.pr-header` → `.pr-summary` → `.pr-filters` (فرم GET) →
+   `.pr-card` > `.pr-table-wrap` > `.pr-table`.
+   CSS مشترک: `static/css/pages/reports/_package_report.css`.
+
+برای دیده‌شدن در فهرست مرکزی، آیتم را به `REPORT_CATALOG` در
+`routes/reports/index.py` اضافه کنید (`{"title", "desc", "url", "icon"}`؛
+`url` نام endpoint است، نه مسیر).
+
 ---
 
 ## تست
@@ -216,8 +253,10 @@ pytest tests/test_architecture.py -v
 
 `tests/conftest.py` یک کپی موقت از دیتابیس می‌سازد؛ **تست‌ها به دیتابیس واقعی دست نمی‌زنند.**
 
-- **تست دود** (`test_smoke.py`): ثبت ۱۸ Blueprint، حداقل ۱۵۰ مسیر، رندر صفحه ورود، ریدایرکت صفحات محافظت‌شده، خطای ۴۰۴، کامپایل همه قالب‌ها، نبود فایل تکراری «copy».
-- **تست معماری** (`test_architecture.py`): import شدن همه ماژول‌های routes، نبود فایل تخت در `services/` و `forms/`، یک فایل برای هر جدول، و نازک ماندن `init_db.py`.
+- **تست دود** (`test_smoke.py`): ثبت ۲۱ Blueprint، حداقل ۲۰۰ مسیر، رندر صفحه ورود، ریدایرکت صفحات محافظت‌شده، خطای ۴۰۴، کامپایل همه قالب‌ها، نبود فایل تکراری «copy».
+- **تست معماری** (`test_architecture.py`): import شدن همه ماژول‌های routes، نبود فایل تخت در `services/` و `forms/`، یک فایل برای هر جدول، نازک ماندن `init_db.py`، حل شدن همه ارجاع‌های `static`، و نبود بلوک `<style>`/`<script>` درون صفحه.
+
+وضعیت فعلی: **۱۷۴ تست، همه سبز** (~۱۱ ثانیه).
 
 ---
 
@@ -285,6 +324,113 @@ ruff check .       # لینت (E, F, W, I, UP, B)
 
 ---
 
+## کنترل اسناد — چرخهٔ عمر، زنجیره و بایگانی
+
+### کدگذاری
+
+| شناسه | قالب | توضیح |
+|---|---|---|
+| `dfc_code` | `DFC-<سال>-<شماره ۴ رقمی>` | شناسهٔ یکتای سند؛ یک‌بار صادر و هرگز تغییر نمی‌کند |
+| `work_package_code` | `WP-<سال>-<شماره ۴ رقمی>` | پکیج کاری که سند در آن پردازش می‌شود |
+
+شمارندهٔ هر دو کد با `BEGIN IMMEDIATE` و داخل یک تراکنش افزایش می‌یابد تا در
+درخواست‌های هم‌زمان شمارهٔ تکراری صادر نشود.
+
+### ۱۱ مرحلهٔ چرخهٔ عمر
+
+`registered` → `sent_to_management` → `returned_from_management` → `routed` →
+`in_progress` → `expert_review` → `supervisor_review` → `management_review` →
+`approved` → `closed` → `archived`
+
+- **بستن** فقط از مرحلهٔ `approved` مجاز است (`close_package`).
+- **بایگانی** فقط از `closed` یا `cancelled` (`archive_package`).
+- **لغو** از هر مرحلهٔ باز.
+- **بازگشایی** از `archived` / `closed` / `cancelled` → `in_progress`، با
+  `reopen_count += 1` و **بازتنظیم کامل SLA از امروز**.
+- مراحل باز: `registered`، `sent_to_management`، `returned_from_management`،
+  `routed`، `in_progress`.
+- برچسب فارسی مراحل تنها در `wp_service.STAGE_META` تعریف شده و از همان‌جا به
+  قالب پاس داده می‌شود؛ هیچ نسخهٔ دومی در template نوشته نمی‌شود.
+
+### زنجیرهٔ اسناد مرتبط
+
+هر سند دو نوع ارتباط دارد:
+
+| ستون | معنا |
+|---|---|
+| `response_to_id` | سندی که **این سند دقیقاً به آن پاسخ داده** |
+| `parent_package_id` | ریشهٔ زنجیره؛ همهٔ پاسخ‌ها به یک سطح نرمال می‌شوند |
+
+`get_document_chain(package_id)` پنج مجموعهٔ **جدا** برمی‌گرداند و هر سند در
+دقیقاً یکی از آن‌ها ظاهر می‌شود (بدون تکرار):
+
+1. `parent` — سندی که این سند پاسخ آن است
+2. `root` — ریشهٔ زنجیره
+3. `replies` — پاسخ‌های ثبت‌شده
+4. `siblings` — اسناد هم‌ریشه
+5. `related_wps` — سایر اسناد همان پکیج کاری
+
+> ثبت پاسخ سریع: از صفحهٔ سند دکمهٔ **«ثبت پاسخ»** فرم ثبت را با
+> `?reply_to=<id>` باز می‌کند و هدف پاسخ از پیش پر می‌شود.
+
+### بایگانی
+
+- `archive_package(package_id, actor_id, reason=None)` ستون‌های `archived_at`،
+  `archived_by` و `archive_reason` را می‌نویسد و رخداد `ARCHIVED` ثبت می‌کند.
+- بایگانی دو رخداد تولید می‌کند: `STAGE_CHANGED` (تغییر مرحله) و `ARCHIVED`
+  (دلیل و کنشگر) — رد پای دوگانه، عمدی.
+- صفحهٔ سند در حالت بایگانی یک **نوار بایگانی** (تاریخ، بایگانی‌کننده، دلیل)
+  نشان می‌دهد.
+- در فهرست اسناد، سند بایگانی‌شده با نشان «بایگانی‌شده» و دلیل کوتاه‌شده
+  متمایز می‌شود؛ `?scope=archived` فقط اسناد بایگانی را نشان می‌دهد.
+- سیاست نگهداری: `ArchiveReportService.RETENTION_DAYS = 365` — اسناد
+  پایان‌یافته‌ای که بیش از این مدت نگه داشته شده‌اند به‌عنوان «مشمول بایگانی»
+  علامت می‌خورند.
+
+### مهلت پاسخ (SLA)
+
+روزهای کاری از تقویم سازمان کسر می‌شوند (پنجشنبه/جمعه + تعطیلات رسمی ثبت‌شده):
+
+1. `document_subgroups.days_review` — اولویت اول
+2. `document_groups.days_review`
+3. `SSPE_DEFAULT_SLA_DAYS`
+
+`recalculate_sla` مقدار را در `sla_days`، `sla_source`، `sla_start_date` و
+`response_due_date` می‌نویسد و رخداد `SLA_RECALCULATED` ثبت می‌کند.
+`refresh_overdue_flags()` اسناد `closed` / `archived` / `cancelled` را نادیده
+می‌گیرد تا سند پایان‌یافته دیرکرد کاذب نگیرد.
+
+### رخدادنگار (Audit Trail)
+
+هر تغییر مهم در `document_package_events` ثبت می‌شود: کنشگر، زمان، نوع رخداد و
+payload. ۲۲ نوع رخداد در `wp_event_service.EventType` تعریف شده‌اند
+(`STAGE_CHANGED`، `ARCHIVED`، `REOPENED`، `SLA_RECALCULATED`، `ASSIGNED`، …).
+
+### گزارش‌های کنترل اسناد
+
+`/reports/` فهرست مرکزی گزارش‌ها است. چهار گزارش تخصصی پکیج:
+
+| گزارش | مسیر | کاربرد |
+|---|---|---|
+| دیرکرد | `/reports/package/overdue` | اسناد عبورکرده از مهلت، به‌تفکیک شدت |
+| بار کاری | `/reports/package/workload` | توزیع کار باز میان کارشناسان |
+| زمان چرخه | `/reports/package/cycle-time` | مدت هر مرحله و انطباق با SLA |
+| بایگانی و نگهداری | `/reports/package/archive` | دلیل بایگانی، مدت نگهداری، اسناد در انتظار |
+
+### تاریخ‌ها — قرارداد ذخیره و نمایش
+
+| نوع ستون | ذخیره | نمایش |
+|---|---|---|
+| `date_letter`، `date_received`، `response_due_date` | میلادی `YYYY/MM/DD` | `|jalali_date` |
+| `*_at` (زمان رخداد) | `YYYY-MM-DD HH:MM:SS` | `|jalali_datetime` |
+
+ورودی شمسی کاربر **باید** پیش از بایند شدن در SQL از
+`DateHelper.convert_to_gregorian` بگذرد. این تابع هرگز استثنا پرتاب نمی‌کند؛
+در صورت نامعتبر بودن، رشتهٔ ورودی را بدون تغییر برمی‌گرداند — پس هنگام
+ساخت `WHERE` مقدار را با `text[:1].isdigit()` اعتبارسنجی کنید.
+
+---
+
 ## تقویم کاری و مهلت پاسخ
 
 مهلت پاسخ هر سند از «گروه/زیرگروه سند» گرفته می‌شود و بر اساس **روز کاری** محاسبه می‌شود:
@@ -311,9 +457,16 @@ ruff check .       # لینت (E, F, W, I, UP, B)
 - [x] تفکیک `init_db.py` به `tables/` ، `seeds/` ، `repositories/`
 - [x] پوشه‌بندی `services/` ، `forms/` و `routes/` بر اساس موجودیت
 - [x] افزودن تست معماری برای جلوگیری از import نشدن ماژول‌های route
+- [x] چرخهٔ عمر ۱۱ مرحله‌ای سند با رخدادنگار کامل
+- [x] زنجیرهٔ «ورود → پاسخ» و اسناد هم‌پکیج بدون تکرار
+- [x] بایگانی با دلیل، بازگشایی با بازتنظیم SLA و گزارش نگهداری
+- [x] فهرست مرکزی گزارش‌ها + ۴ گزارش تخصصی پکیج سند
 - [ ] ادغام `static/css/app-ui.css` با ساختار ماژولار `core/base/components/pages`
 - [ ] ادغام `database/documents.py` و `database/repositories/documents.py` (دو پیاده‌سازی `get_document`)
 - [ ] افزودن تست برای سرویس‌های کلیدی (`document_service`، `note_service`، `search_service`)
 - [ ] جایگزینی `init_db()` در زمان import با دستور `flask init-db`
 - [ ] انتقال خروجی‌های تولیدشده از `uploads/` به مسیر `instance/exports/`
 - [ ] جایگزینی `print("✅ ...")` با `logging` (روی کنسول با کدپیج غیر UTF-8 خطا می‌دهد)
+- [ ] انتقال ۴۸ لاگ f-string باقی‌مانده به پارامترگذاری `logging`
+- [ ] انتقال بلوک‌های `<script>` درون‌صفحه‌ای بزرگ (search، ai، dashboard) به فایل‌های `static/js/pages/`
+- [ ] رابط کاربری سیاست نگهداری (تعیین مدت نگهداری هر گروه سند)

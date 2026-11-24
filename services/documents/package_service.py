@@ -36,6 +36,26 @@ class Stage:
     CANCELLED = "cancelled"
 
 
+#: برچسب فارسی مراحل — تنها منبع حقیقت برای نمایش
+STAGE_LABELS = {
+    Stage.DRAFT: "پیش‌نویس",
+    Stage.REGISTERED: "ثبت اولیه",
+    Stage.ROUTED: "ارجاع‌شده",
+    Stage.IN_PROGRESS: "در حال بررسی",
+    Stage.AWAITING_CONTRACTOR: "در انتظار پیمانکار",
+    Stage.UNDER_REVIEW: "در حال بازبینی",
+    Stage.CLOSED: "بسته‌شده",
+    Stage.ARCHIVED: "بایگانی",
+    Stage.REOPENED: "بازگشایی‌شده",
+    Stage.CANCELLED: "لغوشده",
+}
+
+
+def stage_label(code: str) -> str:
+    """برچسب فارسی مرحله؛ در صورت ناشناس‌بودن خود کد را برمی‌گرداند."""
+    return STAGE_LABELS.get(code) or code
+
+
 #: انتقال‌های مجاز
 STAGE_TRANSITIONS = {
     Stage.DRAFT: [Stage.REGISTERED, Stage.CANCELLED],
@@ -194,13 +214,18 @@ def register_document(
     except Exception:
         pass
 
-    # SLA
+    # SLA — ★ برای جدول ``documents`` محاسبه می‌شود، نه ``document_packages``.
+    #   (پیش‌تر recalculate_sla با شناسه‌ی سند فراخوانی می‌شد که جدول پکیج را
+    #    به‌روز می‌کرد و اگر شناسه با یک پکیج موجود برابر بود، مهلت آن پکیج
+    #    بی‌سروصدا بازنویسی می‌شد.)
     try:
-        from .sla_service import recalculate_sla
-        recalculate_sla(document_id, actor_id=registered_by)
-    except ImportError:
-        pass
-    except Exception:
+        _apply_sla_to_document(
+            document_id,
+            group_id=group_id,
+            subgroup_id=subgroup_id,
+            start_date=date_received_clean,
+        )
+    except Exception:  # noqa: BLE001
         pass
 
     return {
@@ -313,6 +338,51 @@ def _normalize_date(value: str | None) -> str | None:
         return None
     from helpers.date_helper import DateHelper
     return DateHelper.convert_to_gregorian(value)
+
+
+def _apply_sla_to_document(document_id: int, *, group_id=None,
+                           subgroup_id=None, start_date=None) -> dict | None:
+    """محاسبه و ذخیره‌ی مهلت پاسخ (SLA) برای یک ردیف در ``documents``.
+
+    از همان منطق ``wp_sla_service`` استفاده می‌کند (زیرگروه → گروه →
+    پیش‌فرض) و همان توابع تقویم کاری، ولی جدول هدف ``documents`` است.
+    """
+    from services.work_package import wp_sla_service
+
+    start = _normalize_date(start_date) or _today_gregorian()
+    today = _today_gregorian()
+
+    connection = get_connection()
+    try:
+        days, source = wp_sla_service._resolve_sla_days(
+            connection, group_id, subgroup_id,
+        )
+        due_date = wp_sla_service._add_working_days(start, days)
+        overdue_days = wp_sla_service._working_days_between(due_date, today)
+        is_overdue = 1 if overdue_days > 0 else 0
+
+        connection.execute("""
+            UPDATE documents
+            SET sla_days = ?, sla_source = ?, sla_start_date = ?,
+                sla_effective_days = ?, response_due_date = ?,
+                is_overdue = ?, overdue_days = ?
+            WHERE id = ?
+        """, (
+            days, source, start, days, due_date,
+            is_overdue, overdue_days, document_id,
+        ))
+        connection.commit()
+        return {
+            "sla_days": days, "sla_source": source,
+            "response_due_date": due_date,
+            "is_overdue": bool(is_overdue),
+            "overdue_days": overdue_days,
+        }
+    except Exception:  # noqa: BLE001
+        connection.rollback()
+        return None
+    finally:
+        connection.close()
 
 
 # ============================================================

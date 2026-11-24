@@ -563,7 +563,10 @@ def get_inbox_merged(user_id: int, tab: str = "active",
                 item["document_id"] = item.get("document_id")
                 item["dfc_code"] = item.get("package_code")
                 item["work_package_code"] = None
-                item["_link"] = f"/documents/package/{item['document_id']}" if item.get("document_id") else "#"
+                item["_link"] = (
+                    f"/documents/package/{item['document_id']}"
+                    if item.get("document_id") else "#"
+                )
                 legacy_items.append(item)
         finally:
             connection.close()

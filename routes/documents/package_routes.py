@@ -1,5 +1,6 @@
 """روت‌های پکیج سند — صفحه‌ی کامل /documents/package/<id>."""
 
+import logging
 from flask import (
     abort, jsonify, redirect, render_template,
     request, session, url_for, flash,
@@ -8,12 +9,15 @@ from flask import (
 from database.connection import get_connection
 from services.documents import (
     assignment_service, event_service, package_service,
-    sla_service, storage_service,
+    storage_service,
 )
 from helpers.date_helper import DateHelper
 
-from .documents_routes import documents_bp
+from .bp import documents_bp
 from forms.documents.package_form import PackageForm
+
+
+logger = logging.getLogger(__name__)
 
 
 PRIVILEGED_ROLES = ("admin", "manager", "supervisor", "doc_controller")
@@ -102,7 +106,7 @@ def package_view(document_id):
     finally:
         connection.close()
 
-    from services.documents.package_service import STAGE_TRANSITIONS
+    from services.documents.package_service import STAGE_LABELS, STAGE_TRANSITIONS
     current_stage = doc.get("stage") or "draft"
     allowed_stages = STAGE_TRANSITIONS.get(current_stage, [])
 
@@ -116,6 +120,7 @@ def package_view(document_id):
         is_privileged=is_privileged,
         current_stage=current_stage,
         allowed_stages=allowed_stages,
+        stage_labels=STAGE_LABELS,
     )
 
 
@@ -202,22 +207,20 @@ def package_new():
         
         if result["ok"]:
             # ★ لاگ دیباگ
-            print(f"✅ سند ثبت شد: id={result['document_id']}, code={result['package_code']}")
-            print(f"   redirecting to /documents/package/{result['document_id']}")
+            logger.info(f"سند ثبت شد: id={result['document_id']}, code={result['package_code']}")
+            logger.info(f"redirecting to /documents/package/{result['document_id']}")
             
             flash(f"سند با کد {result['package_code']} با موفقیت ثبت شد.", "success")
             # ★ ریدایرکت مستقیم (بدون url_for) برای اطمینان
             return redirect(f"/documents/package/{result['document_id']}")
         else:
-            print(f"❌ خطا در ثبت: {result.get('error')}")
+            logger.warning(f"خطا در ثبت: {result.get('error')}")
             flash(result.get("error", "خطا در ثبت سند"), "danger")
 
     elif form.errors:
-        print("=" * 60)
-        print("❌ فرم اعتبارسنجی نشد:")
+        logger.warning("فرم اعتبارسنجی نشد:")
         for field, errors in form.errors.items():
-            print(f"   {field}: {errors}")
-        print("=" * 60)
+            logger.warning(f"{field}: {errors}")
 
     return render_template("documents/package_new.html", form=form)
 

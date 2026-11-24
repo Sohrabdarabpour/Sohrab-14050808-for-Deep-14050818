@@ -1,0 +1,271 @@
+/* ═══════════════════════════════════════════════════════════════
+   استایل استخراج‌شده از templates/documents/package.html
+   ظاهر عیناً حفظ شده است — فقط از قالب جدا شد.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ============================================================
+   استایل‌های اختصاصی صفحه‌ی پکیج سند
+   ============================================================ */
+.package-header {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    border: 1px solid #e2e8f0;
+    margin-bottom: 20px;
+}
+
+.package-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1b698b;
+    margin-bottom: 8px;
+}
+
+.package-meta {
+    font-size: 0.85rem;
+    color: #718096;
+}
+
+.nav-tabs-package {
+    border-bottom: 2px solid #e2e8f0;
+    margin-bottom: 24px;
+    gap: 4px;
+}
+
+.nav-tabs-package .nav-link {
+    border: none;
+    color: #4a5568;
+    font-weight: 500;
+    padding: 10px 16px;
+    border-radius: 8px 8px 0 0;
+    transition: all 0.2s;
+}
+
+.nav-tabs-package .nav-link:hover {
+    background: #f7fafc;
+    color: #1b698b;
+}
+
+.nav-tabs-package .nav-link.active {
+    background: #fff;
+    color: #1b698b;
+    border-bottom: 3px solid #1b698b;
+    font-weight: 700;
+}
+
+.nav-tabs-package .nav-link .badge {
+    font-size: 0.7rem;
+    margin-right: 4px;
+}
+
+/* کارت‌های اطلاعات */
+.info-card {
+    background: #fff;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+
+.info-card-header {
+    background: #f8fafc;
+    padding: 12px 16px;
+    font-weight: 600;
+    color: #2d3748;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.info-card-body {
+    padding: 16px;
+}
+
+.info-table {
+    width: 100%;
+    font-size: 0.9rem;
+}
+
+.info-table th {
+    font-weight: 500;
+    color: #718096;
+    width: 35%;
+    padding: 6px 0;
+    vertical-align: top;
+}
+
+.info-table td {
+    font-weight: 500;
+    color: #2d3748;
+    padding: 6px 0;
+}
+
+/* تایم‌لاین */
+.timeline-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    position: relative;
+}
+
+.timeline-list::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 15px;
+    width: 2px;
+    background: #e2e8f0;
+}
+
+.timeline-item {
+    position: relative;
+    padding-right: 40px;
+    margin-bottom: 20px;
+}
+
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    right: 10px;
+    top: 5px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #1b698b;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 2px #1b698b;
+}
+
+.timeline-content {
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid #edf2f7;
+}
+
+.timeline-type {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #1b698b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.timeline-summary {
+    font-size: 0.9rem;
+    color: #2d3748;
+    margin-top: 4px;
+}
+
+.timeline-meta {
+    font-size: 0.75rem;
+    color: #a0aec0;
+    margin-top: 6px;
+    display: flex;
+    justify-content: space-between;
+}
+
+/* جدول‌ها */
+.table-custom {
+    font-size: 0.85rem;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.table-custom th {
+    background: #f8fafc;
+    color: #4a5568;
+    font-weight: 600;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+.table-custom td {
+    vertical-align: middle;
+}
+
+/* فرم‌ها */
+.form-section {
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 20px;
+}
+
+.form-section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #2d3748;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.form-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #4a5568;
+    margin-bottom: 4px;
+}
+
+.form-control, .form-select {
+    border-radius: 6px;
+    border: 1px solid #cbd5e0;
+    font-size: 0.9rem;
+    padding: 8px 12px;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #1b698b;
+    box-shadow: 0 0 0 3px rgba(27, 105, 139, 0.15);
+}
+
+.btn-custom {
+    background: #1b698b;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 20px;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.btn-custom:hover {
+    background: #145272;
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+/* استایل درصد پیشرفت */
+.progress-custom {
+    height: 12px;
+    border-radius: 6px;
+    background: #edf2f7;
+    overflow: hidden;
+}
+
+.progress-custom .progress-bar {
+    border-radius: 6px;
+    transition: width 0.4s ease;
+}
+
+/* بج‌ها */
+.badge-soft-success { background: #c6f6d5; color: #22543d; }
+.badge-soft-warning { background: #fefcbf; color: #744210; }
+.badge-soft-danger { background: #fed7d7; color: #742a2a; }
+.badge-soft-info { background: #bee3f8; color: #2a4365; }
+.badge-soft-secondary { background: #e2e8f0; color: #4a5568; }
+
+@media (max-width: 768px) {
+    .package-header { padding: 16px; }
+    .info-table th { width: 45%; }
+    .timeline-item { padding-right: 30px; }
+    .timeline-list::before { right: 10px; }
+    .timeline-item::before { right: 5px; }
+}

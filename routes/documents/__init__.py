@@ -1,21 +1,18 @@
-"""routes/documents — بسته‌بندی خودکار بر اساس موجودیت.
+"""routes/documents — روت‌های پکیج سند (اسناد).
 
 ترتیب import مهم است:
-1. documents_routes → documents_bp را می‌سازد
-2. attachment_routes → روت‌های پیوست را روی همان documents_bp ثبت می‌کند
+1. ``bp`` → documents_bp ساخته می‌شود
+2. ماژول‌های زیرمجموعه روت‌های خود را روی همان documents_bp ثبت می‌کنند
 """
 
-"""routes/documents — بسته‌بندی خودکار بر اساس موجودیت."""
-"""routes/documents — بسته‌بندی خودکار بر اساس موجودیت."""
+from .bp import documents_bp
 
-from .documents_routes import documents_bp
-
+from . import archive_routes         # noqa: F401
 from . import attachment_routes       # noqa: F401
 from . import assignment_routes      # noqa: F401
-from . import assignment_test_routes # noqa: F401
-from . import package_routes         # noqa: F401  ★ جدید
-from . import reference_routes  # noqa: F401
-from . import completion_routes  # noqa: F401
+from . import package_routes         # noqa: F401
+from . import reference_routes       # noqa: F401
+from . import completion_routes      # noqa: F401
 
 
 __all__ = ["documents_bp"]

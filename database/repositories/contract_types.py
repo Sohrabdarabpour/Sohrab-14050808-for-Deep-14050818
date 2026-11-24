@@ -4,6 +4,7 @@
 فقط همین فایل را باز کنید.
 """
 
+import logging
 import os
 from datetime import datetime
 
@@ -11,6 +12,9 @@ from config import Config
 
 from ..connection import get_connection
 from helpers.date_helper import now_tehran, now_tehran_str
+
+
+logger = logging.getLogger(__name__)
 
 
 def get_all_contract_types(only_active=False):
@@ -62,7 +66,7 @@ def create_contract_type(title, code=None, color="#1b698b",
         return cursor.lastrowid
     except Exception as e:
         connection.rollback()
-        print(f"❌ خطا در ایجاد نوع قرارداد: {e}")
+        logger.exception(f"خطا در ایجاد نوع قرارداد: {e}")
         return None
     finally:
         connection.close()

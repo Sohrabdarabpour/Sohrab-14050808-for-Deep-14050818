@@ -2,7 +2,7 @@
 
 from flask import jsonify, request, session
 from services.documents import completion_service
-from .documents_routes import documents_bp
+from .bp import documents_bp
 
 
 def _uid():

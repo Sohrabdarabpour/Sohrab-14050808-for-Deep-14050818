@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}گزارش‌ها{% endblock %}
+{% block body_class %}page-reports-index{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reports/index.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="rpi-wrap">
+
+    <div class="rpi-header">
+        <div>
+            <h1 class="rpi-title">
+                <i class="fa-solid fa-chart-line"></i>
+                مرکز گزارش‌ها
+            </h1>
+            <p class="rpi-subtitle">
+                {{ total_reports|fa_digits }} گزارش تحلیلی در {{ catalog|length|fa_digits }} دسته‌بندی
+            </p>
+        </div>
+        <a href="/work-package/" class="rpi-btn rpi-btn-ghost">
+            <i class="fa-solid fa-folder-tree"></i>
+            پکیج‌های سند
+        </a>
+    </div>
+
+    {% for group in catalog %}
+    <section class="rpi-group">
+        <h2 class="rpi-group-title is-{{ group.tone }}">
+            <i class="fa-solid {{ group.icon }}"></i>
+            {{ group.title }}
+            <span class="rpi-group-count">{{ group['items']|length|fa_digits }}</span>
+        </h2>
+        <div class="rpi-grid">
+            {% for item in group['items'] %}
+            <a href="{{ url_for(item.url) }}" class="rpi-card">
+                <div class="rpi-card-icon is-{{ group.tone }}">
+                    <i class="fa-solid {{ item.icon }}"></i>
+                </div>
+                <div class="rpi-card-body">
+                    <div class="rpi-card-title">{{ item.title }}</div>
+                    <div class="rpi-card-desc">{{ item.desc }}</div>
+                </div>
+                <i class="fa-solid fa-arrow-left rpi-card-arrow"></i>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+
+</div>
+{% endblock %}

@@ -6,6 +6,7 @@
    - note_candidates: بهبود خطاها و امکان دیباگ
    - حفظ ساختار و URLهای قبلی
 """
+import logging
 from flask import (
     render_template, request, redirect, url_for,
     flash, session, jsonify, current_app,
@@ -13,6 +14,9 @@ from flask import (
 from . import workflow_bp
 from services.workflow import NoteService, NotificationService
 from security.decorators import login_required
+
+
+logger = logging.getLogger(__name__)
 
 
 # ============================================================
@@ -453,14 +457,14 @@ def note_candidates(note_id):
             _n = get_note(note_id)
             if _n:
                 _h = get_user(_n.get("assigned_to")) if _n.get("assigned_to") else None
-                print(
-                    f"🔍 note_candidates: note={note_id} | "
+                logger.debug(
+                    f"note_candidates: note={note_id} | "
                     f"assigned_to={_n.get('assigned_to')} | "
                     f"handler={_h.get('full_name') if _h else '—'} | "
                     f"dept_id={_h.get('department_id') if _h else '—'}"
                 )
         except Exception as e:
-            print(f"⚠️ debug error: {e}")
+            logger.exception(f"debug error: {e}")
 
     result = NoteService.get_next_step_candidates(note_id)
 
@@ -474,7 +478,7 @@ def note_candidates(note_id):
     if current_app.debug:
         try:
             names = [c.get("full_name") for c in result.get("candidates", [])]
-            print(f"🔍 candidates: {names}")
+            logger.debug(f"candidates: {names}")
         except Exception:
             pass
 

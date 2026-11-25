@@ -12,6 +12,7 @@ from services.documents import (
     storage_service,
 )
 from helpers.date_helper import DateHelper
+from security.decorators import has_any_permission
 
 from .bp import documents_bp
 from forms.documents.package_form import PackageForm
@@ -20,7 +21,8 @@ from forms.documents.package_form import PackageForm
 logger = logging.getLogger(__name__)
 
 
-PRIVILEGED_ROLES = ("admin", "manager", "supervisor", "doc_controller")
+# ★ دسترسی گسترده بر اساس مجوزها (نه نقش قدیمی)
+PRIVILEGED_PERMISSIONS = ("wp.view.all", "wp.view.department")
 
 
 # ============================================================
@@ -33,8 +35,7 @@ def package_view(document_id):
     if not user_id:
         return redirect(url_for("auth.login"))
 
-    role = session.get("role", "expert")
-    is_privileged = role in PRIVILEGED_ROLES
+    is_privileged = has_any_permission(*PRIVILEGED_PERMISSIONS)
 
     doc = package_service.get_package(document_id)
     if not doc:
@@ -382,3 +383,16 @@ def suggest_packages_api():
         limit=10,
     )
     return jsonify({"ok": True, "suggestions": suggestions})
+
+
+__all__ = [
+    "package_view",
+    "package_change_stage",
+    "package_new",
+    "api_get_subgroups",
+    "api_get_contractor_projects",
+    "search_reference_api",
+    "find_by_ref_api",
+    "suggest_packages_api",
+    "PRIVILEGED_PERMISSIONS",
+]

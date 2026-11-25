@@ -22,6 +22,16 @@ from .migrations.add_document_package_columns import (
     add_document_package_columns as _migrate_package_columns,
 )
 
+# ★★★ جدید — Migration ستون سرپرست مستقیم کاربر
+from .migrations.add_user_supervisor_column import (
+    add_user_supervisor_column as _migrate_user_supervisor,
+)
+
+# ★★★ جدید — Migration ستون صفحات قابل مشاهده نقش
+from .migrations.add_role_pages_column import (
+    add_role_pages_column as _migrate_role_pages,
+)
+
 __all__ = ["init_db"] + list(_REPOSITORY_EXPORTS)
 
 
@@ -43,6 +53,12 @@ def init_db():
 
     # ★★★ جدید — Migration ستون‌های پکیج سند
     _migrate_package_columns()
+
+    # ★★★ جدید — ستون supervisor_id برای سلسله‌مراتب نظارت
+    _migrate_user_supervisor()
+
+    # ★★★ جدید — ستون pages برای صفحات قابل مشاهده هر نقش
+    _migrate_role_pages()
 
     _run_seeds()
 

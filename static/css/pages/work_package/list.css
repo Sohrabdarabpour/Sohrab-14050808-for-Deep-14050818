@@ -4,11 +4,20 @@
    ══════════════════════════════════════════════════════════════ */
 
 .page-wp-list {
-    --wpl-teal: var(--primary, #3d8499);
-    --wpl-teal-dark: var(--primary-dark, #424f5f);
-    --wpl-line: var(--gray-200, #e2e8f0);
-    --wpl-muted: var(--gray-500, #636e72);
-    --wpl-head: var(--gray-50, #f8fafc);
+    /* ★ پالت اختصاصی این صفحه — مستقل از متغیرهای سراسری
+       (متغیر سراسری --primary فیروزه‌ای است و با رنگ برند پروژه نمی‌خواند) */
+    --wpl-teal: #1b698b;
+    --wpl-teal-dark: #145272;
+    --wpl-teal-deep: #0f3d56;
+    --wpl-teal-soft: #e8f2f7;
+    --wpl-line: #dfe6e9;
+    --wpl-line-soft: #eef1f5;
+    --wpl-muted: #5d6b78;
+    --wpl-muted-soft: #8b96a1;
+    --wpl-head: #f6f9fb;
+    --wpl-ink: #17303f;
+    --wpl-shadow: 0 2px 16px rgba(20, 40, 60, .07);
+    --wpl-shadow-md: 0 8px 26px rgba(27, 105, 139, .12);
 }
 
 .page-wp-list .wpl-wrap {
@@ -58,6 +67,27 @@
     margin-top: 3px;
     font-size: .78rem;
     color: var(--wpl-muted);
+}
+
+/* ★ چیپ سطح دسترسی — نشان می‌دهد کاربر چه دامنه‌ای از پکیج‌ها را می‌بیند */
+.page-wp-list .wpl-scope-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 7px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: .71rem;
+    font-weight: 700;
+    color: var(--wpl-teal-dark);
+    background: var(--wpl-teal-soft);
+    border: 1px solid rgba(27, 105, 139, .18);
+    white-space: nowrap;
+}
+
+.page-wp-list .wpl-scope-chip i {
+    font-size: .7rem;
+    opacity: .75;
 }
 
 .page-wp-list .wpl-header-actions {

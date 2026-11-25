@@ -6,14 +6,34 @@ from flask import (
     flash, request, jsonify, send_file
 )
 
-from forms.users.forms import UserForm, UserRoleForm
+from forms.users.forms import UserForm
 from services.users.user_service import UserService
 from services.users.user_excel_service import UserExcelService
 from services.departments.department_service import DepartmentService
-from security.decorators import login_required, role_required
+from services.roles import role_service
+from security.decorators import login_required, permission_required
 from helpers.date_helper import DateHelper
 
 panel_bp = Blueprint("panel", __name__, url_prefix="/panel")
+
+
+def _sync_user_role(user_id, role_code):
+    """همگام‌سازی نقش انتخاب‌شده با جدول نقش‌های جدید (`user_roles`).
+
+    فرم قدیمی کاربر فقط یک نقش را انتخاب می‌کند؛ این تابع همان نقش را
+    به‌عنوان تنها نقش کاربر ثبت می‌کند تا مجوزها از منبع درست خوانده شوند.
+    """
+    if not user_id or not role_code:
+        return False
+
+    role = role_service.get_role_by_code(role_code)
+    if not role:
+        return False
+
+    result = role_service.set_user_roles(
+        user_id, [role["id"]], primary_role_id=role["id"]
+    )
+    return bool(result.get("success"))
 
 
 def set_department_choices(form):
@@ -34,7 +54,8 @@ def panel():
 # لیست کاربران
 # ============================================================
 @panel_bp.route("/users")
-@role_required("admin", "manager")
+@login_required
+@permission_required("system.users")
 def users():
     users_list = UserService.get_all()
     users_list = [dict(u) for u in users_list]
@@ -45,6 +66,16 @@ def users():
         )
         u["last_seen_jalali"] = DateHelper.format_jalali_datetime(
             u.get("last_seen")
+        )
+
+        # ★ نقش‌های واقعی کاربر از جدول نقش‌های جدید (چند نقش ممکن است)
+        try:
+            u["roles"] = role_service.user_roles(u["id"])
+        except Exception:
+            u["roles"] = []
+        u["primary_role_title"] = next(
+            (r["title"] for r in u["roles"] if r.get("is_primary")),
+            u["roles"][0]["title"] if u["roles"] else "—",
         )
 
         # ★ اضافه کردن وضعیت آنلاین به هر کاربر
@@ -66,7 +97,8 @@ def users():
 # وضعیت آنلاین کاربران
 # ============================================================
 @panel_bp.route("/users/online-status")
-@role_required("admin", "manager")
+@login_required
+@permission_required("system.users")
 def users_online_status():
     all_users = UserService.get_all()
     result = {}
@@ -84,7 +116,8 @@ def users_online_status():
 # افزودن کاربر
 # ============================================================
 @panel_bp.route("/users/add", methods=["GET", "POST"])
-@role_required("admin", "manager")
+@login_required
+@permission_required("system.users")
 def add_user():
     form = UserForm()
     departments = set_department_choices(form)
@@ -112,6 +145,10 @@ def add_user():
         )
 
         if success:
+            # ★ نقش‌ها را در جدول جدید هم ثبت کن
+            new_user = UserService.get_by_username(form.username.data)
+            if new_user:
+                _sync_user_role(new_user["id"], form.role.data)
             flash("کاربر با موفقیت ایجاد شد", "success")
             return redirect(url_for("panel.users"))
 
@@ -126,7 +163,8 @@ def add_user():
 # ویرایش کاربر
 # ============================================================
 @panel_bp.route("/users/edit/<int:user_id>", methods=["GET", "POST"])
-@role_required("admin")
+@login_required
+@permission_required("system.users.manage")
 def edit_user(user_id):
     user = UserService.get_by_id(user_id)
 
@@ -167,6 +205,8 @@ def edit_user(user_id):
         )
 
         if success:
+            # ★ نقش‌ها را در جدول جدید هم به‌روز کن
+            _sync_user_role(user_id, form.role.data)
             flash("اطلاعات کاربر اصلاح شد", "success")
             return redirect(url_for("panel.users"))
 
@@ -181,8 +221,13 @@ def edit_user(user_id):
 # ============================================================
 # تغییر نقش کاربر
 # ============================================================
+# ★ منطق قدیمی «یک نقش برای هر کاربر» بازنشسته شد. مدیریت نقش‌ها اکنون در
+#   صفحه‌ی «تخصیص نقش» انجام می‌شود که چند نقش برای هر کاربر پشتیبانی می‌کند.
+#   این مسیر فقط برای سازگاری با لینک‌های قدیمی نگه داشته شده و کاربر را به
+#   همان صفحه با فیلتر همان کاربر می‌فرستد.
 @panel_bp.route("/users/<int:user_id>/role", methods=["GET", "POST"])
-@role_required("admin")
+@login_required
+@permission_required("system.users.manage")
 def change_user_role(user_id):
     user = UserService.get_by_id(user_id)
 
@@ -190,30 +235,15 @@ def change_user_role(user_id):
         flash("کاربر پیدا نشد", "danger")
         return redirect(url_for("panel.users"))
 
-    form = UserRoleForm()
-
-    if request.method == "GET":
-        form.role.data = user["role"]
-
-    if form.validate_on_submit():
-        if UserService.update_role(user_id, form.role.data):
-            flash("نقش کاربر تغییر کرد", "success")
-            return redirect(url_for("panel.users"))
-
-        flash("تغییر نقش انجام نشد", "danger")
-
-    return render_template(
-        "panel/change_user_role.html",
-        form=form,
-        user=user
-    )
+    return redirect(url_for("roles.assign_roles", q=user["username"]))
 
 
 # ============================================================
 # حذف کاربر
 # ============================================================
 @panel_bp.route("/users/<int:user_id>/delete", methods=["POST"])
-@role_required("admin")
+@login_required
+@permission_required("system.users.manage")
 def delete_user(user_id):
     if user_id == 1:
         flash("کاربر اصلی سیستم قابل حذف نیست", "danger")
@@ -231,7 +261,8 @@ def delete_user(user_id):
 # جزئیات کاربر
 # ============================================================
 @panel_bp.route("/users/<int:user_id>")
-@role_required("admin", "manager")
+@login_required
+@permission_required("system.users")
 def user_detail(user_id):
     user = UserService.get_by_id(user_id)
 
@@ -258,9 +289,16 @@ def user_detail(user_id):
         user.get("updated_at")
     )
 
+    # ★ نقش‌های واقعی کاربر از جدول نقش‌های جدید
+    try:
+        user_roles_list = role_service.user_roles(user_id)
+    except Exception:
+        user_roles_list = []
+
     return render_template(
         "panel/user_detail.html",
         user=user,
+        user_roles=user_roles_list,
         last_login=last_login_jalali,
         last_seen=last_seen_jalali,
         is_online=is_online,
@@ -273,7 +311,8 @@ def user_detail(user_id):
 # خروجی اکسل کاربران
 # ============================================================
 @panel_bp.route("/users/export/excel")
-@role_required("admin", "manager")
+@login_required
+@permission_required("system.users")
 def users_export_excel():
     output = UserExcelService.export_users()
     filename = UserExcelService.build_export_filename()
@@ -293,7 +332,8 @@ def users_export_excel():
 # دانلود قالب خالی ورود کاربران
 # ============================================================
 @panel_bp.route("/users/import/template")
-@role_required("admin")
+@login_required
+@permission_required("system.users.manage")
 def users_import_template():
     output = UserExcelService.export_import_template()
 
@@ -312,7 +352,8 @@ def users_import_template():
 # ★★★ ورود کاربران از فایل اکسل ★★★
 # ============================================================
 @panel_bp.route("/users/import", methods=["POST"])
-@role_required("admin")
+@login_required
+@permission_required("system.users.manage")
 def users_import_excel():
     """
     آپلود فایل اکسل و ورود داده‌ها به دیتابیس.

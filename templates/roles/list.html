@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}تعریف نقش{% endblock %}
+{% block body_class %}page-roles{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/roles/roles.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="rl-wrap">
+
+    {# ============================================
+       هدر صفحه
+       ============================================ #}
+    <div class="rl-header">
+        <div class="rl-header-info">
+            <div class="rl-header-icon">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <div class="rl-header-text">
+                <h1 class="rl-title">تعریف نقش و سطح دسترسی</h1>
+                <p class="rl-subtitle">
+                    هر نقش مجموعه‌ای از مجوزهاست؛ کاربران با تخصیص نقش،
+                    همان سطح دسترسی را دریافت می‌کنند.
+                </p>
+            </div>
+        </div>
+
+        <div class="rl-header-actions">
+            <a href="{{ url_for('roles.assign_roles') }}"
+               class="rl-btn rl-btn-ghost">
+                <i class="fa-solid fa-user-check"></i>
+                تخصیص نقش به کاربران
+            </a>
+            <a href="{{ url_for('roles.add_role') }}"
+               class="rl-btn rl-btn-primary">
+                <i class="fa-solid fa-plus"></i>
+                نقش جدید
+            </a>
+        </div>
+    </div>
+
+    {# ============================================
+       خلاصه آماری
+       ============================================ #}
+    <div class="rl-summary">
+        <div class="rl-summary-card">
+            <div class="rl-summary-icon is-primary">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <div class="rl-summary-body">
+                <span class="rl-summary-label">تعداد نقش‌ها</span>
+                <strong class="rl-summary-value">{{ roles|length|fa_digits }}</strong>
+            </div>
+        </div>
+        <div class="rl-summary-card">
+            <div class="rl-summary-icon is-success">
+                <i class="fa-solid fa-users"></i>
+            </div>
+            <div class="rl-summary-body">
+                <span class="rl-summary-label">کاربران دارای نقش</span>
+                <strong class="rl-summary-value">{{ total_users|fa_digits }}</strong>
+            </div>
+        </div>
+        <div class="rl-summary-card">
+            <div class="rl-summary-icon is-info">
+                <i class="fa-solid fa-key"></i>
+            </div>
+            <div class="rl-summary-body">
+                <span class="rl-summary-label">گروه‌های مجوز</span>
+                <strong class="rl-summary-value">{{ permission_groups|length|fa_digits }}</strong>
+            </div>
+        </div>
+    </div>
+
+    {# ============================================
+       شبکه کارت نقش‌ها
+       ============================================ #}
+    {% if roles %}
+    <div class="rl-grid">
+        {% for r in roles %}
+        <article class="rl-card {% if not r.is_active %}is-inactive{% endif %}"
+                 style="--rl-color: {{ r.color or '#1b698b' }};
+                        --rl-index: {{ loop.index0 }};">
+
+            <header class="rl-card-head">
+                <div class="rl-card-avatar"
+                     style="--avatar-bg: {{ (r.color or '#1b698b') }};">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <div class="rl-card-head-text">
+                    <h2 class="rl-card-name">{{ r.title }}</h2>
+                    <code class="rl-card-code">{{ r.code }}</code>
+                </div>
+                {% if r.is_system %}
+                <span class="rl-chip is-system" title="نقش سیستمی — قابل حذف نیست">
+                    <i class="fa-solid fa-lock"></i> سیستمی
+                </span>
+                {% endif %}
+            </header>
+
+            {% if r.description %}
+            <p class="rl-card-desc">{{ r.description }}</p>
+            {% endif %}
+
+            <div class="rl-card-stats">
+                <div class="rl-stat">
+                    <i class="fa-solid fa-users"></i>
+                    <span>{{ r.user_count|fa_digits }} کاربر</span>
+                </div>
+                <div class="rl-stat">
+                    <i class="fa-solid fa-key"></i>
+                    <span>{{ r.permissions|length|fa_digits }} مجوز</span>
+                </div>
+                <div class="rl-stat is-{{ 'active' if r.is_active else 'inactive' }}">
+                    <i class="fa-solid {{ 'fa-circle-check' if r.is_active else 'fa-circle-xmark' }}"></i>
+                    <span>{{ 'فعال' if r.is_active else 'غیرفعال' }}</span>
+                </div>
+            </div>
+
+            {# ---- مجوزها به تفکیک گروه ---- #}
+            <div class="rl-card-perms">
+                {% for grp in permission_groups %}
+                    {% set ns = namespace(held=[]) %}
+                    {% for item in grp['items'] %}
+                        {% if item['code'] in r.permissions %}
+                            {% set ns.held = ns.held + [item] %}
+                        {% endif %}
+                    {% endfor %}
+                    {% if ns.held %}
+                    <div class="rl-perm-group">
+                        <div class="rl-perm-group-head">
+                            <i class="fa-solid {{ grp['icon'] }}"></i>
+                            <span>{{ grp['label'] }}</span>
+                            <small>{{ ns.held|length|fa_digits }}/{{ grp['items']|length|fa_digits }}</small>
+                        </div>
+                        <div class="rl-perm-tags">
+                            {% for item in ns.held %}
+                            <span class="rl-perm-tag">{{ item['title'] }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+                {% if not r.permissions %}
+                <p class="rl-card-noperm">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    این نقش هیچ مجوزی ندارد
+                </p>
+                {% endif %}
+            </div>
+
+            <footer class="rl-card-actions">
+                <a href="{{ url_for('roles.edit_role', role_id=r.id) }}"
+                   class="rl-btn rl-btn-sm rl-btn-ghost">
+                    <i class="fa-solid fa-pen"></i> ویرایش
+                </a>
+
+                <form method="POST"
+                      action="{{ url_for('roles.toggle_role', role_id=r.id) }}"
+                      class="rl-inline-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="rl-btn rl-btn-sm rl-btn-ghost"
+                            title="{{ 'غیرفعال کردن' if r.is_active else 'فعال کردن' }}">
+                        <i class="fa-solid {{ 'fa-toggle-on' if r.is_active else 'fa-toggle-off' }}"></i>
+                        {{ 'غیرفعال' if r.is_active else 'فعال' }}
+                    </button>
+                </form>
+
+                {% if not r.is_system %}
+                <form method="POST"
+                      action="{{ url_for('roles.delete_role', role_id=r.id) }}"
+                      class="rl-inline-form"
+                      onsubmit="return confirm('از حذف نقش «{{ r.title }}» مطمئن هستید؟');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="rl-btn rl-btn-sm rl-btn-danger">
+                        <i class="fa-solid fa-trash"></i> حذف
+                    </button>
+                </form>
+                {% endif %}
+            </footer>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+
+    {# ===== حالت خالی ===== #}
+    <div class="rl-empty">
+        <div class="rl-empty-icon">
+            <i class="fa-solid fa-user-shield"></i>
+        </div>
+        <h3>هنوز نقشی تعریف نشده است</h3>
+        <p>برای شروع، اولین نقش را با انتخاب مجوزهای آن ایجاد کنید.</p>
+        <a href="{{ url_for('roles.add_role') }}" class="rl-btn rl-btn-primary">
+            <i class="fa-solid fa-plus"></i> ایجاد اولین نقش
+        </a>
+    </div>
+
+    {% endif %}
+</div>
+{% endblock %}

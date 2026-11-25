@@ -13,7 +13,8 @@ from flask import (
 )
 from . import workflow_bp
 from services.workflow import NoteService, NotificationService
-from security.decorators import login_required
+from services.roles import role_service
+from security.decorators import login_required, current_role_codes
 
 
 logger = logging.getLogger(__name__)
@@ -23,9 +24,13 @@ logger = logging.getLogger(__name__)
 # ★ کمکی — کاربر جاری
 # ============================================================
 def _user():
+    """کاربر جاری — نقش اصلی و همه‌ی کدهای نقش از جدول نقش‌های جدید."""
+    codes = sorted(current_role_codes())
+    primary = role_service.primary_role_code(session.get("user_id"))
     return {
         "id": session.get("user_id"),
-        "role": session.get("role"),
+        "role": primary or (codes[0] if codes else None),
+        "roles": codes,
         "full_name": session.get("full_name"),
     }
 
@@ -49,10 +54,13 @@ def inbox():
     notes = NoteService.get_inbox(user_id=u["id"], role_code=None)
 
     role_notes = []
-    if role in ("supervisor", "manager", "admin", "doc_controller"):
-        raw = NoteService.get_inbox(user_id=u["id"], role_code=role)
-        already = {n["id"] for n in notes}
-        role_notes = [n for n in raw if n["id"] not in already]
+    already = {n["id"] for n in notes}
+    for code in u.get("roles") or []:
+        raw = NoteService.get_inbox(user_id=u["id"], role_code=code)
+        for n in raw:
+            if n["id"] not in already:
+                already.add(n["id"])
+                role_notes.append(n)
 
     return render_template("workflow/inbox.html",
                            notes=notes, role_notes=role_notes, current_role=role)
@@ -405,8 +413,7 @@ def forward_note(note_id):
 @login_required
 def reopen_note(note_id):
     u = _user()
-    allowed = ("admin", "manager", "supervisor", "doc_controller")
-    if u["role"] not in allowed:
+    if not (set(u.get("roles") or []) & {"admin", "manager", "supervisor", "doc_controller"}):
         flash("دسترسی ندارید", "danger")
         return redirect(url_for("workflow.view_note", note_id=note_id))
 

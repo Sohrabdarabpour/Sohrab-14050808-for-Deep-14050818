@@ -18,7 +18,7 @@ from services.document_group import (
     DocumentSubgroupExcelService,
 )
 from services.departments.department_service import DepartmentService
-from security.decorators import role_required, login_required
+from security.decorators import login_required, permission_required
 
 
 # ============================================================
@@ -26,7 +26,8 @@ from security.decorators import role_required, login_required
 # ============================================================
 @document_group_bp.route("/subgroups/", methods=["GET"])
 @login_required
-@role_required("admin", "manager")
+@login_required
+@permission_required("docs.groups")
 def subgroup_list():
     """لیست همه زیرگروه‌ها"""
 
@@ -62,7 +63,8 @@ def subgroup_list():
 # ============================================================
 @document_group_bp.route("/subgroups/add", methods=["GET", "POST"])
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def subgroup_add():
     """ایجاد زیرگروه جدید"""
 
@@ -123,7 +125,8 @@ def subgroup_add():
     "/subgroups/<int:subgroup_id>/edit", methods=["GET", "POST"]
 )
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def subgroup_edit(subgroup_id):
     """ویرایش زیرگروه"""
 
@@ -205,7 +208,8 @@ def subgroup_edit(subgroup_id):
     "/subgroups/<int:subgroup_id>", methods=["GET"]
 )
 @login_required
-@role_required("admin", "manager")
+@login_required
+@permission_required("docs.groups")
 def subgroup_detail(subgroup_id):
     """نمایش جزئیات زیرگروه"""
 
@@ -227,7 +231,8 @@ def subgroup_detail(subgroup_id):
     "/subgroups/<int:subgroup_id>/delete", methods=["POST"]
 )
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def subgroup_delete(subgroup_id):
     """حذف زیرگروه"""
 
@@ -243,7 +248,8 @@ def subgroup_delete(subgroup_id):
     "/subgroups/<int:subgroup_id>/toggle", methods=["POST"]
 )
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def subgroup_toggle(subgroup_id):
     """تغییر وضعیت فعال/غیرفعال زیرگروه"""
 
@@ -259,7 +265,8 @@ def subgroup_toggle(subgroup_id):
     "/subgroups/<int:subgroup_id>/add-group", methods=["POST"]
 )
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def subgroup_add_group(subgroup_id):
     """افزودن گروه به زیرگروه (بدون حذف قبلی‌ها)"""
     group_id = request.form.get("group_id", type=int)
@@ -286,7 +293,8 @@ def subgroup_add_group(subgroup_id):
     methods=["POST"]
 )
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def subgroup_remove_group(subgroup_id, group_id):
     """حذف یک گروه از زیرگروه"""
     success, message = DocumentSubgroupService.remove_group(
@@ -305,7 +313,8 @@ def subgroup_remove_group(subgroup_id, group_id):
     "/subgroups/<int:subgroup_id>/add-department", methods=["POST"]
 )
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def subgroup_add_department(subgroup_id):
     """افزودن دپارتمان به زیرگروه (بدون حذف قبلی‌ها)"""
     department_id = request.form.get("department_id", type=int)
@@ -332,7 +341,8 @@ def subgroup_add_department(subgroup_id):
     methods=["POST"]
 )
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def subgroup_remove_department(subgroup_id, department_id):
     """حذف یک دپارتمان از زیرگروه"""
     success, message = DocumentSubgroupService.remove_department(
@@ -349,7 +359,8 @@ def subgroup_remove_department(subgroup_id, department_id):
 # ============================================================
 @document_group_bp.route("/subgroups/export/excel", methods=["GET"])
 @login_required
-@role_required("admin", "manager")
+@login_required
+@permission_required("docs.groups")
 def subgroup_export_excel():
     """خروجی اکسل از لیست زیرگروه‌ها"""
 
@@ -381,7 +392,8 @@ def subgroup_export_excel():
 # ============================================================
 @document_group_bp.route("/subgroups/import", methods=["GET"])
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def subgroup_import():
     """صفحه ایمپورت زیرگروه‌ها از اکسل"""
     return render_template("document_group/subgroups/import.html")
@@ -392,7 +404,8 @@ def subgroup_import():
 # ============================================================
 @document_group_bp.route("/subgroups/import/template", methods=["GET"])
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def subgroup_import_template():
     """دانلود قالب اکسل برای ایمپورت زیرگروه‌ها"""
 
@@ -413,7 +426,8 @@ def subgroup_import_template():
 # ============================================================
 @document_group_bp.route("/subgroups/import", methods=["POST"])
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def subgroup_import_process():
     """پردازش آپلود فایل اکسل زیرگروه‌ها"""
 
@@ -485,7 +499,8 @@ def _parse_sort_orders(raw):
 # ============================================================
 @document_group_bp.route("/subgroups/export/excel-flat", methods=["GET"])
 @login_required
-@role_required("admin", "manager")
+@login_required
+@permission_required("docs.groups")
 def subgroup_export_excel_flat():
     """خروجی اکسل Flat (هر دپارتمان/گروه یک ردیف جدا)"""
 

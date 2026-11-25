@@ -15,6 +15,7 @@ from flask import (
 
 from database.connection import get_connection
 from helpers.date_helper import DateHelper
+from security.decorators import has_any_permission
 
 from .bp import documents_bp
 
@@ -23,9 +24,9 @@ logger = logging.getLogger(__name__)
 
 
 # ============================================================
-# ★ نقش‌های مجاز به مشاهده همه اسناد
+# ★ مجوزهای مشاهده‌ی همه‌ی اسناد بایگانی
 # ============================================================
-PRIVILEGED_ROLES = ("admin", "manager", "supervisor", "doc_controller")
+PRIVILEGED_PERMISSIONS = ("wp.view.all", "wp.view.department")
 
 
 # ============================================================
@@ -37,7 +38,7 @@ def view_document(doc_id):
 
     ★ دسترسی:
       ─────────────────────────────────────────────────
-      admin / manager / supervisor / doc_controller → همه اسناد
+      دارندگان wp.view.all / wp.view.department → همه اسناد
       expert → فقط اسناد خودش + اسنادی که یادداشت دارد
       ─────────────────────────────────────────────────
     """
@@ -45,8 +46,7 @@ def view_document(doc_id):
     if not user_id:
         return redirect(url_for("auth.login"))
 
-    role = session.get("role", "expert")
-    is_privileged = role in PRIVILEGED_ROLES
+    is_privileged = has_any_permission(*PRIVILEGED_PERMISSIONS)
 
     conn = get_connection()
     try:
@@ -121,4 +121,4 @@ def view_document(doc_id):
     )
 
 
-__all__ = ["view_document", "PRIVILEGED_ROLES"]
+__all__ = ["view_document", "PRIVILEGED_PERMISSIONS"]

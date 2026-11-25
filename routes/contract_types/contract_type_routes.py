@@ -4,6 +4,7 @@ from flask import (
 )
 from . import contract_types_bp
 from services.contract_types import ContractTypeService
+from security.decorators import has_permission
 
 
 # ================================================================
@@ -15,8 +16,8 @@ def _require_login():
 
 
 def _require_admin():
-    """فقط admin و manager"""
-    if session.get("role") not in ("admin", "manager"):
+    """کاربرانی که مجوز «مدیریت انواع قرارداد» دارند."""
+    if not has_permission("data.contract_types"):
         flash("دسترسی غیرمجاز", "danger")
         return redirect(url_for("main.index"))
     return None

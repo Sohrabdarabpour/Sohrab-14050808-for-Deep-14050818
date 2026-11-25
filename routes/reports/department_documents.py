@@ -1,10 +1,11 @@
 from flask import render_template,request
-from security.decorators import role_required
+from security.decorators import login_required, permission_required
 from routes.reports import reports_bp
 from services.departments.department_documents_service import DepartmentDocumentsService
 
 @reports_bp.route("/department/<int:department_id>")
-@role_required("admin","manager","supervisor")
+@login_required
+@permission_required("reports.view")
 def department_documents(department_id):
     requested_year=request.args.get("year","all")
     search=request.args.get("search","").strip()

@@ -9,6 +9,11 @@ from database.init_db import (
     get_workflow_step,
     get_next_workflow_step,
 )
+from security.decorators import (
+    current_permissions,
+    has_permission,
+    has_any_permission,
+)
 
 
 # ============================================================
@@ -18,13 +23,15 @@ def _uid():
     return session.get("user_id")
 
 
-def _role():
-    return session.get("role")
-
-
 def is_workflow_admin():
-    """آیا کاربر admin/manager است؟"""
-    return _role() in ("admin", "manager")
+    """آیا کاربر اجازه‌ی مدیریتی روی گردش‌کار دارد؟
+
+    ★ به‌جای بررسی نقش قدیمی، مجوزها بررسی می‌شوند؛ پس هر نقشی که در
+    صفحه‌ی «تعریف نقش» مجوز مدیریتی بگیرد، اینجا هم معتبر است.
+    """
+    if not _uid():
+        return False
+    return has_any_permission("docs.assign", "system.roles", "wp.view.all")
 
 
 def is_document_owner(document):
@@ -164,7 +171,7 @@ def can_reopen_note(note_id):
     if not _uid():
         return False
 
-    if _role() not in ("admin", "manager", "supervisor", "doc_controller"):
+    if not has_any_permission("wp.reopen", "wp.close", "docs.assign"):
         return False
 
     note = get_note(note_id)

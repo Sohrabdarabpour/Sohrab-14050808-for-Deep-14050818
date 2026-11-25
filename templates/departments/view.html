@@ -39,7 +39,7 @@
                 داشبورد من
             </a>
 
-            {% if session.get('role') in ['admin', 'manager', 'supervisor'] %}
+            {% if can_see_page('report_department') %}
             <a href="{{ url_for('reports.department_documents',
                                 department_id=department['id'],
                                 year=selected_year if selected_year else 'all',
@@ -50,7 +50,7 @@
             </a>
             {% endif %}
 
-            {% if session.get('role') in ['admin','manager'] %}
+            {% if can_see_page('users') %}
             <a href="{{ url_for('panel.users') }}" class="dv-btn dv-btn-primary">
                 <i class="fa-solid fa-user-shield"></i>
                 مدیریت کاربران
@@ -402,7 +402,7 @@
         {% endif %}
     </section>
 
-    {% if session.get('role') in ['admin','manager'] %}
+    {% if has_permission('data.departments') %}
     <footer class="dv-footer">
         <span>
             <i class="fa-solid fa-building"></i>

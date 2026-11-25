@@ -78,7 +78,7 @@
         <!-- ★★★ data-href برای کلیک روی کل کارت ★★★ -->
         <div class="usr-card" data-href="{{ url_for('panel.user_detail', user_id=user.id) }}"
             data-user-id="{{ user.id }}" data-role="{{ user.role if user.role else '' }}"
-            data-search="{{ user.full_name if user.full_name else '' }} {{ user.username if user.username else '' }} {{ user.role if user.role else '' }}">
+            data-search="{{ user.full_name if user.full_name else '' }} {{ user.username if user.username else '' }} {% for r in user.roles %}{{ r.title }} {% endfor %}">
 
             <div class="usr-card-top">
                 <div class="usr-card-top-content">
@@ -122,25 +122,22 @@
                     <i class="fa-solid fa-id-badge"></i>
                     <span class="label">نقش:</span>
 
-                    {% if user.role == 'admin' %}
-                    <span class="usr-role-badge usr-role-admin">
-                        <i class="fa-solid fa-shield-halved"></i>
-                        مدیر نرم افزار
-                    </span>
-                    {% elif user.role == 'manager' %}
-                    <span class="usr-role-badge usr-role-manager">
-                        <i class="fa-solid fa-user-tie"></i>
-                        مدیر
-                    </span>
-                    {% elif user.role == 'supervisor' %}
-                    <span class="usr-role-badge usr-role-supervisor">
-                        <i class="fa-solid fa-user-check"></i>
-                        سرپرست
-                    </span>
+                    {% if user.roles %}
+                        {% for role in user.roles %}
+                        <span class="usr-role-badge"
+                            style="--usr-role-color: {{ role.color or '#1b698b' }};"
+                            title="{{ role.title }}{% if role.is_primary %} (نقش اصلی){% endif %}">
+                            <i class="fa-solid fa-circle" style="font-size: 6px;"></i>
+                            {{ role.title }}
+                            {% if role.is_primary %}
+                            <i class="fa-solid fa-star" style="font-size: 9px;"></i>
+                            {% endif %}
+                        </span>
+                        {% endfor %}
                     {% else %}
-                    <span class="usr-role-badge usr-role-expert">
-                        <i class="fa-solid fa-user-gear"></i>
-                        کارشناس
+                    <span class="usr-role-badge usr-role-expert" title="بدون نقش تخصیص‌یافته">
+                        <i class="fa-solid fa-user-slash"></i>
+                        بدون نقش
                     </span>
                     {% endif %}
                 </div>
@@ -213,6 +210,14 @@
                     <i class="fa-solid fa-pen"></i>
                     ویرایش
                 </a>
+
+                {% if can_see_page('roles_assign') %}
+                <a href="{{ url_for('roles.assign_roles', q=user.username) }}"
+                    class="usr-btn usr-btn-roles" title="تخصیص نقش به این کاربر">
+                    <i class="fa-solid fa-key"></i>
+                    نقش‌ها
+                </a>
+                {% endif %}
 
                 <form method="POST" action="{{ url_for('panel.delete_user', user_id=user.id) }}"
                     style="display: inline-flex; margin: 0;">

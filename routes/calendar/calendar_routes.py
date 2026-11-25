@@ -15,7 +15,7 @@ from flask import (
 from config import Config
 from forms.calendar import HolidayForm
 from helpers.date_helper import now_tehran
-from security.decorators import role_required
+from security.decorators import login_required, permission_required
 from services.calendar import holiday_service, working_days
 
 from . import calendar_bp
@@ -76,7 +76,8 @@ def _build_weeks(days):
 
 
 @calendar_bp.route("/", methods=["GET"])
-@role_required("admin", "manager")
+@login_required
+@permission_required("data.calendar")
 def index():
     """نمایش ماه شمسی و مدیریت تعطیلات."""
     today = _current_jalali()
@@ -136,7 +137,8 @@ def index():
 
 
 @calendar_bp.route("/add", methods=["POST"])
-@role_required("admin", "manager")
+@login_required
+@permission_required("data.calendar")
 def add_holiday():
     """افزودن تعطیلی جدید (اعتبارسنجی در فرم انجام می‌شود)."""
     form = HolidayForm()
@@ -171,7 +173,8 @@ def add_holiday():
 
 
 @calendar_bp.route("/toggle", methods=["POST"])
-@role_required("admin", "manager")
+@login_required
+@permission_required("data.calendar")
 def toggle_holiday():
     """کلیک روی روز تقویم: تعطیل یا غیرتعطیل کردن آن روز."""
     value = request.form.get("date")
@@ -190,7 +193,8 @@ def toggle_holiday():
 
 
 @calendar_bp.route("/<int:holiday_id>/delete", methods=["POST"])
-@role_required("admin", "manager")
+@login_required
+@permission_required("data.calendar")
 def delete_holiday(holiday_id):
     """حذف تعطیلی."""
     holiday = holiday_service.get(holiday_id)

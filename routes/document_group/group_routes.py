@@ -18,7 +18,7 @@ from services.document_group import (
     DocumentGroupExcelService,
 )
 from services.departments.department_service import DepartmentService
-from security.decorators import role_required, login_required
+from security.decorators import login_required, permission_required
 
 
 # ============================================================
@@ -26,7 +26,8 @@ from security.decorators import role_required, login_required
 # ============================================================
 @document_group_bp.route("/", methods=["GET"])
 @login_required
-@role_required("admin", "manager")
+@login_required
+@permission_required("docs.groups")
 def group_list():
     """لیست همه گروه‌های سند"""
 
@@ -60,7 +61,8 @@ def group_list():
 # ============================================================
 @document_group_bp.route("/add", methods=["GET", "POST"])
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def group_add():
     """ایجاد گروه سند جدید"""
 
@@ -108,7 +110,8 @@ def group_add():
 # ============================================================
 @document_group_bp.route("/<int:group_id>/edit", methods=["GET", "POST"])
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def group_edit(group_id):
     """ویرایش گروه سند"""
 
@@ -179,7 +182,8 @@ def group_edit(group_id):
 # ============================================================
 @document_group_bp.route("/<int:group_id>", methods=["GET"])
 @login_required
-@role_required("admin", "manager")
+@login_required
+@permission_required("docs.groups")
 def group_detail(group_id):
     """نمایش جزئیات گروه به همراه زیرگروه‌ها"""
 
@@ -202,7 +206,8 @@ def group_detail(group_id):
 # ============================================================
 @document_group_bp.route("/<int:group_id>/delete", methods=["POST"])
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def group_delete(group_id):
     """حذف گروه سند"""
 
@@ -216,7 +221,8 @@ def group_delete(group_id):
 # ============================================================
 @document_group_bp.route("/<int:group_id>/toggle", methods=["POST"])
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def group_toggle(group_id):
     """تغییر وضعیت فعال/غیرفعال گروه"""
 
@@ -232,7 +238,8 @@ def group_toggle(group_id):
     "/<int:group_id>/add-subgroup", methods=["POST"]
 )
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def group_add_subgroup(group_id):
     """افزودن زیرگروه به گروه (بدون حذف قبلی‌ها)"""
 
@@ -258,7 +265,8 @@ def group_add_subgroup(group_id):
     methods=["POST"]
 )
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def group_remove_subgroup(group_id, subgroup_id):
     """حذف یک زیرگروه از گروه"""
 
@@ -274,7 +282,8 @@ def group_remove_subgroup(group_id, subgroup_id):
 # ============================================================
 @document_group_bp.route("/export/excel", methods=["GET"])
 @login_required
-@role_required("admin", "manager")
+@login_required
+@permission_required("docs.groups")
 def group_export_excel():
     """خروجی اکسل از لیست گروه‌های سند"""
 
@@ -297,7 +306,8 @@ def group_export_excel():
 # ============================================================
 @document_group_bp.route("/import", methods=["GET"])
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def group_import():
     """صفحه ایمپورت گروه‌ها از اکسل"""
     return render_template("document_group/groups/import.html")
@@ -308,7 +318,8 @@ def group_import():
 # ============================================================
 @document_group_bp.route("/import/template", methods=["GET"])
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def group_import_template():
     """دانلود قالب اکسل برای ایمپورت گروه‌ها"""
 
@@ -329,7 +340,8 @@ def group_import_template():
 # ============================================================
 @document_group_bp.route("/import", methods=["POST"])
 @login_required
-@role_required("admin")
+@login_required
+@permission_required("docs.groups")
 def group_import_process():
     """پردازش آپلود فایل اکسل گروه‌ها"""
 

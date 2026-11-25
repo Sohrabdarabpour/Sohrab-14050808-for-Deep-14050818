@@ -3,12 +3,13 @@
 from flask import render_template, request
 
 from routes.reports import reports_bp
-from security.decorators import role_required
+from security.decorators import login_required, permission_required
 from services.reports.package_report_service import OverdueReportService
 
 
 @reports_bp.route("/package/overdue")
-@role_required("admin", "manager", "supervisor")
+@login_required
+@permission_required("reports.view")
 def package_overdue_report():
     stage = request.args.get("stage", "all")
     severity = request.args.get("severity", "all")

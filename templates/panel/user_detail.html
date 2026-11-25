@@ -67,25 +67,22 @@
             </span>
 
             <div>
-                {% if user.role == 'admin' %}
-                <span class="ud-profile-role ud-role-admin">
-                    <i class="fa-solid fa-shield-halved"></i>
-                    مدیر نرم افزار
-                </span>
-                {% elif user.role == 'manager' %}
-                <span class="ud-profile-role ud-role-manager">
-                    <i class="fa-solid fa-user-tie"></i>
-                    مدیر
-                </span>
-                {% elif user.role == 'supervisor' %}
-                <span class="ud-profile-role ud-role-supervisor">
-                    <i class="fa-solid fa-user-check"></i>
-                    سرپرست
-                </span>
+                {% if user_roles %}
+                    {% for role in user_roles %}
+                    <span class="ud-profile-role"
+                        style="--ud-role-color: {{ role.color or '#1b698b' }};"
+                        title="{{ role.title }}{% if role.is_primary %} (نقش اصلی){% endif %}">
+                        <i class="fa-solid fa-id-badge"></i>
+                        {{ role.title }}
+                        {% if role.is_primary %}
+                        <i class="fa-solid fa-star" style="font-size: 9px;"></i>
+                        {% endif %}
+                    </span>
+                    {% endfor %}
                 {% else %}
-                <span class="ud-profile-role ud-role-expert">
-                    <i class="fa-solid fa-user-gear"></i>
-                    کارشناس
+                <span class="ud-profile-role ud-role-expert" title="بدون نقش تخصیص‌یافته">
+                    <i class="fa-solid fa-user-slash"></i>
+                    بدون نقش
                 </span>
                 {% endif %}
 
@@ -309,6 +306,14 @@
             <i class="fa-solid fa-pen"></i>
             ویرایش کاربر
         </a>
+
+        {% if can_see_page('roles_assign') %}
+        <a href="{{ url_for('roles.assign_roles', q=user.username) }}"
+            class="ud-edit-btn ud-roles-btn" title="تخصیص نقش به این کاربر">
+            <i class="fa-solid fa-key"></i>
+            تخصیص نقش
+        </a>
+        {% endif %}
     </div>
 
 </div>

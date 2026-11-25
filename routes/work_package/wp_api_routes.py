@@ -4,6 +4,7 @@ from flask import jsonify, request, session
 
 from database.connection import get_connection
 from helpers.date_helper import DateHelper
+from security.decorators import has_permission
 from services.work_package import (
     wp_assignment_service, wp_deficiency_service,
     wp_service, wp_sla_service,
@@ -520,7 +521,7 @@ def get_wps_api(package_id):
 def close_package_api(package_id):
     if not _uid():
         return jsonify({"ok": False, "error": "unauthorized"}), 401
-    if session.get("role") not in ("admin", "manager", "supervisor"):
+    if not has_permission("wp.close"):
         return jsonify({"ok": False, "error": "forbidden"}), 403
 
     data = request.get_json(silent=True) or {}
@@ -550,7 +551,7 @@ def close_package_api(package_id):
 def archive_package_api(package_id):
     if not _uid():
         return jsonify({"ok": False, "error": "unauthorized"}), 401
-    if session.get("role") not in ("admin", "manager", "supervisor"):
+    if not has_permission("wp.archive"):
         return jsonify({"ok": False, "error": "forbidden"}), 403
 
     data = request.get_json(silent=True) or {}
@@ -571,7 +572,7 @@ def archive_package_api(package_id):
 def reopen_package_api(package_id):
     if not _uid():
         return jsonify({"ok": False, "error": "unauthorized"}), 401
-    if session.get("role") not in ("admin", "manager", "supervisor"):
+    if not has_permission("wp.reopen"):
         return jsonify({"ok": False, "error": "forbidden"}), 403
 
     data = request.get_json(silent=True) or {}

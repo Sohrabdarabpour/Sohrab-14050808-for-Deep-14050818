@@ -5,7 +5,7 @@
 """
 
 from helpers.date_helper import DateHelper
-from services.work_package import wp_service
+from services.work_package import wp_access_service, wp_service
 
 # ★ گزینه‌های مرتب‌سازی — فقط مقادیر مجاز (جلوگیری از SQL injection)
 ORDER_MAP = {
@@ -25,10 +25,23 @@ SCOPE_LABELS = {
 
 
 def build_where(*, stage=None, scope="all", search="", overdue_only=False,
-                date_from="", date_to="", contractor_id=None):
-    """برگرداندن ``(where_sql, params)`` بر اساس فیلترهای صفحه‌ی فهرست."""
+                date_from="", date_to="", contractor_id=None, viewer_id=None,
+                permissions=None):
+    """برگرداندن ``(where_sql, params)`` بر اساس فیلترهای صفحه‌ی فهرست.
+
+    اگر ``viewer_id`` داده شود، دامنه‌ی دید کاربر هم اعمال می‌شود:
+    کارشناس فقط کارهای خودش و سرپرست کارهای کارشناسانش را می‌بیند.
+    """
     where = ["1=1"]
     params = []
+
+    # ★ دامنه‌ی دید کاربر — اول اعمال می‌شود تا هیچ فیلتری آن را نپوشاند
+    if viewer_id:
+        scope_fragment, scope_params = wp_access_service.scope_sql(
+            viewer_id, permissions
+        )
+        where.append(scope_fragment)
+        params.extend(scope_params)
 
     if stage:
         where.append("p.stage = ?")

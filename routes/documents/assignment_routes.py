@@ -21,10 +21,6 @@ def _uid():
     return session.get("user_id")
 
 
-def _role():
-    return session.get("role", "expert")
-
-
 def _json_error(message, code=400, error="bad_request"):
     return jsonify({"ok": False, "error": error, "message": message}), code
 

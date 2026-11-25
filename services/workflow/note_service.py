@@ -25,6 +25,7 @@ from helpers.date_helper import (
     now_tehran_str,
     now_tehran,
 )
+from services.roles import role_service
 from .notification_service import NotificationService
 
 
@@ -32,7 +33,6 @@ from .notification_service import NotificationService
 # ★ ثابت‌ها
 # ════════════════════════════════════════════════════════════════
 DEPT_DOC_CONTROL = "document_control"   # کد دپارتمان کنترل مستندات
-ROLE_ADMIN_ROLES = ("admin", "manager")
 
 
 class NoteService:
@@ -724,12 +724,11 @@ class NoteService:
         """
         لیست کاربرانی که کاربر جاری می‌تونه بهشون ارجاع بده.
 
-        قوانین:
+        ★ تصمیم‌گیری بر پایه‌ی مجوزها (نه رشته‌ی نقش قدیمی):
         ─────────────────────────────────────────────────
-        admin / manager        → همه کاربران فعال
-        expert                 → فقط سرپرست دپارتمان خودش
-        supervisor (عادی)      → سرپرست کنترل مستندات + اعضای دپارتمان خودش
-        supervisor (کنترل م.)  → اعضای کنترل مستندات + همه سرپرست‌های دیگه
+        wp.view.all          → همه کاربران فعال (مدیر / کنترل مستندات)
+        wp.view.department   → سرپرست کنترل مستندات + اعضای دپارتمان خودش
+        سایر (کارشناس)       → فقط سرپرست دپارتمان خودش
         ─────────────────────────────────────────────────
         """
         if not user_id:
@@ -739,15 +738,19 @@ class NoteService:
         if not current_user:
             return []
 
-        role = current_user.get("role")
         dept_id = current_user.get("department_id")
 
-        # ═══ admin / manager → همه ═══
-        if role in ROLE_ADMIN_ROLES:
+        try:
+            perms = role_service.user_permissions(user_id)
+        except Exception:
+            perms = set()
+
+        # ═══ دسترسی سراسری → همه ═══
+        if "wp.view.all" in perms:
             return NoteService._get_all_active_users(exclude_user_id=user_id)
 
         # ═══ کارشناس → فقط سرپرست دپارتمانش ═══
-        if role == "expert":
+        if "wp.view.department" not in perms:
             if not dept_id:
                 return []
 
@@ -761,48 +764,32 @@ class NoteService:
             return [supervisor]
 
         # ═══ سرپرست ═══
-        if role == "supervisor":
-            if not dept_id:
-                return []
+        if not dept_id:
+            return []
 
-            # ─── سرپرست کنترل مستندات ───
-            if NoteService._is_doc_control_supervisor(user_id):
-                targets = []
-
-                members = NoteService._get_department_members_by_id(
-                    dept_id, exclude_user_id=user_id
-                )
-                targets.extend(members)
-
-                other_supervisors = NoteService._get_all_other_supervisors(
-                    exclude_user_id=user_id
-                )
-                targets.extend(other_supervisors)
-
-                return targets
-
-            # ─── سرپرست دپارتمان عادی ───
-            targets = []
-
-            doc_control_supervisor = NoteService._get_doc_control_supervisor()
-            if (doc_control_supervisor
-                    and int(doc_control_supervisor["id"]) != int(user_id)):
-                targets.append(doc_control_supervisor)
-
-            own_members = NoteService._get_department_members_by_id(
+        if NoteService._is_doc_control_supervisor(user_id):
+            targets = NoteService._get_department_members_by_id(
                 dept_id, exclude_user_id=user_id
             )
-            targets.extend(own_members)
-
+            targets.extend(
+                NoteService._get_all_other_supervisors(exclude_user_id=user_id)
+            )
             return targets
 
-        # ═══ سایر نقش‌ها → اعضای دپارتمان خودش ═══
-        if dept_id:
-            return NoteService._get_department_members_by_id(
+        # ─── سرپرست دپارتمان عادی ───
+        targets = []
+
+        doc_control_supervisor = NoteService._get_doc_control_supervisor()
+        if (doc_control_supervisor
+                and int(doc_control_supervisor["id"]) != int(user_id)):
+            targets.append(doc_control_supervisor)
+
+        targets.extend(
+            NoteService._get_department_members_by_id(
                 dept_id, exclude_user_id=user_id
             )
-
-        return []
+        )
+        return targets
 
     # ════════════════════════════════════════════════════════════
     # ★ کوئری‌های کمکی ارجاع

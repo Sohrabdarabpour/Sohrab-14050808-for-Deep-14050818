@@ -243,7 +243,9 @@ def test_calendar_add_holiday_via_http(client):
 
 def test_calendar_requires_admin_role(client):
     with client.session_transaction() as session:
-        session["user_id"] = 5
+        # ★ کاربر ۴ در دیتابیس واقعاً نقش «کارشناس» دارد؛
+        #   مجوزها از جدول user_roles خوانده می‌شوند نه از session.
+        session["user_id"] = 4
         session["username"] = "expert"
         session["role"] = "expert"
 
@@ -280,7 +282,9 @@ def test_sidebar_has_calendar_link_for_admin(client):
 
 def test_sidebar_hides_calendar_for_expert(client):
     with client.session_transaction() as session:
-        session["user_id"] = 5
+        # ★ کاربر ۴ در دیتابیس واقعاً نقش «کارشناس» دارد؛
+        #   مجوزها از جدول user_roles خوانده می‌شوند نه از session.
+        session["user_id"] = 4
         session["username"] = "expert"
         session["role"] = "expert"
 

@@ -24,6 +24,11 @@ import time
 from services.ai import AssistantService, Cache, ConversationContext
 from database.connection import get_connection
 from helpers.date_helper import DateHelper
+from security.decorators import (
+    current_role_codes,
+    has_permission,
+    has_any_permission,
+)
 
 
 assistant_bp = Blueprint("assistant", __name__, url_prefix="/assistant")
@@ -63,11 +68,10 @@ def login_required(f):
 
 
 def admin_required(f):
-    """فقط برای ادمین/مدیر"""
+    """فقط برای دارنده‌ی مجوز مدیریت نرم‌افزار"""
     @wraps(f)
     def wrapper(*args, **kwargs):
-        role = session.get("role", "expert")
-        if role not in ("admin", "manager"):
+        if not has_any_permission("system.roles", "system.users.manage"):
             return jsonify({
                 "ok": False,
                 "error": "forbidden",
@@ -91,10 +95,12 @@ def json_error(message, code=400, error="bad_request"):
 # ============================================================
 def get_user_context():
     """اطلاعات کاربر فعلی"""
+    codes = sorted(current_role_codes())
     return {
         "user_id": session.get("user_id"),
-        "role": session.get("role", "expert"),
-        "is_admin": session.get("role") in ("admin", "manager"),
+        "role": codes[0] if codes else "expert",
+        "roles": codes,
+        "is_admin": has_permission("system.roles"),
         "full_name": session.get("full_name", "کاربر"),
     }
 

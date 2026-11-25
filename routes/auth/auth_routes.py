@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, session, flash
 from forms.auth.forms import LoginForm, ChangePasswordForm
 from services.users.user_service import UserService
+from services.roles import role_service
 from security.decorators import login_required
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
@@ -61,15 +62,21 @@ def login():
 
             flash("ورود با موفقیت انجام شد", "success")
 
-            # ★★★ ریدایرکت هوشمند بر اساس نقش ★★★
-            if user["role"] == "supervisor":
-                department_id = user.get("department_id")
+            # ★★★ ریدایرکت هوشمند بر اساس مجوزها (نه نقش قدیمی) ★★★
+            # سرپرستی که دسترسی «مشاهده‌ی سطح دپارتمان» دارد ولی کل پکیج‌ها را
+            # نمی‌بیند، مستقیم به صفحه‌ی دپارتمان خودش هدایت می‌شود.
+            permissions = role_service.user_permissions(user["id"])
+            department_id = user.get("department_id")
 
-                if department_id:
-                    return redirect(url_for(
-                        "departments.view_department",
-                        department_id=department_id
-                    ))
+            if (
+                department_id
+                and "wp.view.department" in permissions
+                and "wp.view.all" not in permissions
+            ):
+                return redirect(url_for(
+                    "departments.view_department",
+                    department_id=department_id
+                ))
 
             # بقیه نقش‌ها → main.index
             return redirect(url_for("main.index"))

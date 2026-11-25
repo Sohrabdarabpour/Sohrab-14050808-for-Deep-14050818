@@ -4,7 +4,7 @@ import os
 from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
-from flask import Flask, session, render_template, request, abort, jsonify
+from flask import Flask, session, render_template, request, abort, jsonify, g
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from config import Config
 from database.init_db import init_db
@@ -22,6 +22,7 @@ from routes.contractors import contractor_bp
 from routes.contract_types import contract_types_bp
 from routes.project_roles import project_roles_bp
 from routes.projects import projects_bp
+from routes.roles import roles_bp
 from routes.workflow import workflow_bp, notification_bp
 from routes.inbox import inbox_bp
 from routes.work_package import work_package_bp
@@ -207,6 +208,15 @@ def create_app():
                 print(f"Error cleaning up users: {e}")
 
     # ============================================================
+    # ★★★ نگهبان سراسری «صفحات قابل مشاهده» ★★★
+    # ============================================================
+    # هر endpoint که در security.pages به یک صفحه نگاشت شده باشد بررسی
+    # می‌شود؛ اگر آن صفحه در نقش‌های کاربر نباشد، ۴۰۳ فارسی برمی‌گردد.
+    # بعد از CSRF و ردیابی فعالیت ثبت می‌شود.
+    from security.page_guard import register as _register_page_guard
+    _register_page_guard(app)
+
+    # ============================================================
     # ★★★ Context Processor — توابع کمکی در همه قالب‌ها ★★★
     # ============================================================
     @app.context_processor
@@ -226,6 +236,46 @@ def create_app():
             is_final_step,
         )
         from services.workflow import NotificationService, NoteService
+
+        # ---- ★ توابع مجوز (دسترسی مبتنی بر نقش) ----
+        from security.decorators import (
+            current_permissions as _perms,
+            current_role_codes as _role_codes,
+            has_any_permission as _any_perm,
+            has_permission as _has_perm,
+            has_role as _has_role,
+        )
+
+        def _role_title():
+            """عنوان فارسی نخستین نقش فعال کاربر — برای نمایش در سایدبار."""
+            try:
+                from services.roles import role_service as _rsvc
+                codes = _role_codes()
+                for row in _rsvc.list_roles(only_active=True):
+                    if row["code"] in codes:
+                        return row["title"]
+            except Exception:
+                pass
+            return "کاربر سیستم"
+
+        def _visible_pages():
+            """کدهای صفحات قابل مشاهده‌ی کاربر جاری — برای سایدبار."""
+            if "_pages" in g:
+                return g._pages
+            user_id = session.get("user_id")
+            if not user_id:
+                g._pages = frozenset()
+                return g._pages
+            try:
+                from services.roles import role_service as _rsvc
+                g._pages = frozenset(_rsvc.user_pages(user_id))
+            except Exception:
+                g._pages = frozenset()
+            return g._pages
+
+        def _can_see_page(code):
+            """آیا کاربر جاری اجازه‌ی دیدن این صفحه را دارد؟"""
+            return code in _visible_pages()
 
         # ---- تعداد نوتیف‌های نخوانده ----
         unread_notif_count = 0
@@ -273,6 +323,16 @@ def create_app():
             "unread_notif_count": unread_notif_count,
             "pending_notes_count": pending_notes_count,
             "pending_alarm_count": pending_alarm_count,
+
+            # ---- ★ مجوزها (دسترسی مبتنی بر نقش) ----
+            "has_permission": _has_perm,
+            "has_any_permission": _any_perm,
+            "has_role": _has_role,
+            "current_permissions": _perms,
+            "current_role_codes": _role_codes,
+            "role_title": _role_title,
+            "visible_pages": _visible_pages,
+            "can_see_page": _can_see_page,
         }
 
     # ============================================================
@@ -302,6 +362,7 @@ def create_app():
     app.register_blueprint(contract_types_bp)
     app.register_blueprint(project_roles_bp)
     app.register_blueprint(projects_bp)
+    app.register_blueprint(roles_bp)
 
     # ---- ★ Workflow & Notifications ----
     app.register_blueprint(workflow_bp)

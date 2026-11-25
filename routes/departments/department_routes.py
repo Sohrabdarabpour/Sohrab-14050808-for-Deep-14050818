@@ -2,11 +2,12 @@ from flask import render_template, redirect, url_for, flash, request, abort
 from . import departments_bp
 from services.departments.department_service import DepartmentService
 from services.users.user_service import UserService
-from security.decorators import role_required, login_required
+from security.decorators import login_required, permission_required
 
 
 @departments_bp.route("/")
-@role_required("admin", "manager")
+@login_required
+@permission_required("data.departments")
 def department_list():
     departments = DepartmentService.get_all()
     return render_template(
@@ -16,7 +17,8 @@ def department_list():
 
 
 @departments_bp.route("/add", methods=["GET", "POST"])
-@role_required("admin")
+@login_required
+@permission_required("data.departments")
 def add_department():
     supervisors = DepartmentService.get_supervisors()
 
@@ -55,7 +57,8 @@ def add_department():
 
 
 @departments_bp.route("/edit/<int:department_id>", methods=["GET", "POST"])
-@role_required("admin")
+@login_required
+@permission_required("data.departments")
 def edit_department(department_id):
     department = DepartmentService.get_by_id(department_id)
 
@@ -101,7 +104,8 @@ def edit_department(department_id):
 
 
 @departments_bp.route("/delete/<int:department_id>", methods=["POST"])
-@role_required("admin")
+@login_required
+@permission_required("data.departments")
 def delete_department(department_id):
     success, message = DepartmentService.delete(department_id)
     flash(message, "success" if success else "danger")

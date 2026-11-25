@@ -378,16 +378,14 @@ page-profile
 
             <!-- ★ دکمه بازگشت (بر اساس نقش) -->
             <div class="pf-actions-row">
-                {% set role = session.get('role') %}
-
-                {% if role == 'admin' or role == 'manager' %}
-                {# ادمین و مدیر → به مدیریت کاربران #}
+                {% if can_see_page('users') %}
+                {# مدیر کاربران → به مدیریت کاربران #}
                 <a href="{{ url_for('panel.users') }}" class="pf-cancel-btn">
                     <i class="fa-solid fa-arrow-right"></i>
                     بازگشت به مدیریت کاربران
                 </a>
 
-                {% elif role == 'supervisor' and session.get('department_id') %}
+                {% elif can_see_page('my_department') and session.get('department_id') %}
                 {# سرپرست → به دپارتمان خودش #}
                 <a href="{{ url_for('departments.view_department', department_id=session.get('department_id')) }}"
                     class="pf-cancel-btn">

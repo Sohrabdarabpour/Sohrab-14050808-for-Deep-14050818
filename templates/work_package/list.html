@@ -22,6 +22,13 @@
                 <small>
                     گردش کامل اسناد: از ثبت ورودی تا پاسخ، بسته‌شدن و بایگانی
                 </small>
+                {% if visibility_label %}
+                <span class="wpl-scope-chip"
+                      title="سطح دسترسی شما به پکیج‌های سند بر اساس نقش‌های تخصیص‌یافته">
+                    <i class="fa-solid fa-eye"></i>
+                    {{ visibility_label }}
+                </span>
+                {% endif %}
             </div>
         </div>
         <div class="wpl-header-actions">
@@ -34,9 +41,11 @@
                title="نسخه‌ی چاپی / PDF با همین فیلترها">
                 <i class="fa-solid fa-print"></i> چاپ
             </a>
+            {% if can_see_page('report_overdue') %}
             <a href="{{ url_for('reports.package_overdue_report') }}" class="wpl-btn wpl-btn-ghost">
                 <i class="fa-solid fa-triangle-exclamation"></i> گزارش تأخیر
             </a>
+            {% endif %}
             <a href="{{ url_for('work_package.new_package') }}" class="wpl-btn wpl-btn-primary">
                 <i class="fa-solid fa-plus"></i> ثبت سند جدید
             </a>

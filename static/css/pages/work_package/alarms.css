@@ -4,14 +4,14 @@
    ══════════════════════════════════════════════════════════════ */
 
 .page-wp-alarms {
-    --wpa-teal: var(--primary, #3d8499);
-    --wpa-teal-dark: var(--primary-dark, #424f5f);
-    --wpa-line: var(--gray-200, #e2e8f0);
-    --wpa-muted: var(--gray-500, #636e72);
-    --wpa-head: var(--gray-50, #f8fafc);
-    --wpa-danger: var(--danger, #e17055);
-    --wpa-warning: var(--warning, #fdcb6e);
-    --wpa-info: var(--info, #0984e3);
+    --wpa-teal: #1b698b;
+    --wpa-teal-dark: #145272;
+    --wpa-line: #dfe6e9;
+    --wpa-muted: #5d6b78;
+    --wpa-head: #f6f9fb;
+    --wpa-danger: #b4362a;
+    --wpa-warning: #b8860b;
+    --wpa-info: #2b6cb0;
 }
 
 .page-wp-alarms .wpa-wrap {
@@ -119,15 +119,15 @@
 
 .page-wp-alarms .wpa-btn-ack {
     background: #fff;
-    color: #0a8f70;
-    border-color: color-mix(in srgb, #00b894 40%, #fff);
+    color: #1e7a45;
+    border-color: color-mix(in srgb, #1e7a45 38%, #fff);
     padding: 6px 12px;
     font-size: .78rem;
 }
 
 .page-wp-alarms .wpa-btn-ack:hover {
-    background: color-mix(in srgb, #00b894 10%, #fff);
-    border-color: #00b894;
+    background: color-mix(in srgb, #1e7a45 10%, #fff);
+    border-color: #1e7a45;
 }
 
 .page-wp-alarms .wpa-btn-ack:disabled {
@@ -237,7 +237,7 @@
 .page-wp-alarms .wpa-select:focus {
     outline: none;
     border-color: var(--wpa-teal);
-    box-shadow: 0 0 0 3px rgba(61, 132, 153, .13);
+    box-shadow: 0 0 0 3px rgba(27, 105, 139, .13);
 }
 
 .page-wp-alarms .wpa-filter-actions {

@@ -14,7 +14,7 @@ import os
 import time
 from werkzeug.utils import secure_filename
 from routes.profile import profile_bp
-from security.decorators import role_required
+from security.decorators import login_required
 from services.profile.profile_service import ProfileService
 from services.users.avatar_service import AvatarService
 
@@ -89,7 +89,7 @@ def _json_error(message, status=400):
 # Route اصلی پروفایل
 # ============================================
 @profile_bp.route("/", methods=["GET", "POST"])
-@role_required("admin", "manager", "supervisor", "expert")
+@login_required
 def profile():
 
     user_id = session.get("user_id")
@@ -339,8 +339,11 @@ def profile():
             session['full_name'] = db_full_name
             session.modified = True
 
-        if db_role and db_role != session.get('role'):
-            session['role'] = db_role
+        # ★ نقش مؤثر از سیستم نقش‌های جدید (با بازگشت به نقش قدیمی)
+        from services.roles import role_service as _role_svc
+        effective_role = _role_svc.primary_role_code(session.get('user_id')) or db_role
+        if effective_role and effective_role != session.get('role'):
+            session['role'] = effective_role
             session.modified = True
 
         # ★ همگام‌سازی جنسیت در session (برای سایدبار)

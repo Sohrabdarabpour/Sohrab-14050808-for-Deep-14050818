@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+{% block title %}{{ 'ویرایش نقش' if mode == 'edit' else 'نقش جدید' }}{% endblock %}
+{% block body_class %}page-roles{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/roles/roles.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="rl-wrap">
+
+    {# ============================================
+       هدر
+       ============================================ #}
+    <div class="rl-header">
+        <div class="rl-header-info">
+            <div class="rl-header-icon">
+                <i class="fa-solid {{ 'fa-pen-to-square' if mode == 'edit' else 'fa-plus' }}"></i>
+            </div>
+            <div class="rl-header-text">
+                <h1 class="rl-title">
+                    {{ 'ویرایش نقش' if mode == 'edit' else 'تعریف نقش جدید' }}
+                </h1>
+                <p class="rl-subtitle">
+                    عنوان، رنگ و مجوزهای این نقش را مشخص کنید.
+                </p>
+            </div>
+        </div>
+
+        <div class="rl-header-actions">
+            <a href="{{ url_for('roles.list_roles') }}" class="rl-btn rl-btn-ghost">
+                <i class="fa-solid fa-arrow-right"></i>
+                بازگشت به فهرست
+            </a>
+        </div>
+    </div>
+
+    <form method="POST" class="rl-form" id="roleForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="rl-form-layout">
+
+            {# ================= ستون اصلی ================= #}
+            <div class="rl-form-main">
+
+                {# ---- مشخصات پایه ---- #}
+                <section class="rl-panel">
+                    <header class="rl-panel-head">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <h2>مشخصات نقش</h2>
+                    </header>
+
+                    <div class="rl-panel-body">
+                        <div class="rl-field-row">
+                            <div class="rl-field">
+                                <label for="title">عنوان نقش <span class="req">*</span></label>
+                                <input type="text" id="title" name="title"
+                                       class="rl-input" maxlength="100" required
+                                       value="{{ role.title or '' }}"
+                                       placeholder="مثال: کارشناس کنترل مستندات">
+                            </div>
+
+                            <div class="rl-field">
+                                <label for="code">
+                                    کد نقش <span class="req">*</span>
+                                    {% if mode == 'edit' and role.is_system %}
+                                    <small class="rl-hint">(نقش سیستمی — کد ثابت است)</small>
+                                    {% endif %}
+                                </label>
+                                <input type="text" id="code" name="code"
+                                       class="rl-input" maxlength="50" required
+                                       value="{{ role.code or '' }}"
+                                       placeholder="expert"
+                                       dir="ltr"
+                                       {% if mode == 'edit' and role.is_system %}readonly{% endif %}>
+                                <small class="rl-hint">
+                                    فقط حروف انگلیسی، عدد، نقطه و زیرخط
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="rl-field-row">
+                            <div class="rl-field">
+                                <label for="color">رنگ نقش</label>
+                                <div class="rl-color-wrap">
+                                    <input type="color" id="color" name="color"
+                                           class="rl-color-input"
+                                           value="{{ role.color or '#1b698b' }}">
+                                    <span class="rl-color-preview"
+                                          id="colorPreview">{{ role.color or '#1b698b' }}</span>
+                                </div>
+                            </div>
+
+                            <div class="rl-field">
+                                <label for="sort_order">ترتیب نمایش</label>
+                                <input type="number" id="sort_order" name="sort_order"
+                                       class="rl-input" min="0" max="999"
+                                       value="{{ role.sort_order or 0 }}">
+                                <small class="rl-hint">عدد کمتر = بالاتر در فهرست</small>
+                            </div>
+                        </div>
+
+                        <div class="rl-field">
+                            <label for="description">توضیحات</label>
+                            <textarea id="description" name="description"
+                                      class="rl-textarea" rows="3"
+                                      maxlength="500"
+                                      placeholder="کاربرد این نقش چیست؟">{{ role.description or '' }}</textarea>
+                        </div>
+
+                        <div class="rl-field">
+                            <label class="rl-switch-row">
+                                <input type="checkbox" name="is_active" value="1"
+                                       class="rl-switch"
+                                       {% if role.get('is_active', 1) %}checked{% endif %}>
+                                <span class="rl-switch-track"><span class="rl-switch-dot"></span></span>
+                                <span class="rl-switch-label">نقش فعال است</span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                {# ---- مجوزها ---- #}
+                <section class="rl-panel">
+                    <header class="rl-panel-head">
+                        <i class="fa-solid fa-key"></i>
+                        <h2>مجوزهای دسترسی</h2>
+                        <div class="rl-panel-tools">
+                            <button type="button" class="rl-btn rl-btn-xs rl-btn-ghost"
+                                    id="selectAllPerms">
+                                <i class="fa-solid fa-check-double"></i> انتخاب همه
+                            </button>
+                            <button type="button" class="rl-btn rl-btn-xs rl-btn-ghost"
+                                    id="clearAllPerms">
+                                <i class="fa-solid fa-eraser"></i> پاک کردن
+                            </button>
+                        </div>
+                    </header>
+
+                    <div class="rl-panel-body">
+                        {% for grp in permission_groups %}
+                        <div class="rl-perm-block" data-group="{{ grp['code'] }}">
+                            <div class="rl-perm-block-head">
+                                <div class="rl-perm-block-title">
+                                    <i class="fa-solid {{ grp['icon'] }}"></i>
+                                    <span>{{ grp['label'] }}</span>
+                                </div>
+                                <label class="rl-group-toggle">
+                                    <input type="checkbox" class="rl-group-check"
+                                           data-group="{{ grp['code'] }}">
+                                    <span>انتخاب گروه</span>
+                                </label>
+                            </div>
+
+                            <div class="rl-perm-list">
+                                {% for item in grp['items'] %}
+                                <label class="rl-perm-item">
+                                    <input type="checkbox" name="permissions"
+                                           value="{{ item['code'] }}"
+                                           class="rl-perm-check"
+                                           data-group="{{ grp['code'] }}"
+                                           {% if item['code'] in (role.permissions or []) %}checked{% endif %}>
+                                    <span class="rl-perm-box">
+                                        <i class="fa-solid fa-check"></i>
+                                    </span>
+                                    <span class="rl-perm-text">
+                                        <strong>{{ item['title'] }}</strong>
+                                        {% if item['description'] %}
+                                        <small>{{ item['description'] }}</small>
+                                        {% endif %}
+                                    </span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                {# ---- صفحات قابل مشاهده ---- #}
+                <section class="rl-panel" id="pagesPanel">
+                    <header class="rl-panel-head">
+                        <i class="fa-solid fa-table-columns"></i>
+                        <h2>صفحات قابل مشاهده</h2>
+                        <div class="rl-panel-tools">
+                            <button type="button" class="rl-btn rl-btn-xs rl-btn-ghost"
+                                    id="selectAllPages">
+                                <i class="fa-solid fa-check-double"></i> انتخاب همه
+                            </button>
+                            <button type="button" class="rl-btn rl-btn-xs rl-btn-ghost"
+                                    id="clearAllPages">
+                                <i class="fa-solid fa-eraser"></i> پاک کردن
+                            </button>
+                        </div>
+                    </header>
+
+                    <div class="rl-panel-body">
+                        <p class="rl-panel-note">
+                            <i class="fa-solid fa-circle-info"></i>
+                            این نقش فقط صفحه‌های تیک‌خورده را می‌بیند. اگر هیچ
+                            صفحه‌ای را تیک نزنید، صفحه‌ها به‌صورت خودکار از روی
+                            مجوزهای بالا تعیین می‌شوند.
+                        </p>
+
+                        {% for grp in page_groups %}
+                        <div class="rl-page-block" data-group="{{ grp['code'] }}">
+                            <div class="rl-perm-block-head">
+                                <div class="rl-perm-block-title">
+                                    <i class="fa-solid {{ grp['icon'] }}"></i>
+                                    <span>{{ grp['label'] }}</span>
+                                    <em class="rl-page-count"
+                                        data-count-for="{{ grp['code'] }}">۰/{{ grp['items']|length|fa_digits }}</em>
+                                </div>
+                                <label class="rl-group-toggle">
+                                    <input type="checkbox" class="rl-page-group-check"
+                                           data-group="{{ grp['code'] }}">
+                                    <span>انتخاب گروه</span>
+                                </label>
+                            </div>
+
+                            <div class="rl-page-list">
+                                {% for item in grp['items'] %}
+                                <label class="rl-page-item{% if item['always'] %} is-locked{% endif %}"
+                                       title="{{ item['permission'] }}">
+                                    <input type="checkbox" name="pages"
+                                           value="{{ item['code'] }}"
+                                           class="rl-page-check"
+                                           data-group="{{ grp['code'] }}"
+                                           {% if item['always'] %}disabled checked{% endif %}
+                                           {% if item['checked'] %}checked{% endif %}>
+                                    <span class="rl-perm-box">
+                                        <i class="fa-solid fa-check"></i>
+                                    </span>
+                                    <span class="rl-page-text">
+                                        <i class="fa-solid {{ item['icon'] }}"></i>
+                                        <strong>{{ item['title'] }}</strong>
+                                    </span>
+                                    {% if item['always'] %}
+                                    <span class="rl-page-tag">همیشه باز</span>
+                                    {% elif item['permission'] %}
+                                    <span class="rl-page-perm">{{ item['permission'] }}</span>
+                                    {% endif %}
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+            </div>
+
+            {# ================= ستون کنار ================= #}
+            <aside class="rl-form-side">
+                <div class="rl-side-card">
+                    <div class="rl-side-head">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <h3>خلاصه</h3>
+                    </div>
+                    <div class="rl-side-body">
+                        <div class="rl-side-row">
+                            <span>مجوزهای انتخاب‌شده</span>
+                            <strong id="permCount">۰</strong>
+                        </div>
+                        <div class="rl-side-row">
+                            <span>از مجموع</span>
+                            <strong>{{ permission_groups|map(attribute='items')|map('length')|sum|fa_digits }}</strong>
+                        </div>
+                        <div class="rl-side-row">
+                            <span>صفحه‌های انتخاب‌شده</span>
+                            <strong id="pageCount">۰</strong>
+                        </div>
+                        <div class="rl-side-row">
+                            <span>از مجموع صفحه‌ها</span>
+                            <strong>{{ page_groups|map(attribute='items')|map('length')|sum|fa_digits }}</strong>
+                        </div>
+                        <div class="rl-side-bar">
+                            <span id="permBar" style="width:0%"></span>
+                        </div>
+                        <div class="rl-side-bar rl-side-bar-page">
+                            <span id="pageBar" style="width:0%"></span>
+                        </div>
+                    </div>
+                    <div class="rl-side-foot">
+                        <button type="submit" class="rl-btn rl-btn-primary rl-btn-block">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            {{ 'ذخیره تغییرات' if mode == 'edit' else 'ایجاد نقش' }}
+                        </button>
+                        <a href="{{ url_for('roles.list_roles') }}"
+                           class="rl-btn rl-btn-ghost rl-btn-block">
+                            انصراف
+                        </a>
+                    </div>
+                </div>
+            </aside>
+
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pages/roles/form.js') }}"></script>
+{% endblock %}

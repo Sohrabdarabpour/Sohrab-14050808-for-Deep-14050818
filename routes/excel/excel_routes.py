@@ -10,7 +10,7 @@ from flask import (
 )
 from config import Config
 from services.excel.excel_service import ExcelService
-from security.decorators import login_required, role_required
+from security.decorators import login_required, permission_required
 
 excel_bp = Blueprint(
     "excel",
@@ -20,7 +20,8 @@ excel_bp = Blueprint(
 
 @excel_bp.route("/")
 @login_required
-@role_required("admin", "manager")
+@login_required
+@permission_required("reports.export")
 def index():
     document_count = ExcelService.get_document_count()
     return render_template(
@@ -111,7 +112,8 @@ def import_excel():
 
 @excel_bp.route("/export-data")
 @login_required
-@role_required("admin", "manager")
+@login_required
+@permission_required("reports.export")
 def export_data():
     """خروجی اکسل از داده‌های موجود"""
     import os

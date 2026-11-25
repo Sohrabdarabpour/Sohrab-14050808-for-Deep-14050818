@@ -3,7 +3,7 @@
 from flask import render_template
 
 from routes.reports import reports_bp
-from security.decorators import role_required
+from security.decorators import login_required, permission_required
 
 #: دسته‌بندی گزارش‌ها — تنها منبع حقیقت برای صفحه‌ی فهرست
 REPORT_CATALOG = (
@@ -123,7 +123,8 @@ REPORT_CATALOG = (
 
 
 @reports_bp.route("/")
-@role_required("admin", "manager", "supervisor")
+@login_required
+@permission_required("reports.view")
 def reports_index():
     """صفحه‌ی فهرست گزارش‌ها."""
     total = sum(len(group["items"]) for group in REPORT_CATALOG)

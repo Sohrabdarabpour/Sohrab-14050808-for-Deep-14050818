@@ -8,9 +8,12 @@ from flask import (
 
 from database.connection import get_connection
 from helpers.date_helper import DateHelper, now_tehran_str
+from security.decorators import (
+    current_permissions, has_permission, has_any_permission,
+)
 from services.work_package import (
-    wp_alarm_service, wp_bulk_service, wp_event_service, wp_excel_service,
-    wp_list_service, wp_service, wp_sla_service,
+    wp_access_service, wp_alarm_service, wp_bulk_service, wp_event_service,
+    wp_excel_service, wp_list_service, wp_service, wp_sla_service,
 )
 
 from . import work_package_bp
@@ -19,15 +22,8 @@ from . import work_package_bp
 logger = logging.getLogger(__name__)
 
 
-PRIVILEGED_ROLES = ("admin", "manager", "supervisor", "doc_controller")
-
-
 def _uid():
     return session.get("user_id")
-
-
-def _role():
-    return session.get("role", "expert")
 
 
 # ============================================================
@@ -42,25 +38,10 @@ def view(package_id):
     if not package:
         abort(404)
 
-    # دسترسی
-    has_access = (
-        _role() in PRIVILEGED_ROLES
-        or package.get("registered_by") == _uid()
-    )
-    if not has_access:
-        conn = get_connection()
-        try:
-            r = conn.execute("""
-                SELECT 1 FROM document_package_assignments
-                WHERE package_id = ? AND to_user_id = ?
-                LIMIT 1
-            """, (package_id, _uid())).fetchone()
-            if r:
-                has_access = True
-        finally:
-            conn.close()
-
-    if not has_access:
+    # ★ دسترسی بر اساس سرویس مرکزی — کارشناس فقط کارهای خودش،
+    #   سرپرست کارهای کارشناسانش، مدیر همه.
+    permissions = current_permissions()
+    if not wp_access_service.can_view_package(_uid(), package, permissions):
         abort(403)
 
     # ★ وضعیت گرافیکی مهلت پاسخ — قبل از تبدیل تاریخ‌ها به شمسی محاسبه می‌شود
@@ -245,6 +226,13 @@ def list_packages():
     per_page = 30
     offset = (page - 1) * per_page
 
+    # ★ دامنه‌ی دید کاربر — همان قاعده برای فهرست، آمار و شمارش
+    viewer_id = _uid()
+    permissions = current_permissions()
+    scope_fragment, scope_params = wp_access_service.scope_sql(
+        viewer_id, permissions
+    )
+
     conn = get_connection()
     try:
         where_sql, params = wp_list_service.build_where(
@@ -255,6 +243,8 @@ def list_packages():
             date_from=date_from,
             date_to=date_to,
             contractor_id=contractor_id,
+            viewer_id=viewer_id,
+            permissions=permissions,
         )
 
         total = wp_list_service.count_packages(conn, where_sql, params)
@@ -263,20 +253,22 @@ def list_packages():
             limit=per_page, offset=offset,
         )
 
-        # ★ آمار کلی — مستقل از فیلتر تا نمای کلی حفظ شود
-        stat_rows = conn.execute("""
+        # ★ آمار کلی — مستقل از فیلتر ولی محدود به دامنه‌ی دید کاربر
+        stat_rows = conn.execute(f"""
             SELECT p.stage, COUNT(*) AS c,
                    SUM(CASE WHEN p.is_overdue = 1 THEN 1 ELSE 0 END) AS overdue
             FROM document_packages p
+            WHERE {scope_fragment}
             GROUP BY p.stage
-        """).fetchall()
+        """, scope_params).fetchall()
 
         # ★ بایگانی با همان شرط فیلتر scope=archived محاسبه می‌شود
         #   (مرحله‌ی archived یا ثبت archived_at) تا آمار با فهرست هم‌خوان بماند.
         archived_count = conn.execute(
-            "SELECT COUNT(*) AS c FROM document_packages "
-            "WHERE stage = ? OR archived_at IS NOT NULL",
-            (wp_service.Stage.ARCHIVED,),
+            "SELECT COUNT(*) AS c FROM document_packages p "
+            f"WHERE (p.stage = ? OR p.archived_at IS NOT NULL) "
+            f"AND {scope_fragment}",
+            [wp_service.Stage.ARCHIVED] + scope_params,
         ).fetchone()["c"]
 
         # ★ پیمانکاران برای فیلتر
@@ -344,6 +336,9 @@ def list_packages():
         date_to=date_to,
         contractor_id=contractor_id,
         contractors=[dict(r) for r in contractor_rows],
+        visibility_label=wp_access_service.visibility_label(
+            viewer_id, permissions
+        ),
     )
 
 
@@ -401,6 +396,8 @@ def export_excel():
         date_from=filters["date_from"],
         date_to=filters["date_to"],
         contractor_id=filters["contractor_id"],
+        viewer_id=_uid(),
+        permissions=current_permissions(),
     )
 
     conn = get_connection()
@@ -450,6 +447,8 @@ def print_list():
         date_from=filters["date_from"],
         date_to=filters["date_to"],
         contractor_id=filters["contractor_id"],
+        viewer_id=_uid(),
+        permissions=current_permissions(),
     )
 
     conn = get_connection()
@@ -490,7 +489,7 @@ def bulk_action():
     if not _uid():
         return redirect(url_for("auth.login"))
 
-    if _role() not in wp_bulk_service.BULK_ROLES:
+    if not has_permission("wp.bulk"):
         return (
             render_template(
                 "work_package/bulk_result.html",

@@ -4,6 +4,10 @@
 منطق خواندن/نوشتن در database/repositories/ است.
 """
 
+# ═══════ ★★★ نقش و دسترسی (سیستم جدید) ★★★ ═══════
+from . import roles
+from . import user_roles
+
 # ═══════ جداول قدیمی ═══════
 from . import users
 from . import document_statuses
@@ -52,6 +56,10 @@ from . import document_package_alarms
 
 
 TABLES = [
+    # --- ★★★ نقش و دسترسی (سیستم جدید) ★★★ ---
+    roles,
+    user_roles,
+
     # --- جداول پایه (ترتیب وابستگی) ---
     users,
     document_statuses,

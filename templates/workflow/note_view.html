@@ -149,8 +149,8 @@
             </button>
             {% endif %}
 
-            {# ★★★ دکمه «تایید و ارسال به مرحله بعد» فقط برای غیر-کارشناس ★★★ #}
-            {% if can_approve_note(note.id) and not is_final_step(note.id) and current_user.role != 'expert' %}
+            {# ★★★ دکمه «تایید و ارسال به مرحله بعد» فقط برای دارندگان مجوز ارجاع ★★★ #}
+            {% if can_approve_note(note.id) and not is_final_step(note.id) and has_permission('docs.assign') %}
             <button type="button"
                     class="wn-btn wn-btn-approve"
                     onclick="approveWithAssignee()">

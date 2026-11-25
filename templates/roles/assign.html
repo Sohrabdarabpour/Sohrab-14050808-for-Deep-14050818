@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}تخصیص نقش{% endblock %}
+{% block body_class %}page-roles{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/roles/roles.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="rl-wrap">
+
+    {# ============================================
+       هدر
+       ============================================ #}
+    <div class="rl-header">
+        <div class="rl-header-info">
+            <div class="rl-header-icon">
+                <i class="fa-solid fa-user-check"></i>
+            </div>
+            <div class="rl-header-text">
+                <h1 class="rl-title">تخصیص نقش به کاربران</h1>
+                <p class="rl-subtitle">
+                    به هر کاربر یک یا چند نقش بدهید؛ سطح دسترسی او از مجموع
+                    مجوزهای همان نقش‌ها ساخته می‌شود.
+                </p>
+            </div>
+        </div>
+
+        <div class="rl-header-actions">
+            <a href="{{ url_for('roles.list_roles') }}" class="rl-btn rl-btn-ghost">
+                <i class="fa-solid fa-user-shield"></i>
+                تعریف نقش‌ها
+            </a>
+        </div>
+    </div>
+
+    {# ============================================
+       نوار جستجو
+       ============================================ #}
+    <div class="rl-toolbar">
+        <form method="GET" class="rl-search-form">
+            <div class="rl-search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" name="q" value="{{ search }}"
+                       class="rl-search-input"
+                       placeholder="جستجوی نام یا نام کاربری...">
+                {% if search %}
+                <a href="{{ url_for('roles.assign_roles') }}"
+                   class="rl-search-clear" title="پاک کردن">
+                    <i class="fa-solid fa-xmark"></i>
+                </a>
+                {% endif %}
+            </div>
+        </form>
+
+        <div class="rl-toolbar-count">
+            <i class="fa-solid fa-users"></i>
+            {{ users|length|fa_digits }} کاربر
+        </div>
+    </div>
+
+    {# ============================================
+       جدول کاربران
+       ============================================ #}
+    {% if users %}
+    <form method="POST" action="{{ url_for('roles.bulk_assign') }}"
+          id="bulkAssignForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="rl-table-wrap">
+            <table class="rl-table">
+                <thead>
+                    <tr>
+                        <th class="rl-col-check">
+                            <input type="checkbox" id="checkAllUsers"
+                                   aria-label="انتخاب همه">
+                        </th>
+                        <th>کاربر</th>
+                        <th>دپارتمان</th>
+                        <th>نقش‌های فعلی</th>
+                        <th class="rl-col-actions">تخصیص نقش</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr class="{% if not u.is_active %}is-inactive{% endif %}">
+                        <td class="rl-col-check">
+                            <input type="checkbox" name="user_ids"
+                                   value="{{ u.id }}" class="rl-user-check"
+                                   aria-label="انتخاب {{ u.full_name }}">
+                        </td>
+
+                        <td>
+                            <div class="rl-user-cell">
+                                <div class="rl-user-avatar">
+                                    <i class="fa-solid fa-user"></i>
+                                </div>
+                                <div class="rl-user-text">
+                                    <strong>{{ u.full_name or u.username }}</strong>
+                                    <small dir="ltr">{{ u.username }}</small>
+                                </div>
+                                {% if not u.is_active %}
+                                <span class="rl-tag is-muted">غیرفعال</span>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td>
+                            <span class="rl-dept">{{ u.department_title or '—' }}</span>
+                        </td>
+
+                        <td>
+                            <div class="rl-user-roles">
+                                {% for role in u.roles %}
+                                <span class="rl-role-pill"
+                                      style="--pill-color: {{ role.color or '#1b698b' }};">
+                                    {{ role.title }}
+                                    {% if role.is_primary %}
+                                    <i class="fa-solid fa-star" title="نقش اصلی"></i>
+                                    {% endif %}
+                                </span>
+                                {% else %}
+                                <span class="rl-tag is-muted">بدون نقش</span>
+                                {% endfor %}
+                            </div>
+                        </td>
+
+                        <td class="rl-col-actions">
+                            <button type="button"
+                                    class="rl-btn rl-btn-sm rl-btn-ghost"
+                                    data-assign-user="{{ u.id }}"
+                                    data-assign-name="{{ u.full_name or u.username }}"
+                                    data-assign-roles="{{ u.role_ids|join(',') }}"
+                                    data-assign-primary="{{ u.primary_role_id or '' }}">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                                ویرایش
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {# ---- نوار تخصیص گروهی ---- #}
+        <div class="rl-bulk-bar">
+            <div class="rl-bulk-info">
+                <i class="fa-solid fa-layer-group"></i>
+                <span><strong id="bulkCount">۰</strong> کاربر انتخاب شده</span>
+            </div>
+            <div class="rl-bulk-controls">
+                <select name="role_id" class="rl-select" required>
+                    <option value="">— انتخاب نقش —</option>
+                    {% for role in roles %}
+                    <option value="{{ role.id }}">{{ role.title }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="rl-btn rl-btn-primary"
+                        onclick="return confirm('این نقش به کاربران انتخاب‌شده افزوده شود؟');">
+                    <i class="fa-solid fa-plus"></i>
+                    افزودن نقش
+                </button>
+            </div>
+        </div>
+    </form>
+
+    {# ============================================
+       مودال تخصیص نقش یک کاربر
+       ============================================ #}
+    <div class="rl-modal" id="assignModal" hidden>
+        <div class="rl-modal-backdrop" data-modal-close></div>
+        <div class="rl-modal-box" role="dialog" aria-modal="true"
+             aria-labelledby="assignModalTitle">
+            <header class="rl-modal-head">
+                <div class="rl-modal-title">
+                    <i class="fa-solid fa-user-gear"></i>
+                    <span id="assignModalTitle">تخصیص نقش</span>
+                </div>
+                <button type="button" class="rl-modal-x" data-modal-close
+                        aria-label="بستن">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </header>
+
+            <form method="POST" id="assignModalForm" action="#">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="rl-modal-body">
+                    <p class="rl-modal-user">
+                        نقش‌های <strong id="assignModalUser">—</strong>
+                    </p>
+
+                    <div class="rl-assign-grid" id="assignModalRoles">
+                        {% for role in roles %}
+                        <label class="rl-assign-item"
+                               data-role-id="{{ role.id }}">
+                            <input type="checkbox" name="role_ids"
+                                   value="{{ role.id }}">
+                            <span class="rl-assign-box">
+                                <i class="fa-solid fa-check"></i>
+                            </span>
+                            <span class="rl-assign-text">
+                                <strong style="color: {{ role.color or '#1b698b' }};">
+                                    {{ role.title }}
+                                </strong>
+                                <small>{{ role.permissions|length|fa_digits }} مجوز</small>
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </div>
+
+                    <div class="rl-field">
+                        <label for="assignModalPrimary">نقش اصلی</label>
+                        <select name="primary_role_id" id="assignModalPrimary"
+                                class="rl-select">
+                            <option value="">— تعیین خودکار —</option>
+                            {% for role in roles %}
+                            <option value="{{ role.id }}">{{ role.title }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="rl-hint">
+                            نقش اصلی، مقدار قدیمی «نقش کاربر» را هم به‌روز می‌کند.
+                        </small>
+                    </div>
+                </div>
+
+                <footer class="rl-modal-foot">
+                    <button type="submit" class="rl-btn rl-btn-primary">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        ذخیره نقش‌ها
+                    </button>
+                    <button type="button" class="rl-btn rl-btn-ghost"
+                            data-modal-close>
+                        انصراف
+                    </button>
+                </footer>
+            </form>
+        </div>
+    </div>
+
+    {% else %}
+
+    {# ===== حالت خالی ===== #}
+    <div class="rl-empty">
+        <div class="rl-empty-icon">
+            <i class="fa-solid fa-user-slash"></i>
+        </div>
+        <h3>کاربری یافت نشد</h3>
+        <p>عبارت جستجو را تغییر دهید یا همه‌ی کاربران را ببینید.</p>
+        <a href="{{ url_for('roles.assign_roles') }}" class="rl-btn rl-btn-primary">
+            نمایش همه کاربران
+        </a>
+    </div>
+
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pages/roles/assign.js') }}"></script>
+{% endblock %}

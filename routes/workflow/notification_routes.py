@@ -13,16 +13,21 @@ from flask import (
 
 from . import notification_bp
 from services.workflow import NotificationService
-from security.decorators import login_required
+from services.roles import role_service
+from security.decorators import login_required, current_role_codes
 
 
 # ============================================================
 # ★ کمکی — کاربر جاری
 # ============================================================
 def _user():
+    """کاربر جاری — نقش اصلی از جدول نقش‌های جدید خوانده می‌شود."""
+    codes = sorted(current_role_codes())
+    primary = role_service.primary_role_code(session.get("user_id"))
     return {
         "id": session.get("user_id"),
-        "role": session.get("role"),
+        "role": primary or (codes[0] if codes else None),
+        "roles": codes,
         "full_name": session.get("full_name"),
     }
 

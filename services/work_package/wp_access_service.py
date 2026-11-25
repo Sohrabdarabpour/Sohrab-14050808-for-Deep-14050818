@@ -1,0 +1,159 @@
+"""سرویس دامنه‌ی دید پکیج‌های سند — منبع واحد حقیقت.
+
+قاعده‌ی دسترسی:
+    * **کارشناس** (``wp.view.own``): فقط پکیج‌هایی که به او ارجاع شده یا
+      خودش ثبت کرده است.
+    * **سرپرست** (``wp.view.department``): کارهای خودش به‌علاوه‌ی کارهای
+      همه‌ی کارشناسان تحت نظارتش.
+    * **مدیر/کنترل مستندات** (``wp.view.all``): همه‌ی پکیج‌ها بدون محدودیت.
+
+این ماژول هم برای صفحه‌ی فهرست و هم برای صفحه‌ی نمایش و هم برای
+خروجی‌های اکسل/چاپ استفاده می‌شود تا هیچ مسیری از فیلتر جا نیفتد.
+"""
+
+from database.connection import get_connection
+from services.roles import role_service
+
+#: مجوزهای مربوط به دامنه‌ی دید پکیج
+SCOPE_PERMISSIONS = ("wp.view.all", "wp.view.department", "wp.view.own")
+
+
+def _supervisor_children(user_id):
+    """شناسه‌ی کارشناسانی که تحت نظارت این سرپرست هستند.
+
+    دو مسیر تشخیص داده می‌شود:
+        ۱. ``users.supervisor_id`` که صریحاً همان سرپرست را نشان می‌دهد.
+        ۲. ``departments.supervisor_id`` که سرپرستِ کل یک دپارتمان است؛
+           در این حالت همه‌ی اعضای آن دپارتمان زیرمجموعه‌اند.
+    """
+    connection = get_connection()
+    try:
+        ids = set()
+
+        # ── مسیر ۱: سرپرست مستقیم ──
+        for row in connection.execute(
+            "SELECT id FROM users WHERE supervisor_id = ?", (user_id,)
+        ).fetchall():
+            ids.add(row["id"])
+
+        # ── مسیر ۲: سرپرست دپارتمان ──
+        dept_rows = connection.execute(
+            "SELECT id FROM departments WHERE supervisor_id = ?", (user_id,)
+        ).fetchall()
+        for dept in dept_rows:
+            for row in connection.execute(
+                "SELECT id FROM users WHERE department_id = ?", (dept["id"],)
+            ).fetchall():
+                ids.add(row["id"])
+
+        ids.discard(user_id)
+        return ids
+    finally:
+        connection.close()
+
+
+def visible_user_ids(user_id, permissions=None):
+    """شناسه‌ی کاربرانی که کارهایشان برای این کاربر دیدنی است.
+
+    Returns:
+        ``None`` یعنی بدون محدودیت (همه‌ی پکیج‌ها).
+        در غیر این صورت یک ``set`` از شناسه‌ی کاربران.
+    """
+    if not user_id:
+        return set()
+
+    perms = permissions if permissions is not None else role_service.user_permissions(user_id)
+
+    if "wp.view.all" in perms:
+        return None
+
+    visible = {user_id}
+
+    if "wp.view.department" in perms:
+        visible |= _supervisor_children(user_id)
+
+    return visible
+
+
+def has_full_visibility(user_id, permissions=None):
+    """آیا کاربر همه‌ی پکیج‌ها را می‌بیند؟"""
+    perms = permissions if permissions is not None else role_service.user_permissions(user_id)
+    return "wp.view.all" in perms
+
+
+# ════════════════════════════════════════════════════════════
+# شرط SQL برای فیلتر فهرست
+# ════════════════════════════════════════════════════════════
+def scope_sql(user_id, permissions=None):
+    """برگرداندن ``(where_fragment, params)`` برای محدود کردن فهرست پکیج‌ها.
+
+    پکیج دیدنی است اگر:
+        * ثبت‌کننده‌اش خود کاربر (یا یکی از زیرمجموعه‌ها) باشد، یا
+        * ارجاعی به یکی از کاربران دیدنی داشته باشد.
+    """
+    visible = visible_user_ids(user_id, permissions)
+    if visible is None:
+        return "1=1", []
+
+    if not visible:
+        return "1=0", []
+
+    ids = sorted(visible)
+    marks = ",".join("?" * len(ids))
+    fragment = (
+        f"(p.registered_by IN ({marks}) "
+        f"OR EXISTS (SELECT 1 FROM document_package_assignments a "
+        f"WHERE a.package_id = p.id AND a.to_user_id IN ({marks})))"
+    )
+    return fragment, ids + ids
+
+
+def can_view_package(user_id, package, permissions=None):
+    """آیا این کاربر اجازه‌ی دیدن این پکیج را دارد؟"""
+    if not user_id or not package:
+        return False
+
+    visible = visible_user_ids(user_id, permissions)
+    if visible is None:
+        return True
+
+    package_id = package.get("id") if isinstance(package, dict) else package["id"]
+    registered_by = (
+        package.get("registered_by") if isinstance(package, dict)
+        else package["registered_by"]
+    )
+
+    if registered_by in visible:
+        return True
+
+    connection = get_connection()
+    try:
+        row = connection.execute(
+            "SELECT 1 FROM document_package_assignments "
+            "WHERE package_id = ? AND to_user_id IN "
+            f"({','.join('?' * len(visible))}) LIMIT 1",
+            [package_id] + sorted(visible),
+        ).fetchone()
+        return row is not None
+    finally:
+        connection.close()
+
+
+def visibility_label(user_id, permissions=None):
+    """برچسب فارسی دامنه‌ی دید — برای نمایش در فهرست."""
+    perms = permissions if permissions is not None else role_service.user_permissions(user_id)
+    if "wp.view.all" in perms:
+        return "همه پکیج‌ها"
+    if "wp.view.department" in perms:
+        return "کارهای من و کارشناسان تحت نظارت"
+    return "فقط کارهای ارجاع‌شده به من"
+
+
+__all__ = [
+    "SCOPE_PERMISSIONS",
+    "visible_user_ids",
+    "has_full_visibility",
+    "scope_sql",
+    "can_view_package",
+    "visibility_label",
+]

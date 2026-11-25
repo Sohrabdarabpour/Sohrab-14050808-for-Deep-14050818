@@ -4,6 +4,7 @@ from flask import (
 )
 from . import project_roles_bp
 from services.project_roles import ProjectRoleService
+from security.decorators import has_permission
 
 
 # ================================================================
@@ -15,7 +16,7 @@ def _require_login():
 
 
 def _require_admin():
-    if session.get("role") not in ("admin", "manager"):
+    if not has_permission("system.roles"):
         flash("دسترسی غیرمجاز", "danger")
         return redirect(url_for("main.index"))
     return None

@@ -27,6 +27,7 @@ EXPECTED_BLUEPRINTS = {
     "project_roles",
     "projects",
     "reports",
+    "roles",
     "search",
     "work_package",
     "workflow",

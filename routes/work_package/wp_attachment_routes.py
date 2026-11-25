@@ -9,7 +9,10 @@ from flask import (
 from urllib.parse import quote
 
 from database.connection import get_connection
-from services.work_package import wp_attachment_service, wp_event_service
+from security.decorators import current_permissions, has_permission
+from services.work_package import (
+    wp_access_service, wp_attachment_service, wp_event_service,
+)
 
 from . import work_package_bp
 
@@ -18,30 +21,21 @@ def _uid():
     return session.get("user_id")
 
 
-def _role():
-    return session.get("role", "expert")
-
-
 def _can_access(package_id):
-    """بررسی دسترسی به سند."""
+    """بررسی دسترسی به سند — بر اساس سرویس مرکزی دامنه‌ی دید."""
     if not _uid():
         return False
-    if _role() in ("admin", "manager", "supervisor", "doc_controller"):
-        return True
     conn = get_connection()
     try:
         row = conn.execute(
-            "SELECT registered_by FROM document_packages WHERE id = ?",
+            "SELECT id, registered_by FROM document_packages WHERE id = ?",
             (package_id,),
         ).fetchone()
-        if row and row["registered_by"] == _uid():
-            return True
-        r = conn.execute("""
-            SELECT 1 FROM document_package_assignments
-            WHERE package_id = ? AND to_user_id = ?
-            LIMIT 1
-        """, (package_id, _uid())).fetchone()
-        return bool(r)
+        if not row:
+            return False
+        return wp_access_service.can_view_package(
+            _uid(), dict(row), current_permissions()
+        )
     finally:
         conn.close()
 
@@ -226,8 +220,8 @@ def delete_attachment(attachment_id):
     if not _can_access(attachment["package_id"]):
         return jsonify({"ok": False, "error": "forbidden"}), 403
 
-    # فقط آپلودکننده یا ادمین
-    if (_role() not in ("admin", "manager")
+    # فقط آپلودکننده یا دارنده‌ی مجوز ویرایش پکیج
+    if (not has_permission("wp.edit")
             and attachment.get("uploaded_by") != _uid()):
         return jsonify({"ok": False, "error": "forbidden"}), 403
 

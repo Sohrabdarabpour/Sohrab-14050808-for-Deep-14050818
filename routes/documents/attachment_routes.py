@@ -14,6 +14,7 @@ from flask import (
 
 from config import Config
 from database.connection import get_connection
+from security.decorators import has_any_permission, has_permission
 from services.documents import event_service, storage_service
 
 from .bp import documents_bp
@@ -26,8 +27,9 @@ def _current_user_id():
     return session.get("user_id")
 
 
-def _current_role():
-    return session.get("role", "expert")
+def _has_wide_doc_access():
+    """آیا کاربر جاری اجازه‌ی دیدن اسناد فراتر از خودش را دارد؟"""
+    return has_any_permission("wp.view.all", "wp.view.department")
 
 
 def _get_document(document_id):
@@ -41,11 +43,11 @@ def _get_document(document_id):
         connection.close()
 
 
-def _can_access_document(doc, user_id, role):
-    """دسترسی: ادمین/مدیر/سرپرست/کنترل‌مستندات، ثبت‌کننده، یا مسئول ارجاع فعال."""
+def _can_access_document(doc, user_id, wide=False):
+    """دسترسی: دارندگان مجوز گسترده، ثبت‌کننده، یا مسئول ارجاع فعال."""
     if not doc or not user_id:
         return False
-    if role in ("admin", "manager", "supervisor", "doc_controller"):
+    if wide:
         return True
     if doc.get("registered_by") == user_id:
         return True
@@ -71,7 +73,7 @@ def _require_access_to_document(document_id):
     doc = _get_document(document_id)
     if not doc:
         abort(404)
-    if not _can_access_document(doc, _current_user_id(), _current_role()):
+    if not _can_access_document(doc, _current_user_id(), _has_wide_doc_access()):
         abort(403)
     return doc
 
@@ -83,7 +85,7 @@ def _require_access_to_attachment(attachment_id):
     if not attachment:
         abort(404)
     doc = _get_document(attachment["document_id"])
-    if not _can_access_document(doc, _current_user_id(), _current_role()):
+    if not _can_access_document(doc, _current_user_id(), _has_wide_doc_access()):
         abort(403)
     return attachment, doc
 
@@ -255,7 +257,7 @@ def delete_attachment(attachment_id):
     attachment, doc = _require_access_to_attachment(attachment_id)
     user_id = _current_user_id()
     
-    if _current_role() not in ("admin", "manager") \
+    if not has_permission("docs.assign") \
             and attachment.get("uploaded_by") != user_id \
             and doc.get("registered_by") != user_id:
         abort(403)

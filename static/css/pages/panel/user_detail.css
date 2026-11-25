@@ -292,6 +292,16 @@
         font-size: clamp(.72rem, .82vw, .78rem);
         font-weight: 700;
         border: 1px solid transparent;
+
+        /* ★ رنگ بج از خودِ نقش می‌آید (ستون color در جدول roles) */
+        --ud-role-color: var(--ud-primary, #1b698b);
+        margin-inline-end: 6px;
+    }
+
+    .page-user-detail .ud-profile-role:not(.ud-gender-male):not(.ud-gender-female) {
+        background: color-mix(in srgb, var(--ud-role-color) 10%, #ffffff);
+        color: color-mix(in srgb, var(--ud-role-color) 82%, #000000);
+        border-color: color-mix(in srgb, var(--ud-role-color) 26%, #ffffff);
     }
 
     .page-user-detail .ud-profile-role i {
@@ -504,6 +514,21 @@
         transform: translateY(-2px);
         box-shadow: 0 6px 18px rgba(91, 155, 181, .30);
         color: #fff;
+    }
+
+    /* ★ دکمه‌ی تخصیص نقش */
+    .page-user-detail .ud-roles-btn {
+        background: #ffffff;
+        border: 1.5px solid #cce2f3;
+        color: #1b698b;
+        box-shadow: 0 2px 10px rgba(27, 105, 139, .10);
+    }
+
+    .page-user-detail .ud-roles-btn:hover {
+        background: #1b698b;
+        border-color: #1b698b;
+        color: #ffffff;
+        box-shadow: 0 6px 18px rgba(27, 105, 139, .26);
     }
 
     /* ============================================

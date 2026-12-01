@@ -201,18 +201,18 @@ class DepartmentService:
         connection = get_connection()
         try:
             rows = connection.execute("""
-                SELECT DISTINCT date_received
-                FROM documents
+                SELECT DISTINCT package_year
+                FROM document_packages
                 WHERE department_id = ?
-                  AND date_received IS NOT NULL
-                  AND date_received != ''
+                  AND package_year IS NOT NULL
             """, (department_id,)).fetchall()
 
             years = set()
             for row in rows:
-                year = DepartmentService._to_jalali_year(row["date_received"])
-                if year:
-                    years.add(year)
+                try:
+                    years.add(int(row["package_year"]))
+                except (ValueError, TypeError):
+                    continue
 
             return sorted(years, reverse=True)
 
@@ -229,7 +229,7 @@ class DepartmentService:
                 if year_range:
                     rows = connection.execute("""
                         SELECT DISTINCT date_received
-                        FROM documents
+                        FROM document_packages
                         WHERE department_id = ?
                           AND date_received IS NOT NULL
                           AND date_received != ''
@@ -241,7 +241,7 @@ class DepartmentService:
             else:
                 rows = connection.execute("""
                     SELECT DISTINCT date_received
-                    FROM documents
+                    FROM document_packages
                     WHERE department_id = ?
                       AND date_received IS NOT NULL
                       AND date_received != ''
@@ -324,15 +324,15 @@ class DepartmentService:
 
                     (
                         SELECT COUNT(*)
-                        FROM documents docs
+                        FROM document_packages docs
                         WHERE docs.department_id = d.id
                     ) AS documents_count,
 
                     (
-                        SELECT COUNT(DISTINCT docs.user_id)
-                        FROM documents docs
+                        SELECT COUNT(DISTINCT docs.current_expert_id)
+                        FROM document_packages docs
                         WHERE docs.department_id = d.id
-                        AND docs.user_id IS NOT NULL
+                        AND docs.current_expert_id IS NOT NULL
                     ) AS active_experts_count
 
                 FROM departments d
@@ -390,16 +390,16 @@ class DepartmentService:
 
                     (
                         SELECT COUNT(*)
-                        FROM documents docs
+                        FROM document_packages docs
                         WHERE docs.department_id = d.id
                         {docs_date_clause}
                     ) AS documents_count,
 
                     (
-                        SELECT COUNT(DISTINCT docs.user_id)
-                        FROM documents docs
+                        SELECT COUNT(DISTINCT docs.current_expert_id)
+                        FROM document_packages docs
                         WHERE docs.department_id = d.id
-                        AND docs.user_id IS NOT NULL
+                        AND docs.current_expert_id IS NOT NULL
                         {docs_date_clause}
                     ) AS active_experts_count
 
@@ -591,7 +591,7 @@ class DepartmentService:
 
             documents_count = connection.execute("""
                 SELECT COUNT(*) AS count
-                FROM documents
+                FROM document_packages
                 WHERE department_id = ?
             """, (department_id,)).fetchone()["count"]
 
@@ -648,8 +648,8 @@ class DepartmentService:
                     u.is_active,
                     (
                         SELECT COUNT(*)
-                        FROM documents d
-                        WHERE d.user_id = u.id
+                        FROM document_packages d
+                        WHERE d.current_expert_id = u.id
                           AND d.department_id = u.department_id
                           {year_clause}
                     ) AS documents_count
@@ -669,20 +669,20 @@ class DepartmentService:
             # --------------------------------------------------
             status_rows = connection.execute(f"""
                 SELECT
-                    d.user_id,
+                    d.current_expert_id AS user_id,
                     s.id    AS status_id,
                     s.title AS status_title,
                     s.code  AS status_code,
                     s.color AS status_color,
                     COUNT(d.id) AS count
-                FROM documents d
+                FROM document_packages d
                 INNER JOIN document_statuses s
                     ON d.status_id = s.id
                 WHERE d.department_id = ?
-                  AND d.user_id IN ({placeholders})
+                  AND d.current_expert_id IN ({placeholders})
                   {year_clause}
                 GROUP BY
-                    d.user_id,
+                    d.current_expert_id,
                     s.id,
                     s.title,
                     s.code,
@@ -744,486 +744,6 @@ class DepartmentService:
                 result.append(member_dict)
 
             return result
-
-        finally:
-            connection.close()
-
-    # ============================================================
-    # ★ EXPERT BREAKDOWN — تفکیک کارهای در دست بررسی کارشناس
-    # ============================================================
-
-    @staticmethod
-    def get_expert_breakdown(expert_id, department_id, date_ranges=None):
-        """
-        ★ دریافت تفکیک کارهای «در دست بررسی» کارشناس
-
-        ★ موقتاً از ساختار TEXT استفاده می‌کند
-        ★ بعداً می‌توان به ساختار شناسه‌ای سوییچ کرد
-        """
-        connection = get_connection()
-
-        try:
-            # ۰) بررسی ساختار دیتابیس
-            all_tables = [
-                row["name"] for row in connection.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table'"
-                ).fetchall()
-            ]
-
-            doc_columns = [
-                row["name"] for row in connection.execute(
-                    "PRAGMA table_info(documents)"
-                ).fetchall()
-            ]
-
-            has_groups_table = "document_groups" in all_tables
-            has_subgroups_table = "document_subgroups" in all_tables
-
-            has_group_col = "group_id" in doc_columns
-            has_subgroup_col = "subgroup_id" in doc_columns
-
-            has_group_text = "document_group" in doc_columns
-            has_subgroup_text = "sub_group" in doc_columns
-
-            # ۱) بازه تاریخ
-            if date_ranges:
-                or_clauses = " OR ".join([
-                    "(d.date_received >= ? AND d.date_received < ?)"
-                    for _ in date_ranges
-                ])
-                date_clause = f"AND ({or_clauses})"
-                date_params = []
-                for r in date_ranges:
-                    date_params.extend([r[0], r[1]])
-            else:
-                date_clause = ""
-                date_params = []
-
-            # ۲) جمع کل (فقط کارهای در دست بررسی)
-            total_row = connection.execute(f"""
-                SELECT COUNT(*) AS count
-                FROM documents d
-                INNER JOIN document_statuses s
-                    ON d.status_id = s.id
-                WHERE d.user_id = ?
-                AND d.department_id = ?
-                AND s.code = 'in_progress'
-                {date_clause}
-            """, [expert_id, department_id] + date_params).fetchone()
-
-            total_count = int(total_row["count"] or 0)
-
-            # ============================================================
-            # ★★★ موقتاً: همیشه از ساختار TEXT استفاده کن ★★★
-            # ============================================================
-            # if has_groups_table and has_group_col:
-            #     return DepartmentService._get_breakdown_new_structure(
-            #         connection=connection,
-            #         expert_id=expert_id,
-            #         department_id=department_id,
-            #         date_clause=date_clause,
-            #         date_params=date_params,
-            #         total_count=total_count,
-            #         has_subgroups_table=has_subgroups_table,
-            #         has_subgroup_col=has_subgroup_col,
-            #     )
-
-            # ۴) ساختار TEXT
-            return DepartmentService._get_breakdown_text_structure(
-                connection=connection,
-                expert_id=expert_id,
-                department_id=department_id,
-                date_clause=date_clause,
-                date_params=date_params,
-                total_count=total_count,
-                has_group_text=has_group_text,
-                has_subgroup_text=has_subgroup_text,
-            )
-
-        finally:
-            connection.close()
-        # ============================================================
-        # ★ BREAKDOWN — ساختار جدید (با جدول)
-        # ============================================================
-
-    @staticmethod
-    # def _get_breakdown_new_structure(
-    #     connection, expert_id, department_id,
-    #     date_clause, date_params, total_count,
-    #     has_subgroups_table, has_subgroup_col,
-    # ):
-    #     """
-    #     ★ ساختار جدید: با جدول document_groups و document_subgroups
-    #     + جدول واسط subgroup_departments
-    #     """
-
-    #     # ۱) لیست گروه‌ها (فقط فعال‌ها)
-    #     groups = connection.execute("""
-    #         SELECT id, title, code, color
-    #         FROM document_groups
-    #         WHERE is_active = 1
-    #         ORDER BY sort_order ASC, id ASC
-    #     """).fetchall()
-    #     groups_list = [dict(g) for g in groups]
-
-    #     # ۲) لیست زیرگروه‌ها (فقط فعال‌ها) + گروه مربوطه
-    #     subgroups_list = []
-    #     if has_subgroups_table:
-    #         try:
-    #             subgroups = connection.execute("""
-    #                 SELECT
-    #                     sg.id,
-    #                     sg.group_id,
-    #                     sg.title,
-    #                     sg.code,
-    #                     sg.color,
-    #                     sg.days_review
-    #                 FROM document_subgroups sg
-    #                 WHERE sg.is_active = 1
-    #                 ORDER BY sg.sort_order ASC, sg.id ASC
-    #             """).fetchall()
-    #             subgroups_list = [dict(s) for s in subgroups]
-    #         except Exception:
-    #             subgroups_list = []
-
-    #     # ۳) شمارش گروه‌ها (فقط کارهای در دست بررسی)
-    #     group_counts_rows = connection.execute(f"""
-    #         SELECT d.group_id AS gid, COUNT(d.id) AS count
-    #         FROM documents d
-    #         INNER JOIN document_statuses s
-    #             ON d.status_id = s.id
-    #         WHERE d.user_id = ?
-    #           AND d.department_id = ?
-    #           AND s.code = 'in_progress'
-    #           {date_clause}
-    #         GROUP BY d.group_id
-    #     """, [expert_id, department_id] + date_params).fetchall()
-
-    #     group_counts = {
-    #         row["gid"]: int(row["count"] or 0)
-    #         for row in group_counts_rows
-    #     }
-
-    #     # ۴) شمارش زیرگروه‌ها (فقط کارهای در دست بررسی)
-    #     subgroup_counts = {}
-    #     if has_subgroup_col:
-    #         subgroup_counts_rows = connection.execute(f"""
-    #             SELECT d.subgroup_id AS sgid, COUNT(d.id) AS count
-    #             FROM documents d
-    #             INNER JOIN document_statuses s
-    #                 ON d.status_id = s.id
-    #             WHERE d.user_id = ?
-    #               AND d.department_id = ?
-    #               AND s.code = 'in_progress'
-    #               {date_clause}
-    #             GROUP BY d.subgroup_id
-    #         """, [expert_id, department_id] + date_params).fetchall()
-
-    #         subgroup_counts = {
-    #             row["sgid"]: int(row["count"] or 0)
-    #             for row in subgroup_counts_rows
-    #         }
-
-    #     # ۵) ساخت خروجی
-    #     result_groups = []
-    #     for group in groups_list:
-    #         g_id = group["id"]
-    #         g_subs = [
-    #             {
-    #                 "id": s["id"],
-    #                 "title": s["title"],
-    #                 "code": s.get("code"),
-    #                 "color": s.get("color"),
-    #                 "days_review": s.get("days_review", 0),
-    #                 "count": subgroup_counts.get(s["id"], 0)
-    #             }
-    #             for s in subgroups_list
-    #             if s["group_id"] == g_id
-    #         ]
-
-    #         # ★ فقط زیرگروه‌هایی که در این گروه هستند
-    #         result_groups.append({
-    #             "id": g_id,
-    #             "title": group["title"],
-    #             "code": group.get("code"),
-    #             "color": group.get("color"),
-    #             "count": group_counts.get(g_id, 0),
-    #             "subgroups": g_subs
-    #         })
-
-    #     ungrouped_count = group_counts.get(None, 0)
-
-    #     return {
-    #         "total": total_count,
-    #         "groups": result_groups,
-    #         "ungrouped": {
-    #             "title": "بدون گروه",
-    #             "count": ungrouped_count
-    #         }
-    #     }
-
-    # ============================================================
-    # ★ BREAKDOWN — ساختار TEXT (قدیمی)
-    # ============================================================
-
-    @staticmethod
-    # def _get_breakdown_text_structure(
-    #     connection, expert_id, department_id,
-    #     date_clause, date_params, total_count,
-    #     has_group_text, has_subgroup_text,
-    # ):
-    #     """★ ساختار فعلی: با document_group و sub_group (TEXT)"""
-
-    #     if not has_group_text:
-    #         return {
-    #             "total": total_count,
-    #             "groups": [],
-    #             "ungrouped": {
-    #                 "title": "بدون گروه",
-    #                 "count": total_count
-    #             }
-    #         }
-
-    #     # ۱) لیست گروه‌های موجود (فقط کارهای در دست بررسی)
-    #     group_rows = connection.execute(f"""
-    #         SELECT
-    #             d.document_group AS group_title,
-    #             COUNT(d.id) AS count
-    #         FROM documents d
-    #         INNER JOIN document_statuses s
-    #             ON d.status_id = s.id
-    #         WHERE d.user_id = ?
-    #           AND d.department_id = ?
-    #           AND s.code = 'in_progress'
-    #           AND d.document_group IS NOT NULL
-    #           AND d.document_group != ''
-    #           {date_clause}
-    #         GROUP BY d.document_group
-    #         ORDER BY count DESC
-    #     """, [expert_id, department_id] + date_params).fetchall()
-
-    #     # ۲) لیست زیرگروه‌های موجود (فقط کارهای در دست بررسی)
-    #     subgroup_map = {}
-    #     if has_subgroup_text:
-    #         subgroup_rows = connection.execute(f"""
-    #             SELECT
-    #                 d.document_group AS group_title,
-    #                 d.sub_group AS subgroup_title,
-    #                 COUNT(d.id) AS count
-    #             FROM documents d
-    #             INNER JOIN document_statuses s
-    #                 ON d.status_id = s.id
-    #             WHERE d.user_id = ?
-    #               AND d.department_id = ?
-    #               AND s.code = 'in_progress'
-    #               AND d.document_group IS NOT NULL
-    #               AND d.document_group != ''
-    #               AND d.sub_group IS NOT NULL
-    #               AND d.sub_group != ''
-    #               {date_clause}
-    #             GROUP BY d.document_group, d.sub_group
-    #             ORDER BY count DESC
-    #         """, [expert_id, department_id] + date_params).fetchall()
-
-    #         for row in subgroup_rows:
-    #             g = row["group_title"]
-    #             subgroup_map.setdefault(g, []).append({
-    #                 "id": row["subgroup_title"],
-    #                 "title": row["subgroup_title"],
-    #                 "count": int(row["count"] or 0)
-    #             })
-
-    #     # ۳) شمارش اسناد بدون گروه (فقط کارهای در دست بررسی)
-    #     ungrouped_row = connection.execute(f"""
-    #         SELECT COUNT(*) AS count
-    #         FROM documents d
-    #         INNER JOIN document_statuses s
-    #             ON d.status_id = s.id
-    #         WHERE d.user_id = ?
-    #           AND d.department_id = ?
-    #           AND s.code = 'in_progress'
-    #           AND (d.document_group IS NULL OR d.document_group = '')
-    #           {date_clause}
-    #     """, [expert_id, department_id] + date_params).fetchone()
-
-    #     ungrouped_count = int(ungrouped_row["count"] or 0)
-
-    #     # ۴) ساخت خروجی گروه‌ها
-    #     result_groups = []
-    #     for idx, row in enumerate(group_rows):
-    #         g_title = row["group_title"]
-    #         result_groups.append({
-    #             "id": idx + 1,
-    #             "title": g_title,
-    #             "count": int(row["count"] or 0),
-    #             "subgroups": subgroup_map.get(g_title, [])
-    #         })
-
-    #     return {
-    #         "total": total_count,
-    #         "groups": result_groups,
-    #         "ungrouped": {
-    #             "title": "بدون گروه",
-    #             "count": ungrouped_count
-    #         }
-    #     }
-
-
-
-    # ============================================================
-    # ★ EXPERT BREAKDOWN — تفکیک کارهای در دست بررسی کارشناس
-    # ============================================================
-    @staticmethod
-    def get_expert_breakdown(expert_id, department_id, date_ranges=None):
-        """
-        ★ دریافت تفکیک کارهای «در دست بررسی» کارشناس
-        ★ بر اساس شناسه گروه (group_id) و شناسه زیرگروه (subgroup_id)
-        """
-        connection = get_connection()
-
-        try:
-            # ---- بازه تاریخ ----
-            if date_ranges:
-                or_clauses = " OR ".join([
-                    "(d.date_received >= ? AND d.date_received < ?)"
-                    for _ in date_ranges
-                ])
-                date_clause = f"AND ({or_clauses})"
-                date_params = []
-                for r in date_ranges:
-                    date_params.extend([r[0], r[1]])
-            else:
-                date_clause = ""
-                date_params = []
-
-            # ---- ۱) جمع کل (فقط کارهای در دست بررسی) ----
-            total_row = connection.execute(f"""
-                SELECT COUNT(*) AS count
-                FROM documents d
-                INNER JOIN document_statuses s
-                    ON d.status_id = s.id
-                WHERE d.user_id = ?
-                  AND d.department_id = ?
-                  AND s.code = 'in_progress'
-                  {date_clause}
-            """, [expert_id, department_id] + date_params).fetchone()
-
-            total_count = int(total_row["count"] or 0)
-
-            # ---- ۲) لیست همه گروه‌های فعال ----
-            groups = connection.execute("""
-                SELECT id, title, code, color, sort_order
-                FROM document_groups
-                WHERE is_active = 1
-                ORDER BY sort_order ASC, id ASC
-            """).fetchall()
-            groups_list = [dict(g) for g in groups]
-
-            # ---- ۳) شمارش اسناد بر اساس group_id ----
-            group_counts_rows = connection.execute(f"""
-                SELECT d.group_id AS gid, COUNT(d.id) AS count
-                FROM documents d
-                INNER JOIN document_statuses s
-                    ON d.status_id = s.id
-                WHERE d.user_id = ?
-                  AND d.department_id = ?
-                  AND s.code = 'in_progress'
-                  AND d.group_id IS NOT NULL
-                  {date_clause}
-                GROUP BY d.group_id
-            """, [expert_id, department_id] + date_params).fetchall()
-
-            group_counts = {
-                row["gid"]: int(row["count"] or 0)
-                for row in group_counts_rows
-            }
-
-            # ---- ۴) شمارش اسناد بر اساس subgroup_id ----
-            subgroup_counts_rows = connection.execute(f"""
-                SELECT d.subgroup_id AS sgid, COUNT(d.id) AS count
-                FROM documents d
-                INNER JOIN document_statuses s
-                    ON d.status_id = s.id
-                WHERE d.user_id = ?
-                  AND d.department_id = ?
-                  AND s.code = 'in_progress'
-                  AND d.subgroup_id IS NOT NULL
-                  {date_clause}
-                GROUP BY d.subgroup_id
-            """, [expert_id, department_id] + date_params).fetchall()
-
-            subgroup_counts = {
-                row["sgid"]: int(row["count"] or 0)
-                for row in subgroup_counts_rows
-            }
-
-            # ---- ۵) لیست همه زیرگروه‌های فعال ----
-            subgroups_rows = connection.execute("""
-                SELECT
-                    sg.id,
-                    sg.title,
-                    sg.code,
-                    sg.color,
-                    sg.days_review,
-                    sg.sort_order,
-                    gs.group_id AS group_id
-                FROM document_subgroups sg
-                INNER JOIN group_subgroups gs
-                    ON gs.subgroup_id = sg.id
-                   AND gs.is_active = 1
-                WHERE sg.is_active = 1
-                ORDER BY sg.sort_order ASC, sg.id ASC
-            """).fetchall()
-
-            # ---- ۶) گروه‌بندی زیرگروه‌ها بر اساس group_id ----
-            subgroups_by_group = {}
-            for sg in subgroups_rows:
-                g_id = sg["group_id"]
-                subgroups_by_group.setdefault(g_id, []).append({
-                    "id": sg["id"],
-                    "title": sg["title"],
-                    "code": sg["code"],
-                    "color": sg["color"],
-                    "days_review": sg["days_review"] or 0,
-                    "count": subgroup_counts.get(sg["id"], 0),
-                })
-
-            # ---- ۷) ساخت خروجی نهایی ----
-            result_groups = []
-            for g in groups_list:
-                g_id = g["id"]
-                result_groups.append({
-                    "id": g_id,
-                    "title": g["title"],
-                    "code": g["code"],
-                    "color": g["color"],
-                    "count": group_counts.get(g_id, 0),
-                    "subgroups": subgroups_by_group.get(g_id, []),
-                })
-
-            # ---- ۸) شمارش اسناد بدون گروه ----
-            ungrouped_row = connection.execute(f"""
-                SELECT COUNT(*) AS count
-                FROM documents d
-                INNER JOIN document_statuses s
-                    ON d.status_id = s.id
-                WHERE d.user_id = ?
-                  AND d.department_id = ?
-                  AND s.code = 'in_progress'
-                  AND (d.group_id IS NULL)
-                  {date_clause}
-            """, [expert_id, department_id] + date_params).fetchone()
-
-            ungrouped_count = int(ungrouped_row["count"] or 0)
-
-            return {
-                "total": total_count,
-                "groups": result_groups,
-                "ungrouped": {
-                    "title": "بدون گروه",
-                    "count": ungrouped_count,
-                },
-            }
 
         finally:
             connection.close()

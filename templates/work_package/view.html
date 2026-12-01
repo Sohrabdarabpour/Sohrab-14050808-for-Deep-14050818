@@ -134,44 +134,34 @@
     </div>
     {% endif %}
 
-    {# ═══ نوار مراحل ═══ #}
-    {% set current_idx = 1 %}
-    {% if current_stage == 'registered' %}{% set current_idx = 1 %}
-    {% elif current_stage == 'sent_to_management' %}{% set current_idx = 3 %}
-    {% elif current_stage == 'returned_from_management' %}{% set current_idx = 4 %}
-    {% elif current_stage in ['routed', 'in_progress', 'under_review', 'approved'] %}{% set current_idx = 5 %}
-    {% elif current_stage in ['closed', 'archived'] %}{% set current_idx = 6 %}
-    {% endif %}
+    {# ═══ نوار مراحل — پویا از جدول مراحل ═══ #}
+    {% set cur_meta = stage_meta_map.get(current_stage) %}
+    {% set cur_sort = cur_meta.sort if cur_meta else 0 %}
+    {% set cur_is_open = cur_meta.open if cur_meta else true %}
 
-    <div class="steps-nav">
-        <div class="d-flex justify-content-between align-items-start position-relative">
-            <div style="position:absolute; top:26px; right:10%; left:10%; height:2px; background:var(--gray-200); z-index:1;"></div>
+    <div class="steps-nav steps-nav-dynamic">
+        <div class="steps-track">
+            {% for s in stage_flow %}
+                {% set is_done = s.sort_order < cur_sort or (cur_is_open is false and s.sort_order <= cur_sort) %}
+                {% set is_active = s.code == current_stage %}
+                {% set is_future = not is_done and not is_active %}
 
-            {% set steps = [
-                ('1', 'ثبت اولیه'),
-                ('2', 'آپلود اسکن'),
-                ('3', 'ارسال به مدیریت'),
-                ('4', 'بازگشت از مدیریت'),
-                ('5', 'ارجاع'),
-            ] %}
-
-            {% for step in steps %}
-                {% set num = loop.index %}
-                {% set is_done = num < current_idx %}
-                {% set is_active = num == current_idx %}
-
-                <div style="flex:1; position:relative; z-index:2; text-align:center;">
-                    <div class="step-circle 
-                        {% if is_done %}step-done
-                        {% elif is_active %}step-active
+                <div class="step-item {% if is_active %}is-current{% endif %}"
+                     title="{{ s.description or s.label }}{% if s.sla_days %} — مهلت {{ s.sla_days }} روز کاری{% endif %}">
+                    <div class="step-circle
+                        {% if is_active %}step-active
+                        {% elif is_done %}step-done
                         {% else %}step-pending{% endif %}">
-                        {% if is_done %}
+                        {% if is_done and not is_active %}
                             <i class="fa-solid fa-check"></i>
                         {% else %}
-                            {{ num }}
+                            <i class="fa-solid {{ s.icon }}"></i>
                         {% endif %}
                     </div>
-                    <div class="step-label">{{ step[1] }}</div>
+                    <div class="step-label">{{ s.label }}</div>
+                    {% if s.sla_days %}
+                    <div class="step-sla">{{ s.sla_days }} روز</div>
+                    {% endif %}
                 </div>
             {% endfor %}
         </div>
@@ -235,6 +225,81 @@
         سند در حال بررسی است — مرحله: <strong>{{ stage_labels.get(current_stage, current_stage) }}</strong>
     </div>
 
+    {% elif current_stage == 'in_design_unit' %}
+    <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <i class="fa-solid fa-compass-drafting"></i>
+            <strong>در دست واحد طراحی:</strong>
+            سند برای اعلام نظر فنی یا تهیه‌ی نقشه در واحد طراحی است.
+            {% if package.date_referral %}
+            <br><small><strong>تاریخ ارجاع:</strong> {{ package.date_referral }}</small>
+            {% endif %}
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-primary"
+                    onclick="addCorrespondence('inquiry')">
+                <i class="fa-solid fa-magnifying-glass"></i> ثبت استعلام
+            </button>
+            <button class="btn btn-sm btn-info text-white" onclick="goStage('in_progress')">
+                <i class="fa-solid fa-arrow-rotate-left"></i> دریافت نظر و بازگشت
+            </button>
+            <button class="btn btn-sm btn-warning" onclick="goStage('awaiting_employer')">
+                <i class="fa-solid fa-briefcase"></i> ارسال به کارفرما
+            </button>
+        </div>
+    </div>
+
+    {% elif current_stage == 'awaiting_employer' %}
+    <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <i class="fa-solid fa-briefcase"></i>
+            <strong>در دست اقدام کارفرما:</strong>
+            سند نزد کارفرما است و منتظر اقدام، مصوبه یا پاسخ او هستیم.
+            {% if package.date_referral %}
+            <br><small><strong>تاریخ ارجاع:</strong> {{ package.date_referral }}</small>
+            {% endif %}
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-primary"
+                    onclick="addCorrespondence('followup')">
+                <i class="fa-solid fa-bullhorn"></i> ثبت پیگیری
+            </button>
+            <button class="btn btn-sm btn-success"
+                    onclick="addCorrespondence('response')">
+                <i class="fa-solid fa-inbox"></i> ثبت پاسخ کارفرما
+            </button>
+            <button class="btn btn-sm btn-primary" onclick="goStage('under_review')">
+                <i class="fa-solid fa-magnifying-glass-chart"></i> ارسال برای بازبینی
+            </button>
+        </div>
+    </div>
+
+    {% elif current_stage == 'awaiting_contractor' %}
+    <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <i class="fa-solid fa-hourglass-half"></i>
+            <strong>در انتظار پیمانکار:</strong>
+            سند منتظر اقدام، رفع نواقص یا پاسخ پیمانکار است.
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-primary"
+                    onclick="addCorrespondence('followup')">
+                <i class="fa-solid fa-bullhorn"></i> ثبت پیگیری
+            </button>
+            <button class="btn btn-sm btn-outline-warning"
+                    onclick="addCorrespondence('deficiency')">
+                <i class="fa-solid fa-triangle-exclamation"></i> ثبت رفع نقص
+            </button>
+            <button class="btn btn-sm btn-success"
+                    onclick="addCorrespondence('response')">
+                <i class="fa-solid fa-inbox"></i> ثبت پاسخ پیمانکار
+            </button>
+            <button class="btn btn-sm btn-primary" onclick="goStage('in_progress')">
+                <i class="fa-solid fa-arrow-rotate-left"></i> بازگشت به بررسی
+            </button>
+        </div>
+    </div>
+
     {% elif current_stage == 'closed' %}
     <div class="alert alert-success">
         <i class="fa-solid fa-flag-checkered"></i> این سند بسته شده است.
@@ -251,6 +316,15 @@
         <li class="nav-item">
             <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-summary" type="button">
                 <i class="fa-solid fa-circle-info"></i> خلاصه
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-correspondence" type="button">
+                <i class="fa-solid fa-envelopes-bulk"></i> مکاتبات
+                <span class="badge bg-primary" id="cor-count">{{ correspondence|length }}</span>
+                {% if correspondence_overdue %}
+                <span class="badge bg-danger" title="مکاتبه‌های معوق">{{ correspondence_overdue }}</span>
+                {% endif %}
             </button>
         </li>
         <li class="nav-item">
@@ -605,9 +679,185 @@
             {% endif %}
         </div>
 
-        {# ═══ تب ۲: ارجاع‌ها ═══ #}
+        {# ═══ تب ۲: مکاتبات موضوع ═══ #}
+        <div class="tab-pane fade" id="tab-correspondence">
+
+            {# ── نوار ابزار + خلاصه ── #}
+            <div class="corr-toolbar">
+                <div class="corr-toolbar-title">
+                    <i class="fa-solid fa-envelopes-bulk"></i>
+                    گردش مکاتبات این موضوع
+                    <small>هر موضوع می‌تواند چندین نامه‌ی رفت و برگشت داشته باشد.</small>
+                </div>
+                <div class="corr-toolbar-actions">
+                    <button class="btn btn-sm btn-primary" onclick="addCorrespondence('followup')">
+                        <i class="fa-solid fa-bullhorn"></i> پیرو / پیگیری
+                    </button>
+                    <button class="btn btn-sm btn-outline-warning" onclick="addCorrespondence('deficiency')">
+                        <i class="fa-solid fa-triangle-exclamation"></i> رفع نواقص
+                    </button>
+                    <button class="btn btn-sm btn-outline-info" onclick="addCorrespondence('inquiry')">
+                        <i class="fa-solid fa-magnifying-glass"></i> استعلام نظر
+                    </button>
+                    <button class="btn btn-sm btn-outline-success" onclick="addCorrespondence('response')">
+                        <i class="fa-solid fa-inbox"></i> پاسخ / نامه وارده
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="addCorrespondence('primary')">
+                        <i class="fa-solid fa-plus"></i> نامه اصلی
+                    </button>
+                </div>
+            </div>
+
+            {# ── آمار مکاتبات ── #}
+            {% if correspondence_summary %}
+            <div class="corr-stats">
+                <div class="corr-stat">
+                    <span class="corr-stat-value">{{ correspondence_summary.total|default(0)|fa_digits }}</span>
+                    <span class="corr-stat-label">کل مکاتبات</span>
+                </div>
+                <div class="corr-stat is-out">
+                    <span class="corr-stat-value">{{ correspondence_summary.outgoing|default(0)|fa_digits }}</span>
+                    <span class="corr-stat-label">صادره</span>
+                </div>
+                <div class="corr-stat is-in">
+                    <span class="corr-stat-value">{{ correspondence_summary.incoming|default(0)|fa_digits }}</span>
+                    <span class="corr-stat-label">وارده</span>
+                </div>
+                <div class="corr-stat is-open">
+                    <span class="corr-stat-value">{{ correspondence_summary.open|default(0)|fa_digits }}</span>
+                    <span class="corr-stat-label">در انتظار پاسخ</span>
+                </div>
+                <div class="corr-stat {% if correspondence_summary.overdue %}is-danger{% endif %}">
+                    <span class="corr-stat-value">{{ correspondence_summary.overdue|default(0)|fa_digits }}</span>
+                    <span class="corr-stat-label">معوق</span>
+                </div>
+            </div>
+            {% endif %}
+
+            {# ── فهرست مکاتبات ── #}
+            {% if correspondence %}
+            <div class="corr-list">
+                {% for c in correspondence %}
+                <div class="corr-item kind-{{ c.kind }}
+                            {% if c.status == 'overdue' %}is-overdue{% endif %}"
+                     data-cor-id="{{ c.id }}">
+
+                    <div class="corr-item-head">
+                        <div class="corr-item-title">
+                            <span class="corr-kind-badge bg-{{ c.kind_badge or 'secondary' }}">
+                                <i class="fa-solid {{ c.kind_icon or 'fa-envelope' }}"></i>
+                                {{ c.kind_label or c.kind }}
+                            </span>
+                            {% if c.followup_no %}
+                            <span class="corr-followup-no">پیگیری {{ c.followup_no|fa_digits }}</span>
+                            {% endif %}
+                            <span class="corr-subject">{{ c.subject or '—' }}</span>
+                        </div>
+                        <div class="corr-item-badges">
+                            {% if c.direction == 'outgoing' %}
+                            <span class="corr-dir is-out" title="صادره"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                            {% else %}
+                            <span class="corr-dir is-in" title="وارده"><i class="fa-solid fa-arrow-down-left"></i></span>
+                            {% endif %}
+                            <span class="badge bg-{{ c.status_badge or 'secondary' }}">{{ c.status_label or c.status }}</span>
+                            {% if c.delay_days and c.delay_days > 0 %}
+                            <span class="badge bg-danger" title="تاخیر بر حسب روز کاری">
+                                تاخیر {{ c.delay_days|fa_digits }} روز
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="corr-item-meta">
+                        {% if c.letter_no %}
+                        <span><i class="fa-solid fa-hashtag"></i> {{ c.letter_no }}</span>
+                        {% endif %}
+                        {% if c.letter_date %}
+                        <span><i class="fa-solid fa-calendar"></i> {{ c.letter_date }}</span>
+                        {% endif %}
+                        {% if c.party %}
+                        <span><i class="fa-solid fa-user-tie"></i> {{ c.party }}
+                            {% if c.party_type %}
+                            <small class="text-muted">({{ c.party_type_label }})</small>
+                            {% endif %}
+                        </span>
+                        {% endif %}
+                        {% if c.channel %}
+                        <span><i class="fa-solid fa-tower-broadcast"></i> {{ c.channel_label }}</span>
+                        {% endif %}
+                        {% if c.due_date %}
+                        <span class="{% if c.status == 'overdue' %}text-danger fw-bold{% endif %}">
+                            <i class="fa-solid fa-hourglass-half"></i> مهلت: {{ c.due_date }}
+                        </span>
+                        {% endif %}
+                        {% if c.answered_at %}
+                        <span class="text-success"><i class="fa-solid fa-circle-check"></i> پاسخ: {{ c.answered_at }}</span>
+                        {% endif %}
+                        {% if c.stage_code %}
+                        <span><i class="fa-solid fa-diagram-project"></i> {{ stage_labels.get(c.stage_code, c.stage_code) }}</span>
+                        {% endif %}
+                    </div>
+
+                    {% if c.summary %}
+                    <div class="corr-item-summary">{{ c.summary }}</div>
+                    {% endif %}
+
+                    {% if c.attachments %}
+                    <div class="corr-files">
+                        <span class="corr-files-label">
+                            <i class="fa-solid fa-paperclip"></i>
+                            اسناد پیوست این نامه ({{ c.attachment_count|fa_digits }})
+                        </span>
+                        <div class="corr-file-list">
+                            {% for f in c.attachments %}
+                            <button type="button" class="corr-file"
+                                    onclick='openPreview({{ f.id }}, {{ (f.mime or "")|tojson }}, {{ f.original_name|tojson }})'
+                                    title="{{ f.original_name }}">
+                                <i class="fa-solid {% if f.kind == 'scan' %}fa-file-signature{% elif f.kind == 'image' %}fa-file-image{% else %}fa-file-lines{% endif %}"></i>
+                                <span class="cf-name">{{ f.original_name }}</span>
+                                {% if f.kind == 'scan' %}
+                                <span class="cf-tag">اسکن</span>
+                                {% endif %}
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="corr-item-actions">
+                        {% if c.status in ['open', 'overdue'] %}
+                        <button class="btn btn-sm btn-outline-success"
+                                onclick="answerCorrespondence({{ c.id }})">
+                            <i class="fa-solid fa-reply"></i> ثبت پاسخ
+                        </button>
+                        {% endif %}
+                        <button class="btn btn-sm btn-outline-secondary"
+                                onclick="editCorrespondence({{ c.id }})">
+                            <i class="fa-solid fa-pen"></i> ویرایش
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger"
+                                onclick="deleteCorrespondence({{ c.id }})">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="corr-empty">
+                <i class="fa-solid fa-envelopes-bulk"></i>
+                <p>هنوز مکاتبه‌ای برای این موضوع ثبت نشده است.</p>
+                <p class="text-muted small">
+                    نامه‌ی پیرو پیمانکار، پیگیری به کارفرما، اعلام نواقص، استعلام از واحد بیرونی
+                    و پاسخ‌های دریافتی را از دکمه‌های بالا ثبت کنید.
+                </p>
+            </div>
+            {% endif %}
+        </div>
+
+        {# ═══ تب ۳: ارجاع‌ها ═══ #}
         <div class="tab-pane fade" id="tab-assignments">
-            {% if current_stage in ['returned_from_management', 'routed', 'in_progress', 'under_review', 'approved'] %}
+            {% if current_stage not in ['closed', 'archived', 'cancelled'] %}
             <div class="form-section">
                 <div class="form-section-title">
                     <i class="fa-solid fa-plus-circle text-primary"></i>
@@ -679,7 +929,27 @@
                 <div class="info-card-header">
                     <i class="fa-solid fa-route"></i>
                     ارجاع‌های موجود ({{ assignments|length }})
+                    {% if assignment_summary and assignment_summary.overdue %}
+                    <span class="badge badge-soft-danger ms-2">
+                        {{ assignment_summary.overdue }} مورد دیرکرد
+                    </span>
+                    {% endif %}
                 </div>
+                {% if assignment_summary and assignments %}
+                <div class="assign-summary-strip">
+                    <span class="asx-item"><i class="fa-solid fa-share-nodes"></i>
+                        کل: <strong>{{ assignment_summary.total }}</strong></span>
+                    <span class="asx-item is-open"><i class="fa-solid fa-hourglass-half"></i>
+                        باز: <strong>{{ assignment_summary.open }}</strong></span>
+                    <span class="asx-item is-done"><i class="fa-solid fa-circle-check"></i>
+                        بسته: <strong>{{ assignment_summary.closed }}</strong></span>
+                    <span class="asx-item {% if assignment_summary.overdue %}is-late{% endif %}">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        دیرکرد: <strong>{{ assignment_summary.overdue }}</strong></span>
+                    <span class="asx-item"><i class="fa-solid fa-clock-rotate-left"></i>
+                        بیشترین تأخیر: <strong>{{ assignment_summary.max_delay|fa_digits }}</strong> روز کاری</span>
+                </div>
+                {% endif %}
                 <div class="info-card-body">
                     {% if not assignments %}
                     <p class="text-muted text-center my-3">هنوز ارجاعی ثبت نشده است.</p>
@@ -694,7 +964,9 @@
                                     <th>نقش</th>
                                     <th>متولی</th>
                                     <th>دستور</th>
+                                    <th>تاریخ ارجاع</th>
                                     <th>مهلت</th>
+                                    <th>تأخیر</th>
                                     <th>وضعیت</th>
                                     <th>عملیات</th>
                                 </tr>
@@ -722,7 +994,33 @@
                                         {% endif %}
                                     </td>
                                     <td><small>{{ a.instruction or '-' }}</small></td>
-                                    <td><small>{{ a.due_date or '-' }}</small></td>
+                                    <td>
+                                        <small class="asg-date">
+                                            {{ a.referral_date_jalali or '-' }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <small class="asg-date">{{ a.due_date or '-' }}</small>
+                                        {% if a.remaining_days %}
+                                        <br><small class="asg-remain">
+                                            {{ a.remaining_days|fa_digits }} روز کاری مانده
+                                        </small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if a.delay_days %}
+                                        <span class="asg-delay {% if a.overdue_flag %}is-live{% endif %}">
+                                            <i class="fa-solid fa-triangle-exclamation"></i>
+                                            {{ a.delay_days|fa_digits }} روز
+                                        </span>
+                                        {% elif a.is_closed %}
+                                        <span class="asg-ontime">
+                                            <i class="fa-solid fa-check"></i> به‌موقع
+                                        </span>
+                                        {% else %}
+                                        <small class="text-muted">—</small>
+                                        {% endif %}
+                                    </td>
                                     <td>
                                         {% if a.status == 'pending' %}
                                         <span class="badge badge-soft-secondary">در انتظار</span>
@@ -739,21 +1037,32 @@
                                         {% endif %}
                                     </td>
                                     <td>
-                                        {% if a.status in ('pending','accepted','in_progress') %}
+                                        {% set acts = a.actions or [] %}
+                                        {% if acts %}
                                         <div class="d-flex gap-1 flex-wrap">
-                                            {% if a.status == 'pending' %}
+                                            {% if 'accept' in acts %}
                                             <button class="btn btn-sm btn-outline-primary"
                                                     onclick="doAction({{ a.id }}, 'accept')">پذیرش</button>
                                             {% endif %}
-                                            {% if a.status in ('pending','accepted') %}
+                                            {% if 'start' in acts %}
                                             <button class="btn btn-sm btn-outline-info"
                                                     onclick="doAction({{ a.id }}, 'start')">شروع</button>
                                             {% endif %}
-                                            {% if a.status in ('accepted','in_progress') %}
+                                            {% if 'complete' in acts %}
                                             <button class="btn btn-sm btn-outline-success"
                                                     onclick="doAction({{ a.id }}, 'complete')">اتمام</button>
                                             {% endif %}
+                                            {% if 'return' in acts %}
+                                            <button class="btn btn-sm btn-outline-warning"
+                                                    onclick="doReturn({{ a.id }})">بازگشت</button>
+                                            {% endif %}
+                                            {% if 'cancel' in acts %}
+                                            <button class="btn btn-sm btn-outline-danger"
+                                                    onclick="doCancel({{ a.id }})">لغو</button>
+                                            {% endif %}
                                         </div>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
                                         {% endif %}
                                     </td>
                                 </tr>
@@ -998,13 +1307,13 @@
                                 <div class="progress-bar {% if req.progress == 100 %}bg-success{% else %}bg-primary{% endif %}"
                                      style="width:{{ req.progress }}%"></div>
                             </div>
-                            {% if req.items %}
+                            {% if req['items'] %}
                             <table class="table table-sm table-bordered mb-0">
                                 <thead>
                                     <tr><th width="5%">#</th><th>عنوان</th><th width="20%">وضعیت</th></tr>
                                 </thead>
                                 <tbody>
-                                    {% for item in req.items %}
+                                    {% for item in req['items'] %}
                                     <tr>
                                         <td>{{ loop.index }}</td>
                                         <td>{{ item.title }}</td>
@@ -1077,24 +1386,35 @@
                         <tbody>
                             {% for a in attachments %}
                             <tr>
-                                <td>{{ a.original_name }}</td>
+                                <td>
+                                    <i class="fa-solid {{ a.icon }} me-1 text-muted"></i>{{ a.original_name }}
+                                    {% if not a.file_exists %}
+                                    <span class="badge bg-warning-subtle text-warning-emphasis ms-1"
+                                          title="فایل روی سرور موجود نیست">غایب</span>
+                                    {% endif %}
+                                </td>
                                 <td>{{ a.size_human }}</td>
                                 <td><small class="text-muted">{{ a.kind }}</small></td>
                                 <td><small>{{ a.uploaded_by_name or '-' }}</small></td>
                                 <td>
                                     <div class="d-flex gap-1">
                                         {% if a.previewable %}
-                                        <button class="btn btn-sm btn-outline-primary"
-                                                onclick="openPreview({{ a.id }}, '{{ a.mime }}', '{{ a.original_name }}')">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary js-preview"
+                                                data-att-id="{{ a.id }}"
+                                                data-att-name="{{ a.original_name }}"
+                                                data-att-mime="{{ a.mime }}"
+                                                data-att-kind="{{ a.preview_kind }}"
+                                                title="پیش‌نمایش">
                                             <i class="fa-solid fa-eye"></i>
                                         </button>
                                         {% endif %}
                                         <a href="/work-package/attachments/{{ a.id }}/download"
-                                           class="btn btn-sm btn-outline-secondary">
+                                           class="btn btn-sm btn-outline-secondary" title="دانلود">
                                             <i class="fa-solid fa-download"></i>
                                         </a>
-                                        <button class="btn btn-sm btn-outline-danger"
-                                                onclick="delAttachment({{ a.id }})">
+                                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                                onclick="delAttachment({{ a.id }})" title="حذف">
                                             <i class="fa-solid fa-trash"></i>
                                         </button>
                                     </div>
@@ -1247,6 +1567,117 @@
 
     </div>
 
+    {# ═══ مودال مکاتبه (پیرو/پیگیری/رفع نقص/استعلام/پاسخ) ═══ #}
+    <div class="modal fade" id="corrModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="corr-modal-title">
+                        <i class="fa-solid fa-envelope"></i> ثبت مکاتبه
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="cor-id">
+                    <input type="hidden" id="cor-answer-mode" value="0">
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">نوع مکاتبه <span class="text-danger">*</span></label>
+                            <select class="form-select" id="cor-kind">
+                                {% for code, label in correspondence_kinds.items() %}
+                                <option value="{{ code }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">جهت</label>
+                            <select class="form-select" id="cor-direction">
+                                <option value="outgoing">صادره (از ما به بیرون)</option>
+                                <option value="incoming">وارده (از بیرون به ما)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">موضوع نامه <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="cor-subject"
+                                   placeholder="مثلاً: پیگیری مصوبه‌ی تغییر مشخصات فنی">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">شماره نامه</label>
+                            <input type="text" class="form-control" id="cor-letter-no" placeholder="۱۴۰۵/۱۲۳">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">تاریخ نامه (شمسی)</label>
+                            <input type="text" class="form-control" id="cor-letter-date" placeholder="1405/01/15">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">شماره پیرو</label>
+                            <input type="number" class="form-control" id="cor-followup-no"
+                                   min="1" placeholder="۱">
+                            <small class="text-muted">اگر این نامه پیگیری چندم است.</small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">طرف مکاتبه</label>
+                            <input type="text" class="form-control" id="cor-party"
+                                   placeholder="نام پیمانکار / کارفرما / واحد">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">نوع طرف</label>
+                            <select class="form-select" id="cor-party-type">
+                                {% for code, label in correspondence_parties.items() %}
+                                <option value="{{ code }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">روش ارسال</label>
+                            <select class="form-select" id="cor-channel">
+                                {% for code, label in correspondence_channels.items() %}
+                                <option value="{{ code }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">مرحله‌ی سند</label>
+                            <select class="form-select" id="cor-stage">
+                                <option value="">— نامشخص —</option>
+                                {% for code, label in stage_labels.items() %}
+                                <option value="{{ code }}"
+                                        {% if code == current_stage %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">مهلت پاسخ (شمسی)</label>
+                            <input type="text" class="form-control" id="cor-due-date" placeholder="1405/02/01">
+                            <small class="text-muted">تاخیر بر اساس روزهای کاری محاسبه می‌شود.</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">تاریخ پاسخ (شمسی)</label>
+                            <input type="text" class="form-control" id="cor-answered-at" placeholder="1405/01/28">
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">خلاصه / متن نامه</label>
+                            <textarea class="form-control" id="cor-summary" rows="3"
+                                      placeholder="چکیده‌ی مضمون نامه یا نتیجه‌ی استعلام"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                    <button type="button" class="btn btn-primary" id="cor-save-btn" onclick="saveCorrespondence()">
+                        <i class="fa-solid fa-floppy-disk"></i> ذخیره
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {# ═══ مودال بازگشت از مدیریت ═══ #}
     <div class="modal fade" id="returnModal" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
@@ -1371,14 +1802,15 @@
     </div>
 
     {# ═══ مودال پیش‌نمایش ═══ #}
-    <div class="modal fade" id="previewModal" tabindex="-1">
-        <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal fade" id="previewModal" tabindex="-1" aria-labelledby="previewModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="previewModalTitle">پیش‌نمایش</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            aria-label="بستن"></button>
                 </div>
-                <div class="modal-body text-center" id="previewModalBody" style="min-height:500px;"></div>
+                <div class="modal-body" id="previewModalBody" style="min-height:500px;"></div>
             </div>
         </div>
     </div>
@@ -1544,7 +1976,16 @@
   "packageId": {{ package.id | tojson }},
   "groupId": {{ (package.group_id or 0) | tojson }},
   "priority": {{ (package.priority or 'normal') | tojson }},
-  "confidentiality": {{ (package.confidentiality or 'internal') | tojson }}
+  "confidentiality": {{ (package.confidentiality or 'internal') | tojson }},
+  "currentStage": {{ current_stage | tojson }},
+  "stageLabels": {{ stage_labels | tojson }},
+  "correspondence": {{ correspondence | tojson }}
 }</script>
 <script src="{{ url_for('static', filename='js/pages/work_package/view.js') }}"></script>
+
+{# ═══ مسیرهای PDF.js — فقط در صورت نیاز توسط view.js بارگذاری می‌شوند ═══ #}
+<script id="pdfjs-paths" type="application/json">{
+  "lib": {{ url_for('static', filename='vendor/pdfjs/pdf.min.js') | tojson }},
+  "worker": {{ url_for('static', filename='vendor/pdfjs/pdf.worker.min.js') | tojson }}
+}</script>
 {% endblock %}

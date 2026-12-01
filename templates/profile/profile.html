@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}
 پروفایل کاربر
@@ -10,7 +10,7 @@ page-profile
 
 {% block css %}
 <link id="fa-cdn-profile" rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}"
     integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
     crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/profile/profile.css') }}">
@@ -385,19 +385,11 @@ page-profile
                     بازگشت به مدیریت کاربران
                 </a>
 
-                {% elif can_see_page('my_department') and session.get('department_id') %}
-                {# سرپرست → به دپارتمان خودش #}
-                <a href="{{ url_for('departments.view_department', department_id=session.get('department_id')) }}"
-                    class="pf-cancel-btn">
-                    <i class="fa-solid fa-arrow-right"></i>
-                    بازگشت به دپارتمان
-                </a>
-
                 {% else %}
-                {# کارشناس و سایر نقش‌ها → به داشبورد #}
-                <a href="{{ url_for('main.index') }}" class="pf-cancel-btn">
+                {# کارشناس و سایر نقش‌ها → به کارتابل #}
+                <a href="{{ url_for('work_package.list_packages') }}" class="pf-cancel-btn">
                     <i class="fa-solid fa-arrow-right"></i>
-                    بازگشت به داشبورد
+                    بازگشت به کارتابل
                 </a>
                 {% endif %}
             </div>

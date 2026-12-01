@@ -9,12 +9,24 @@ from database.connection import get_connection
 from helpers.date_helper import now_tehran_str
 
 from . import wp_event_service
+from . import wp_stage_service
 
 logger = logging.getLogger(__name__)
 
 
 # ============================================================
 # ★ مراحل چرخه عمر
+#
+# ★★ مهم: فهرست، برچسب، ترتیب و گراف انتقال مراحل دیگر در کد نیست؛
+#    در جدول‌های ``work_package_stages`` و
+#    ``work_package_stage_transitions`` نگهداری می‌شود و از صفحه‌ی
+#    «مدیریت مراحل» قابل افزودن/ویرایش/حذف است.
+#
+#    کلاس ``Stage`` فقط شامل «شناسه‌ی پایدار» مراحل سیستمی است که کد
+#    مستقیماً به آن‌ها ارجاع می‌دهد (مثل ثبت اولیه یا بایگانی). نام‌های
+#    ``STAGE_META``، ``OPEN_STAGES``، ``FINAL_STAGES`` و
+#    ``STAGE_TRANSITIONS`` از طریق ``__getattr__`` پایین به‌صورت پویا از
+#    پایگاه داده خوانده می‌شوند تا هر تغییری بی‌درنگ در کل سیستم دیده شود.
 # ============================================================
 class Stage:
     REGISTERED = "registered"
@@ -23,6 +35,8 @@ class Stage:
     ROUTED = "routed"
     IN_PROGRESS = "in_progress"
     AWAITING_CONTRACTOR = "awaiting_contractor"
+    IN_DESIGN_UNIT = "in_design_unit"
+    AWAITING_EMPLOYER = "awaiting_employer"
     UNDER_REVIEW = "under_review"
     APPROVED = "approved"
     CLOSED = "closed"
@@ -30,91 +44,42 @@ class Stage:
     CANCELLED = "cancelled"
 
 
-# ★ برچسب و ظاهر هر مرحله — منبع واحد حقیقت برای همه‌ی صفحات
-STAGE_META = {
-    Stage.REGISTERED: {
-        "label": "ثبت اولیه", "badge": "secondary",
-        "icon": "fa-file-circle-plus", "open": True, "sort": 1,
-    },
-    Stage.SENT_TO_MANAGEMENT: {
-        "label": "ارسال به مدیریت", "badge": "info",
-        "icon": "fa-paper-plane", "open": True, "sort": 2,
-    },
-    Stage.RETURNED_FROM_MANAGEMENT: {
-        "label": "بازگشت از مدیریت", "badge": "warning",
-        "icon": "fa-reply-all", "open": True, "sort": 3,
-    },
-    Stage.ROUTED: {
-        "label": "ارجاع‌شده", "badge": "primary",
-        "icon": "fa-share-nodes", "open": True, "sort": 4,
-    },
-    Stage.IN_PROGRESS: {
-        "label": "در حال بررسی", "badge": "primary",
-        "icon": "fa-spinner", "open": True, "sort": 5,
-    },
-    Stage.AWAITING_CONTRACTOR: {
-        "label": "در انتظار پیمانکار", "badge": "warning",
-        "icon": "fa-hourglass-half", "open": True, "sort": 6,
-    },
-    Stage.UNDER_REVIEW: {
-        "label": "در حال بازبینی", "badge": "info",
-        "icon": "fa-magnifying-glass-chart", "open": True, "sort": 7,
-    },
-    Stage.APPROVED: {
-        "label": "تأییدشده", "badge": "success",
-        "icon": "fa-circle-check", "open": True, "sort": 8,
-    },
-    Stage.CLOSED: {
-        "label": "بسته‌شده", "badge": "dark",
-        "icon": "fa-lock", "open": False, "sort": 9,
-    },
-    Stage.ARCHIVED: {
-        "label": "بایگانی", "badge": "dark",
-        "icon": "fa-box-archive", "open": False, "sort": 10,
-    },
-    Stage.CANCELLED: {
-        "label": "لغوشده", "badge": "danger",
-        "icon": "fa-ban", "open": False, "sort": 11,
-    },
-}
-
-# مراحلی که سند «باز» شمرده می‌شود (در جریان کار)
-OPEN_STAGES = tuple(
-    code for code, meta in STAGE_META.items() if meta["open"]
-)
-
-# مراحلی که سند «پایان‌یافته» شمرده می‌شود
-FINAL_STAGES = (Stage.CLOSED, Stage.ARCHIVED, Stage.CANCELLED)
-
-
 def stage_label(code):
     """برچسب فارسی مرحله؛ برای مقدار ناشناخته خود مقدار را برمی‌گرداند."""
-    return (STAGE_META.get(code) or {}).get("label") or code
+    return wp_stage_service.stage_label(code)
 
 
 def stage_meta(code):
     """اطلاعات ظاهری مرحله با مقادیر پیش‌فرض ایمن."""
-    return STAGE_META.get(code) or {
+    meta = wp_stage_service.stage_meta().get(code)
+    if meta:
+        return meta
+    return {
         "label": code, "badge": "secondary",
         "icon": "fa-circle", "open": False, "sort": 99,
     }
 
 
-STAGE_TRANSITIONS = {
-    Stage.REGISTERED: [Stage.SENT_TO_MANAGEMENT, Stage.CANCELLED],
-    Stage.SENT_TO_MANAGEMENT: [Stage.RETURNED_FROM_MANAGEMENT, Stage.CANCELLED, Stage.ARCHIVED],
-    Stage.RETURNED_FROM_MANAGEMENT: [Stage.ROUTED, Stage.CANCELLED],
-    Stage.ROUTED: [Stage.IN_PROGRESS, Stage.CANCELLED],
-    Stage.IN_PROGRESS: [
-        Stage.AWAITING_CONTRACTOR, Stage.UNDER_REVIEW, Stage.CANCELLED,
-    ],
-    Stage.AWAITING_CONTRACTOR: [Stage.IN_PROGRESS, Stage.CANCELLED],
-    Stage.UNDER_REVIEW: [Stage.APPROVED, Stage.IN_PROGRESS],
-    Stage.APPROVED: [Stage.CLOSED, Stage.IN_PROGRESS],
-    Stage.CLOSED: [Stage.ARCHIVED],
-    Stage.CANCELLED: [Stage.ARCHIVED],
-    Stage.ARCHIVED: [],
+#: نگاشت پویا نام‌های قدیمی به سرویس مراحل
+_DYNAMIC_NAMES = {
+    "STAGE_META": wp_stage_service.stage_meta,
+    "STAGE_TRANSITIONS": wp_stage_service.transitions,
+    "OPEN_STAGES": wp_stage_service.open_stages,
+    "FINAL_STAGES": wp_stage_service.final_stages,
 }
+
+
+def __getattr__(name):
+    """دسترسی پویا به نام‌های مرحله — همیشه تازه از پایگاه داده.
+
+    با این سازوکار، مصرف‌کننده‌هایی که ``wp_service.STAGE_META`` را
+    می‌خوانند هرگز نسخه‌ی کهنه نمی‌بینند و نیازی به تغییر ندارند.
+    """
+    resolver = _DYNAMIC_NAMES.get(name)
+    if resolver is not None:
+        return resolver()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 
 # ============================================================
@@ -544,9 +509,7 @@ def change_stage(
     reason: str | None = None,
     extra_fields: dict | None = None,
 ) -> dict:
-    if new_stage not in set(STAGE_TRANSITIONS.keys()) | {
-        v for vals in STAGE_TRANSITIONS.values() for v in vals
-    }:
+    if not wp_stage_service.is_valid_stage(new_stage):
         return {"ok": False, "error": f"مرحله نامعتبر: {stage_label(new_stage)}"}
 
     connection = get_connection()
@@ -559,7 +522,7 @@ def change_stage(
             return {"ok": False, "error": "سند پیدا نشد"}
 
         current = row["stage"] or Stage.REGISTERED
-        allowed = STAGE_TRANSITIONS.get(current, [])
+        allowed = wp_stage_service.allowed_targets(current)
         if new_stage not in allowed:
             return {
                 "ok": False,

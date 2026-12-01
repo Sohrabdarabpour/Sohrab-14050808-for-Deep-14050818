@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}گزارش مکاتبات معوق{% endblock %}
+
+{% block body_class %}page-package-report page-corr-overdue{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reports/_package_report.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="pr-header">
+    <h1 class="pr-title">
+        <span class="pr-title-icon"><i class="fa-solid fa-hourglass-half"></i></span>
+        <span>
+            مکاتبات معوق موضوع‌ها
+            <small>نامه‌ها و استعلام‌هایی که مهلت پاسخ آن‌ها گذشته است</small>
+        </span>
+    </h1>
+    <div class="pr-header-actions">
+        <a href="{{ url_for('reports.correspondence_flow_report') }}" class="pr-btn pr-btn-ghost">
+            <i class="fa-solid fa-arrow-right-arrow-left"></i>
+            گردش مکاتبات
+        </a>
+    </div>
+</div>
+
+<div class="pr-summary">
+    <div class="pr-stat is-danger">
+        <span class="pr-stat-icon"><i class="fa-solid fa-fire"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.heavy|fa_digits }}</strong>
+            <span class="pr-stat-label">تأخیر بحرانی (بیش از ۱۰ روز کاری)</span>
+        </div>
+    </div>
+    <div class="pr-stat is-warning">
+        <span class="pr-stat-icon"><i class="fa-solid fa-clock"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.medium|fa_digits }}</strong>
+            <span class="pr-stat-label">تأخیر متوسط (۴ تا ۱۰ روز)</span>
+        </div>
+    </div>
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-hourglass-start"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.light|fa_digits }}</strong>
+            <span class="pr-stat-label">تأخیر کم (تا ۳ روز)</span>
+        </div>
+    </div>
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-list-ol"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.total|fa_digits }}</strong>
+            <span class="pr-stat-label">کل موارد معوق</span>
+        </div>
+    </div>
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-calculator"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.avg_delay_days|fa_digits }}</strong>
+            <span class="pr-stat-label">میانگین روز تأخیر</span>
+        </div>
+    </div>
+</div>
+
+<form method="GET" class="pr-filters">
+    <div class="pr-filter-field">
+        <label for="severityFilter"><i class="fa-solid fa-gauge-high"></i> شدت تأخیر</label>
+        <select id="severityFilter" name="severity">
+            {% for item in severities %}
+            <option value="{{ item.code }}" {% if selected_severity==item.code %}selected{% endif %}>{{ item.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="pr-filter-field">
+        <label for="kindFilter"><i class="fa-solid fa-tags"></i> نوع مکاتبه</label>
+        <select id="kindFilter" name="kind">
+            {% for item in kinds %}
+            <option value="{{ item.code }}" {% if selected_kind==item.code %}selected{% endif %}>{{ item.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="pr-btn pr-btn-primary">
+        <i class="fa-solid fa-filter"></i>
+        اعمال فیلتر
+    </button>
+    <a href="{{ url_for('reports.correspondence_overdue_report') }}" class="pr-btn pr-btn-ghost">
+        <i class="fa-solid fa-filter-circle-xmark"></i>
+        پاک کردن
+    </a>
+</form>
+
+<div class="pr-card">
+    {% if not items %}
+    <div class="pr-empty">
+        <i class="fa-solid fa-circle-check"></i>
+        <strong>مکاتبه‌ی معوقی وجود ندارد</strong>
+        <span>همه‌ی نامه‌ها و استعلام‌ها در مهلت مقرر پاسخ داده شده‌اند.</span>
+    </div>
+    {% else %}
+    <div class="pr-table-wrap">
+        <table class="pr-table">
+            <thead>
+                <tr>
+                    <th>موضوع (DFC)</th>
+                    <th>نوع</th>
+                    <th>موضوع نامه</th>
+                    <th class="pr-hide-sm">طرف</th>
+                    <th>مهلت پاسخ</th>
+                    <th>تأخیر</th>
+                    <th class="pr-hide-sm">شدت</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('work_package.view', package_id=item.package_id) }}" class="pr-code">
+                            {{ item.dfc_code or '—' }}
+                        </a>
+                        <span class="pr-sub">{{ item.package_subject or '' }}</span>
+                    </td>
+                    <td>
+                        <span class="pr-badge is-{{ item.kind_badge }}">
+                            <i class="fa-solid {{ item.kind_icon }}"></i>
+                            {{ item.kind_label }}
+                        </span>
+                    </td>
+                    <td>
+                        {{ item.subject or '—' }}
+                        {% if item.letter_no %}<span class="pr-sub">{{ item.letter_no }}</span>{% endif %}
+                    </td>
+                    <td class="pr-hide-sm">{{ item.party or item.party_type_label }}</td>
+                    <td>{{ item.due_date_jalali or '—' }}</td>
+                    <td>
+                        <span class="pr-badge is-danger">{{ item.delay_days|fa_digits }} روز کاری</span>
+                    </td>
+                    <td class="pr-hide-sm">
+                        {% if item.severity == 'heavy' %}
+                        <span class="pr-badge is-danger">بحرانی</span>
+                        {% elif item.severity == 'medium' %}
+                        <span class="pr-badge is-warning">متوسط</span>
+                        {% else %}
+                        <span class="pr-badge is-info">کم</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+<p class="pr-filter-meta">تولید در {{ generated_at }}</p>
+{% endblock %}

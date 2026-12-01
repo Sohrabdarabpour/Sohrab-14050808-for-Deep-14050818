@@ -12,12 +12,13 @@
 {% block content %}
 <div class="pr-header">
     <h1 class="pr-title">
-        <span class="pr-title-icon"><i class="fa-solid fa-building"></i></span>
+        <span class="pr-title-icon"><i class="fa-solid fa-helmet-safety"></i></span>
         <span>
             گزارش پیمانکاران
             <small>توزیع اسناد بر اساس پیمانکار</small>
         </span>
     </h1>
+    {% include "reports/_year_filter.html" %}
 </div>
 
 <div class="pr-card">

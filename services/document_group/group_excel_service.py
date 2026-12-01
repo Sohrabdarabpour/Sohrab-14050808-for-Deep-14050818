@@ -92,7 +92,7 @@ class DocumentGroupExcelService:
                     ) AS subgroups_count,
                     (
                         SELECT COUNT(*)
-                        FROM documents d
+                        FROM document_packages d
                         WHERE d.group_id = g.id
                     ) AS documents_count
                 FROM document_groups g
@@ -531,7 +531,7 @@ class DocumentGroupExcelService:
         try:
             # ★ چک وابستگی اسناد
             docs_count = connection.execute(
-                "SELECT COUNT(*) AS cnt FROM documents "
+                "SELECT COUNT(*) AS cnt FROM document_packages "
                 "WHERE group_id IS NOT NULL"
             ).fetchone()["cnt"]
 

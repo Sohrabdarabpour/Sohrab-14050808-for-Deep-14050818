@@ -23,12 +23,14 @@
             <div>
                 <strong>راهنما:</strong>
                 با وارد کردن <strong>شماره قرارداد</strong>، پیمانکار و پروژه به‌طور خودکار پر می‌شوند.
-                برای نمایش پکیج‌های کاری مرتبط، <strong>حداقل یک رفرنس</strong> وارد کنید و روی
+                برای نمایش موضوع‌های مرتبط، <strong>حداقل یک رفرنس</strong> وارد کنید و روی
                 <strong>«جستجوی رفرنس»</strong> کلیک کنید.
+                اگر فقط می‌خواهید نامه‌ای را به موضوعی <strong>موجود</strong> اضافه کنید،
+                از صفحه‌ی <a href="{{ url_for('work_package.intake') }}">تشخیص موضوع</a> استفاده کنید.
             </div>
         </div>
 
-        <form method="POST" action="" id="new-package-form">
+        <form method="POST" action="" id="new-package-form" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             {# ═══════ اطلاعات اصلی ═══════ #}
@@ -44,13 +46,45 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">تاریخ نامه (شمسی)</label>
-                    <input type="text" class="form-control" name="date_letter"
+                    <input type="text" class="form-control" name="date_letter" id="date_letter"
                            value="{{ draft.date_letter or '' }}" placeholder="1405/01/01">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">تاریخ دریافت (شمسی)</label>
-                    <input type="text" class="form-control" name="date_received"
+                    <input type="text" class="form-control" name="date_received" id="date_received"
                            value="{{ draft.date_received or '' }}" placeholder="1405/01/01">
+                </div>
+            </div>
+
+            {# ═══════ طبقه‌بندی و مهلت ═══════ #}
+            <div class="section-title">
+                <i class="fa-solid fa-folder-tree text-primary"></i>
+                طبقه‌بندی سند و مهلت پاسخ
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">گروه سند</label>
+                    <select class="form-select" name="group_id" id="group_select">
+                        <option value="0">— انتخاب کنید —</option>
+                        {% for g in groups %}
+                        <option value="{{ g.id }}" data-color="{{ g.color or '' }}"
+                                {% if draft.group_id == g.id %}selected{% endif %}>{{ g.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">زیرگروه</label>
+                    <select class="form-select" name="subgroup_id" id="subgroup_select"
+                            data-selected="{{ draft.subgroup_id or '' }}">
+                        <option value="0">— انتخاب کنید —</option>
+                    </select>
+                    <small class="text-muted">پس از انتخاب گروه، زیرگروه‌های آن نمایش داده می‌شوند.</small>
+                </div>
+                <div class="col-md-12">
+                    <div id="sla_preview" class="sla-preview">
+                        <i class="fa-solid fa-stopwatch"></i>
+                        <span id="sla_preview_text">برای مشاهده‌ی مهلت پاسخ، گروه سند را انتخاب کنید.</span>
+                    </div>
                 </div>
             </div>
 
@@ -127,7 +161,7 @@
                     </div>
                     <small class="search-hint">
                         <i class="fa-solid fa-circle-info"></i>
-                        با کلیک روی «جستجوی رفرنس»، لیست پکیج‌های کاری مرتبط به‌روز می‌شود.
+                        با کلیک روی «جستجوی رفرنس»، لیست موضوع‌های مرتبط به‌رو می‌شود.
                     </small>
                 </div>
             </div>
@@ -176,8 +210,8 @@
 
             {# ═══════ پیشنهاد WPها ═══════ #}
             <div class="section-title">
-                <i class="fa-solid fa-folder-tree text-primary"></i>
-                پکیج‌های کاری مرتبط
+                <i class="fa-solid fa-diagram-project text-primary"></i>
+                موضوع‌های مرتبط
             </div>
 
             {# ★ نوار ابزار: تعداد انتخاب‌شده + انتخاب/لغو همه #}
@@ -201,7 +235,7 @@
             <div id="wp_suggestions_container">
                 <div id="wp_suggestions_empty" class="empty-suggestions">
                     <i class="fa-solid fa-info-circle"></i>
-                    ابتدا یک رفرنس وارد کنید و روی «جستجوی رفرنس» کلیک کنید تا پکیج‌های کاری مرتبط نمایش داده شوند.
+                    ابتدا یک رفرنس وارد کنید و روی «جستجوی رفرنس» کلیک کنید تا موضوع‌های مرتبط نمایش داده شوند.
                 </div>
                 <div id="wp_suggestions_list"></div>
             </div>
@@ -209,9 +243,119 @@
             <div class="mt-3 form-check">
                 <input class="form-check-input" type="checkbox" name="force_new_wp" value="1" id="force_new_wp">
                 <label class="form-check-label small" for="force_new_wp">
-                    <strong>پکیج کاری جدید ایجاد شود</strong>
-                    (حتی اگر پکیج‌های مرتبط انتخاب شده‌اند، یک WP جدید هم بساز)
+                    <strong>موضوع جدید ایجاد شود</strong>
+                    (حتی اگر موضوع‌های مرتبط انتخاب شده‌اند، یک WP جدید هم بساز)
                 </label>
+            </div>
+
+            {# ═══════ اولویت، محرمانگی و کارشناسان ═══════ #}
+            <div class="section-title">
+                <i class="fa-solid fa-sliders text-primary"></i>
+                اولویت، محرمانگی و کارشناسان
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">اولویت</label>
+                    <select class="form-select" name="priority">
+                        <option value="low"   {% if draft.priority == 'low' %}selected{% endif %}>کم</option>
+                        <option value="normal" {% if draft.priority == 'normal' or not draft.priority %}selected{% endif %}>عادی</option>
+                        <option value="high"  {% if draft.priority == 'high' %}selected{% endif %}>زیاد</option>
+                        <option value="urgent" {% if draft.priority == 'urgent' %}selected{% endif %}>فوری</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">محرمانگی</label>
+                    <select class="form-select" name="confidentiality">
+                        <option value="public"     {% if draft.confidentiality == 'public' %}selected{% endif %}>عمومی</option>
+                        <option value="internal"   {% if draft.confidentiality == 'internal' or not draft.confidentiality %}selected{% endif %}>داخلی</option>
+                        <option value="confidential" {% if draft.confidentiality == 'confidential' %}selected{% endif %}>محرمانه</option>
+                        <option value="secret"     {% if draft.confidentiality == 'secret' %}selected{% endif %}>سری</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">سرپرست‌های موضوع</label>
+                    <select class="form-select" name="supervisor_ids[]" id="supervisor_select" multiple size="4">
+                        {% for u in users %}
+                        <option value="{{ u.id }}">{{ u.full_name }}{% if u.position %} — {{ u.position }}{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="text-muted">با Ctrl (یا Cmd) چند نفر را انتخاب کنید.</small>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">کارشناسان مستقیم</label>
+                    <select class="form-select" name="direct_expert_ids[]" id="expert_select" multiple size="4">
+                        {% for u in users %}
+                        <option value="{{ u.id }}">{{ u.full_name }}{% if u.position %} — {{ u.position }}{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="text-muted">کارشناسانی که مستقیماً روی این سند کار می‌کنند.</small>
+                </div>
+            </div>
+
+            {# ═══════ اسکن و پیوست نامه ═══════ #}
+            <div class="section-title">
+                <i class="fa-solid fa-file-arrow-up text-primary"></i>
+                اسکن و پیوست نامه
+            </div>
+            <div class="row g-3">
+                <div class="col-md-12">
+                    <div class="upload-zone" id="upload_zone">
+                        <input type="file" id="scan_input" name="attachments[]" multiple
+                               accept=".pdf,.jpg,.jpeg,.png,.gif,.bmp,.webp,.tif,.tiff,.doc,.docx,.xls,.xlsx,.txt,.zip,.rar">
+                        <label for="scan_input" class="upload-zone-label">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <strong>فایل اسکن نامه را انتخاب یا اینجا رها کنید</strong>
+                            <span>PDF، تصویر، Word، Excel — حداکثر ۲۰ مگابایت برای هر فایل</span>
+                        </label>
+                    </div>
+                    <div id="upload_list" class="upload-list"></div>
+                </div>
+            </div>
+
+            {# ═══════ نخستین قلم مکاتبه ═══════ #}
+            <div class="section-title">
+                <i class="fa-solid fa-envelopes-bulk text-primary"></i>
+                ثبت این نامه در چرخه‌ی مکاتبات (اختیاری)
+            </div>
+            <div class="row g-3">
+                <div class="col-md-12">
+                    <label class="form-check form-switch corr-toggle">
+                        <input class="form-check-input" type="checkbox" name="corr_kind" value="primary"
+                               id="corr_toggle" {% if draft.corr_kind %}checked{% endif %}>
+                        <span class="form-check-label">
+                            این نامه به‌عنوان <strong>مکاتبه‌ی اصلی موضوع</strong> در چرخه ثبت شود
+                        </span>
+                    </label>
+                    <small class="text-muted d-block mt-1">
+                        با فعال کردن این گزینه، نامه در تب «مکاتبات موضوع» دیده می‌شود و
+                        مهلت پاسخ بر اساس گروه سند تعیین می‌گردد.
+                    </small>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">نوع مکاتبه</label>
+                    <select class="form-select" name="corr_kind_select" id="corr_kind_select" disabled>
+                        {% for k in corr_kinds %}
+                        <option value="{{ k.code }}">{{ k.label }}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="text-muted">پیش‌فرض: «نامه اصلی».</small>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">طرف مکاتبه</label>
+                    <select class="form-select" name="party_type" id="party_type_select" disabled>
+                        {% for p in party_types %}
+                        <option value="{{ p.code }}">{{ p.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">کانال</label>
+                    <select class="form-select" name="channel" id="channel_select" disabled>
+                        {% for c in channels %}
+                        <option value="{{ c.code }}" {% if c.code == 'letter' %}selected{% endif %}>{{ c.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
             </div>
 
             {# ═══════ ارتباطات ═══════ #}
@@ -251,7 +395,7 @@
                     <i class="fa-solid fa-xmark"></i>
                     انصراف
                 </a>
-                <button type="submit" class="btn-submit">
+                <button type="submit" class="btn-submit" id="btn_submit">
                     <i class="fa-solid fa-check-circle"></i>
                     ثبت و دریافت کد DFC
                 </button>
@@ -268,7 +412,8 @@
 
 {% block scripts %}
 <script id="page-data" type="application/json">{{ {
-    'replyTo': reply_to or none
+    'replyTo': reply_to or none,
+    'selectedSubgroup': draft.subgroup_id or none
 }|tojson }}</script>
 <script src="{{ url_for('static', filename='js/pages/work_package/new.js') }}"></script>
 {% endblock %}

@@ -170,36 +170,47 @@
                         </td>
                         <td>
                             <div class="d-flex gap-1 flex-wrap">
-                                {% if item._type == 'package' %}
-                                    {% if item.status == 'pending' %}
-                                    <button class="btn btn-xs btn-sm btn-outline-primary"
-                                            onclick="doAction({{ item.id }}, 'accept', 'package')"
-                                            title="پذیرش">
-                                        <i class="fa-solid fa-check"></i>
-                                    </button>
-                                    {% endif %}
-                                    {% if item.status in ('pending', 'accepted') %}
-                                    <button class="btn btn-xs btn-sm btn-outline-info"
-                                            onclick="doAction({{ item.id }}, 'start', 'package')"
-                                            title="شروع">
-                                        <i class="fa-solid fa-play"></i>
-                                    </button>
-                                    {% endif %}
-                                    {% if item.status in ('accepted', 'in_progress') %}
-                                    <button class="btn btn-xs btn-sm btn-outline-success"
-                                            onclick="doAction({{ item.id }}, 'complete', 'package')"
-                                            title="اتمام">
-                                        <i class="fa-solid fa-check-double"></i>
-                                    </button>
-                                    {% endif %}
-                                    <a href="{{ item._link }}" class="btn btn-sm btn-outline-secondary" title="مشاهده">
-                                        <i class="fa-solid fa-eye"></i>
-                                    </a>
-                                {% else %}
-                                    <a href="{{ item._link }}" class="btn btn-sm btn-outline-secondary">
-                                        <i class="fa-solid fa-eye"></i> مشاهده
-                                    </a>
+                                {# ★ فقط اقدام‌هایی که سرویس مجاز دانسته #}
+                                {% set acts = item.actions or [] %}
+
+                                {% if 'accept' in acts %}
+                                <button class="btn btn-xs btn-sm btn-outline-primary"
+                                        onclick="doAction({{ item.id }}, 'accept')" title="پذیرش">
+                                    <i class="fa-solid fa-check"></i>
+                                </button>
                                 {% endif %}
+
+                                {% if 'start' in acts %}
+                                <button class="btn btn-xs btn-sm btn-outline-info"
+                                        onclick="doAction({{ item.id }}, 'start')" title="شروع">
+                                    <i class="fa-solid fa-play"></i>
+                                </button>
+                                {% endif %}
+
+                                {% if 'complete' in acts %}
+                                <button class="btn btn-xs btn-sm btn-outline-success"
+                                        onclick="doAction({{ item.id }}, 'complete')" title="اتمام">
+                                    <i class="fa-solid fa-check-double"></i>
+                                </button>
+                                {% endif %}
+
+                                {% if 'return' in acts %}
+                                <button class="btn btn-xs btn-sm btn-outline-warning"
+                                        onclick="doReturn({{ item.id }})" title="بازگشت به ارجاع‌دهنده">
+                                    <i class="fa-solid fa-reply"></i>
+                                </button>
+                                {% endif %}
+
+                                {% if 'cancel' in acts %}
+                                <button class="btn btn-xs btn-sm btn-outline-danger"
+                                        onclick="doCancel({{ item.id }})" title="لغو ارجاع">
+                                    <i class="fa-solid fa-ban"></i>
+                                </button>
+                                {% endif %}
+
+                                <a href="{{ item._link }}" class="btn btn-sm btn-outline-secondary" title="مشاهده">
+                                    <i class="fa-solid fa-eye"></i>
+                                </a>
                             </div>
                         </td>
                     </tr>

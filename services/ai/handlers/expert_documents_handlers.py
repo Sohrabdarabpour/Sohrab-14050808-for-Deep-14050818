@@ -377,7 +377,7 @@ class ExpertDocumentsHandlers:
                     u.username,
                     COUNT(d.id) AS documents_count
                 FROM users u
-                LEFT JOIN documents d ON d.user_id = u.id
+                LEFT JOIN document_packages d ON d.current_expert_id = u.id
                 WHERE u.department_id = ?
                   AND u.is_active = 1
                 GROUP BY u.id

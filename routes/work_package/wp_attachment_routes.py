@@ -1,5 +1,6 @@
 """روت‌های پیوست پکیج سند."""
 
+import base64
 import os
 
 from flask import (
@@ -12,6 +13,7 @@ from database.connection import get_connection
 from security.decorators import current_permissions, has_permission
 from services.work_package import (
     wp_access_service, wp_attachment_service, wp_event_service,
+    wp_preview_service,
 )
 
 from . import work_package_bp
@@ -38,6 +40,34 @@ def _can_access(package_id):
         )
     finally:
         conn.close()
+
+
+def _content_disposition(disposition: str, filename: str) -> str:
+    """ساخت هدر Content-Disposition مطابق RFC 6266.
+
+    نام فایل فارسی نمی‌تواند در بخش ASCII بیاید، پس:
+    * ``filename=`` → نسخه‌ی ASCII امن (اگر خالی شد، ``download.<ext>``)
+    * ``filename*=`` → نسخه‌ی کامل UTF-8 درصدگذاری‌شده
+
+    مرورگرهای امروزی بخش دوم را ترجیح می‌دهند و نام اصلی را ذخیره می‌کنند.
+    """
+    import re
+
+    stem, _, ext = filename.rpartition(".")
+    if not stem:
+        stem, ext = filename, ""
+
+    ascii_stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._-")
+    ascii_ext = re.sub(r"[^A-Za-z0-9]+", "", ext)
+    if not ascii_stem:
+        ascii_stem = "download"
+    ascii_name = f"{ascii_stem}.{ascii_ext}" if ascii_ext else ascii_stem
+
+    quoted = quote(filename, safe="")
+    return (
+        f'{disposition}; filename="{ascii_name}"; '
+        f"filename*=UTF-8''{quoted}"
+    )
 
 
 # ============================================================
@@ -145,6 +175,14 @@ def list_attachments_json(package_id):
 # ============================================================
 # ★ پیش‌نمایش
 # ============================================================
+def _preview_headers(resp):
+    """جلوگیری از MIME sniffing و ایندکس شدن فایل داخل iframe."""
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "SAMEORIGIN"
+    resp.headers["Cache-Control"] = "private, max-age=300"
+    return resp
+
+
 @work_package_bp.route(
     "/attachments/<int:attachment_id>/preview", methods=["GET"]
 )
@@ -158,24 +196,109 @@ def preview_attachment(attachment_id):
         abort(403)
 
     filepath = wp_attachment_service.absolute_path(attachment)
+    download_url = f"/work-package/attachments/{attachment_id}/download"
+    original = attachment["original_name"]
+    mime = attachment.get("mime") or ""
+
+    # ---- فایل غایب: صفحهٔ خوانا به‌جای 404 خشک داخل مودال
     if not os.path.exists(filepath):
-        abort(404)
+        current_app.logger.warning(
+            "preview: فایل پیوست %s غایب است (%s)", attachment_id, filepath
+        )
+        return _preview_headers(make_response(
+            wp_preview_service.error_page(
+                "فایل این پیوست روی سرور موجود نیست. "
+                "ممکن است حذف شده یا آپلود کامل نشده باشد.",
+                download_url,
+            ),
+            404,
+            {"Content-Type": "text/html; charset=utf-8"},
+        ))
+
+    # ---- آفیس: تبدیل به HTML در سرور
+    if wp_preview_service.preview_kind(original, mime) == "office":
+        payload = dict(attachment)
+        payload["_filepath"] = filepath
+        payload["size_human"] = wp_attachment_service.human_size(
+            attachment.get("size") or 0
+        )
+        html_text = wp_preview_service.render_attachment_html(
+            payload, download_url=download_url
+        )
+        if html_text is not None:
+            return _preview_headers(make_response(
+                html_text, 200, {"Content-Type": "text/html; charset=utf-8"}
+            ))
 
     resp = make_response(send_file(
         filepath,
-        mimetype=attachment.get("mime") or "application/octet-stream",
+        mimetype=mime or "application/octet-stream",
         as_attachment=False,
-        download_name=attachment["original_name"],
+        download_name=original,
         conditional=True,
         etag=attachment.get("sha256") or True,
         last_modified=os.path.getmtime(filepath),
     ))
-    safe_name = quote(attachment["original_name"])
-    resp.headers["Content-Disposition"] = (
-        f'inline; filename="{safe_name}"; filename*=UTF-8\'\'{safe_name}'
-    )
-    return resp
+    resp.headers["Content-Disposition"] = _content_disposition("inline", original)
+    return _preview_headers(resp)
 
+
+# ============================================================
+# ★ بایت‌های PDF به‌صورت JSON (دور زدن مدیر دانلود)
+# ============================================================
+# چرا لازم است: افزونه‌های مدیریت دانلود (IDM و مانند آن) هر پاسخ با
+# Content-Type: application/pdf را می‌قاپند و به‌جای فایل، «۲۰۴ بدون محتوا»
+# به مرورگر برمی‌گردانند. نتیجه: PDF.js دهانه‌ی خالی می‌گیرد و مودال پیام
+# «نمایش درون‌صفحه‌ای ممکن نشد» نشان می‌دهد — دقیقاً همان علامتی که کاربر
+# گزارش کرد. اینجا فایل را در یک پاسخ JSON (که هیچ مدیر دانلودی نمی‌قاپد)
+# با کدگذاری base64 می‌فرستیم تا پیش‌نمایش همیشه کار کند.
+PDF_JSON_MAX_BYTES = 60 * 1024 * 1024
+
+
+@work_package_bp.route(
+    "/attachments/<int:attachment_id>/pdf-data.json", methods=["GET"]
+)
+def attachment_pdf_data(attachment_id):
+    if not _uid():
+        return jsonify({"ok": False, "error": "unauthorized"}), 401
+    attachment = wp_attachment_service.get_attachment(attachment_id)
+    if not attachment:
+        return jsonify({"ok": False, "error": "not_found"}), 404
+    if not _can_access(attachment["package_id"]):
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+
+    filepath = wp_attachment_service.absolute_path(attachment)
+    if not os.path.exists(filepath):
+        return jsonify({"ok": False, "error": "file_missing"}), 404
+
+    try:
+        size = os.path.getsize(filepath)
+    except OSError:
+        return jsonify({"ok": False, "error": "file_missing"}), 404
+
+    if size > PDF_JSON_MAX_BYTES:
+        # فایل بزرگ: مرورگر باید با تب جدید/دانلود پیش برود
+        return jsonify({
+            "ok": False,
+            "error": "too_large",
+            "size": size,
+            "limit": PDF_JSON_MAX_BYTES,
+        }), 413
+
+    with open(filepath, "rb") as handle:
+        raw = handle.read()
+
+    # پاسخ JSON هرگز توسط مدیر دانلود گرفته نمی‌شود
+    resp = jsonify({
+        "ok": True,
+        "name": attachment["original_name"],
+        "mime": attachment.get("mime") or "application/pdf",
+        "size": size,
+        "data": base64.b64encode(raw).decode("ascii"),
+    })
+    resp.headers["Cache-Control"] = "private, max-age=300"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    return resp
 
 # ============================================================
 # ★ دانلود
@@ -196,13 +319,18 @@ def download_attachment(attachment_id):
     if not os.path.exists(filepath):
         abort(404)
 
-    return send_file(
+    resp = make_response(send_file(
         filepath,
         mimetype=attachment.get("mime") or "application/octet-stream",
         as_attachment=True,
         download_name=attachment["original_name"],
         conditional=True,
+    ))
+    # نام فارسی در بخش ASCII هدر گم می‌شد؛ نسخه‌ی کامل UTF-8 را هم می‌فرستیم
+    resp.headers["Content-Disposition"] = _content_disposition(
+        "attachment", attachment["original_name"]
     )
+    return resp
 
 
 # ============================================================

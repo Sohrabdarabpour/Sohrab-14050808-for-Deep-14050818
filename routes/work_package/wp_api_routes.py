@@ -388,6 +388,15 @@ def assignment_return(aid):
     )
 
 
+@work_package_bp.route("/assignments/<int:aid>/cancel", methods=["POST"])
+def assignment_cancel(aid):
+    data = request.get_json(silent=True) or {}
+    return _do_action(
+        aid, wp_assignment_service.cancel,
+        reason=(data.get("reason") or "").strip() or None,
+    )
+
+
 # ============================================================
 # ★ نواقص
 # ============================================================

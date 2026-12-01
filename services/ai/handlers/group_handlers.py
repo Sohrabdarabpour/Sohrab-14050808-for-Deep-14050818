@@ -342,11 +342,11 @@ class GroupHandlers:
             sql = """
                 SELECT g.title, g.color, COUNT(d.id) AS c
                 FROM document_groups g
-                LEFT JOIN documents d ON d.group_id = g.id
+                LEFT JOIN document_packages d ON d.group_id = g.id
             """
             params = []
             if user_id and not is_admin:
-                sql += " AND d.user_id = ?"
+                sql += " AND d.current_expert_id = ?"
                 params.append(user_id)
 
             sql += " GROUP BY g.id HAVING c > 0 ORDER BY c DESC"

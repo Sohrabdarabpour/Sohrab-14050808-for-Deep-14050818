@@ -8,10 +8,7 @@ routes package — همه Blueprintها
 # ============================================================
 from .auth import auth_bp
 from .main import main_bp
-from .dashboard import dashboard_bp
 from .panel import panel_bp
-from .excel import excel_bp
-from .documents import documents_bp
 from .departments import departments_bp
 
 # ============================================================
@@ -21,6 +18,7 @@ from .reports import reports_bp
 from .profile import profile_bp
 from .document_group import document_group_bp
 from .ai import assistant_bp
+from .search import search_bp
 
 # ============================================================
 # ★ ماژول‌های جدید
@@ -31,15 +29,10 @@ from .project_roles import project_roles_bp
 from .projects import projects_bp
 
 # ============================================================
-# ★ Workflow
+# ★ Notifications
 # ============================================================
-from .workflow import workflow_bp, notification_bp
+from .workflow import notification_bp
 from .inbox import inbox_bp
-
-# ============================================================
-# ★ جستجوی پیشرفته
-# ============================================================
-from .search import search_bp
 
 # ============================================================
 # ★ تقویم کاری و مهلت پاسخ
@@ -51,10 +44,7 @@ __all__ = [
     # ---- اصلی ----
     "auth_bp",
     "main_bp",
-    "dashboard_bp",
     "panel_bp",
-    "excel_bp",
-    "documents_bp",
     "departments_bp",
 
     # ---- جانبی ----
@@ -62,6 +52,7 @@ __all__ = [
     "profile_bp",
     "document_group_bp",
     "assistant_bp",
+    "search_bp",
 
     # ---- ماژول‌ها ----
     "contractor_bp",
@@ -69,13 +60,9 @@ __all__ = [
     "project_roles_bp",
     "projects_bp",
 
-    # ---- Workflow ----
-    "workflow_bp",
+    # ---- Notifications ----
     "notification_bp",
     "inbox_bp",
-
-    # ---- جستجو ----
-    "search_bp",
 
     # ---- تقویم ----
     "calendar_bp",

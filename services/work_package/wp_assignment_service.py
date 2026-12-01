@@ -8,11 +8,15 @@
 
 from datetime import datetime, timedelta
 
+import logging
+
 from config import Config
 from database.connection import get_connection
 from helpers.date_helper import now_tehran_str
 
 from . import wp_event_service
+
+logger = logging.getLogger(__name__)
 
 
 # ============================================================
@@ -193,11 +197,43 @@ def route_package(
         except Exception:
             pass
 
+    # ★ اطلاع به گیرندگان ارجاع
+    _notify_assignees(
+        package_id=package_id,
+        subject=(doc["subject"] or "") if doc else "",
+        created=created,
+        from_user_id=from_user_id,
+    )
+
     return {
         "ok": bool(created),
         "created": created,
         "errors": errors,
     }
+
+
+def _notify_assignees(*, package_id, subject, created, from_user_id):
+    """ثبت اعلان «ارجاع جدید» برای هر گیرنده — خطا نباید ارجاع را بشکند."""
+    if not created:
+        return
+    try:
+        from services.workflow import NotificationService
+    except Exception:  # noqa: BLE001
+        return
+
+    for item in created:
+        try:
+            NotificationService.emit(
+                user_id=item["to_user_id"],
+                title="ارجاع سند جدید به شما",
+                message='سند «%s» به شما ارجاع شد.' % subject,
+                category="assignment",
+                document_id=package_id,
+                assignment_id=item["assignment_id"],
+                notification_type="info",
+            )
+        except Exception:  # noqa: BLE001 — اعلان هرگز ارجاع را متوقف نمی‌کند
+            logger.warning("اعلان ارجاع برای کاربر %s ثبت نشد", item["to_user_id"])
 
 
 # ============================================================
@@ -394,7 +430,7 @@ def get_inbox(user_id: int, tab: str = "active",
 
 
 def get_package_assignments(package_id: int) -> list[dict]:
-    """درخت ارجاع‌های یک پکیج."""
+    """درخت ارجاع‌های یک پکیج — همراه با تاریخ ارجاع و تأخیر محاسبه‌شده."""
     connection = get_connection()
     try:
         rows = connection.execute("""
@@ -410,9 +446,111 @@ def get_package_assignments(package_id: int) -> list[dict]:
             WHERE a.package_id = ?
             ORDER BY a.created_at ASC, a.id ASC
         """, (package_id,)).fetchall()
-        return [dict(r) for r in rows]
+        items = [dict(r) for r in rows]
     finally:
         connection.close()
+
+    return _decorate_assignments(items)
+
+
+#: وضعیت‌هایی که «کار تمام‌شده» تلقی می‌شوند و تأخیرشان ثابت می‌ماند.
+_CLOSED_ASSIGNMENT_STATUSES = frozenset({
+    AssignmentStatus.DONE,
+    AssignmentStatus.RETURNED,
+    AssignmentStatus.CANCELLED,
+})
+
+
+def _decorate_assignments(items: list[dict]) -> list[dict]:
+    """افزودن «تاریخ ارجاع»، «تاریخ پایان» و «تأخیر به روز کاری».
+
+    برای هر ارجاع محاسبه می‌شود:
+
+    * ``referral_date_jalali`` — تاریخ شمسی ثبت ارجاع.
+    * ``closed_at`` — زمانی که ارجاع بسته شد (انجام/بازگشت/لغو).
+    * ``worked_days`` — روزهای کاری سپری‌شده از ارجاع تا پایان (یا امروز).
+    * ``delay_days`` — اگر از مهلت گذشته باشد، تعداد روز کاری تأخیر.
+    * ``remaining_days`` — اگر مهلت باقی است، روز کاری باقی‌مانده.
+    * ``overdue_flag`` — بولین نمایشی (سرویس و قالب هر دو استفاده می‌کنند).
+    """
+    from helpers.date_helper import DateHelper
+
+    today = _today()
+    for item in items:
+        created = item.get("created_at")
+        referral_date = str(created)[:10] if created else ""
+        item["referral_date"] = referral_date
+        item["referral_date_jalali"] = (
+            DateHelper.format_jalali(referral_date) if referral_date else ""
+        )
+
+        closed_at = (
+            item.get("completed_at")
+            or item.get("returned_at")
+            or item.get("cancelled_at")
+        )
+        item["closed_at"] = closed_at
+        is_closed = item.get("status") in _CLOSED_ASSIGNMENT_STATUSES
+
+        due = item.get("due_date")
+        end = str(closed_at)[:10] if closed_at else today
+
+        worked = 0
+        if referral_date and end:
+            worked = max(0, _working_days_between(referral_date, end))
+        item["worked_days"] = worked
+
+        delay = 0
+        remaining = 0
+        if due:
+            if is_closed and end:
+                delay = max(0, _working_days_between(due, end))
+            else:
+                delay = max(0, _working_days_between(due, today))
+                if delay == 0:
+                    remaining = max(0, _working_days_between(today, due))
+        item["delay_days"] = delay
+        item["remaining_days"] = remaining
+        item["overdue_flag"] = bool(delay > 0 and not is_closed)
+        item["is_closed"] = is_closed
+        item["due_date_jalali"] = (
+            DateHelper.format_jalali(due) if due else ""
+        )
+    return items
+
+
+def _working_days_between(start_str, end_str) -> int:
+    """روزهای کاری در بازه‌ی ``(start, end]`` — **علامت‌دار**.
+
+    مقدار مثبت یعنی ``end`` بعد از ``start`` است، منفی یعنی قبل از آن.
+    بر پایه‌ی تقویم رسمی (تعطیلات + آخر هفته)؛ در صورت خطا تقریب تقویمی.
+    """
+    try:
+        from services.calendar.working_days import count_working_days
+        return int(count_working_days(start_str, end_str))
+    except Exception:  # noqa: BLE001
+        try:
+            start = datetime.strptime(str(start_str)[:10], "%Y/%m/%d")
+            end = datetime.strptime(str(end_str)[:10], "%Y/%m/%d")
+            return (end - start).days
+        except Exception:  # noqa: BLE001
+            return 0
+
+
+def assignment_delay_summary(items: list[dict]) -> dict:
+    """خلاصه‌ی تأخیر کل ارجاع‌های یک پرونده (برای هدر تب)."""
+    total = len(items)
+    overdue = [i for i in items if i.get("overdue_flag")]
+    closed = [i for i in items if i.get("is_closed")]
+    delays = [i.get("delay_days") or 0 for i in items]
+    return {
+        "total": total,
+        "open": total - len(closed),
+        "closed": len(closed),
+        "overdue": len(overdue),
+        "max_delay": max(delays) if delays else 0,
+        "total_delay": sum(delays),
+    }
 
 
 def get_assignment(assignment_id: int) -> dict | None:
@@ -491,107 +629,85 @@ def _update_assignment(assignment_id, user_id, *,
 
 
 # ============================================================
-# ★ کارتابل ترکیبی (پکیج جدید + اسناد قدیمی)
+# ★ کارتابل (تمرکز روی document_package_assignments)
 # ============================================================
 def get_inbox_merged(user_id: int, tab: str = "active",
                      limit: int = 100, offset: int = 0) -> dict:
     """
-    کارتابل ترکیبی: هم ارجاع‌های پکیج جدید، هم ارجاع‌های قدیمی.
-    هر آیتم دارای فیلد `_type` است: 'package' یا 'legacy'.
+    کارتابل کاربر — تک‌منبع: document_package_assignments.
+
+    فیلدهای `_type` و `_link` برای سازگاری با قالب‌ها حفظ شده‌اند.
+    برای هر ردیف، `actions` محاسبه می‌شود تا قالب فقط دکمه‌های مجاز را نشان دهد.
     """
-    # ★ ۱. ارجاع‌های پکیج جدید
-    package_inbox = get_inbox(user_id, tab=tab, limit=limit, offset=offset)
-    package_items = package_inbox.get("items", [])
-    for item in package_items:
+    data = get_inbox(user_id, tab=tab, limit=limit, offset=offset)
+    if not data.get("ok"):
+        return data
+
+    role = _get_user_role(user_id)
+    items = data.get("items", [])
+    for item in items:
         item["_type"] = "package"
         item["_link"] = f"/work-package/{item['package_id']}"
+        item["dfc_code"] = item.get("dfc_code") or item.get("work_package_code")
+        item["is_assignee"] = item.get("to_user_id") == user_id
+        item["is_sender"] = item.get("from_user_id") == user_id
+        item["actions"] = allowed_actions(item, user_id, role)
 
-    # ★ ۲. ارجاع‌های قدیمی (documents)
-    legacy_items = []
-    try:
-        connection = get_connection()
-        try:
-            where_parts = []
-            params = []
+    items.sort(
+        key=lambda i: (
+            {"urgent": 0, "high": 1, "normal": 2, "low": 3}.get(
+                i.get("priority") or "normal", 2
+            ),
+            i.get("due_date") or "9999",
+        )
+    )
 
-            if tab == "active":
-                where_parts.append("a.to_user_id = ?")
-                where_parts.append("a.status IN ('pending', 'accepted', 'in_progress')")
-                params = [user_id]
-            elif tab == "unread":
-                where_parts.append("a.to_user_id = ?")
-                where_parts.append("a.status IN ('pending', 'accepted', 'in_progress')")
-                where_parts.append("a.read_at IS NULL")
-                params = [user_id]
-            elif tab == "overdue":
-                where_parts.append("a.to_user_id = ?")
-                where_parts.append("a.status IN ('pending', 'accepted', 'in_progress')")
-                where_parts.append("a.due_date IS NOT NULL AND a.due_date < date('now')")
-                params = [user_id]
-            elif tab == "waiting":
-                where_parts.append("a.from_user_id = ?")
-                where_parts.append("a.status IN ('pending', 'accepted', 'in_progress')")
-                params = [user_id]
-            elif tab == "done":
-                where_parts.append("a.to_user_id = ?")
-                where_parts.append("a.status = 'done'")
-                params = [user_id]
-            else:
-                where_parts.append("1=0")
-
-            where_sql = " AND ".join(where_parts)
-
-            rows = connection.execute(f"""
-                SELECT a.*,
-                       d.package_code, d.subject, d.priority AS doc_priority,
-                       d.stage AS doc_stage, d.source_type, d.sender_name,
-                       fu.full_name AS from_user_name,
-                       tu.full_name AS to_user_name
-                FROM document_assignments a
-                LEFT JOIN documents d ON d.id = a.document_id
-                LEFT JOIN users fu ON fu.id = a.from_user_id
-                LEFT JOIN users tu ON tu.id = a.to_user_id
-                WHERE {where_sql}
-                ORDER BY a.created_at DESC
-                LIMIT ?
-            """, params + [limit]).fetchall()
-
-            for r in rows:
-                item = dict(r)
-                item["_type"] = "legacy"
-                item["package_id"] = None
-                item["document_id"] = item.get("document_id")
-                item["dfc_code"] = item.get("package_code")
-                item["work_package_code"] = None
-                item["_link"] = (
-                    f"/documents/package/{item['document_id']}"
-                    if item.get("document_id") else "#"
-                )
-                legacy_items.append(item)
-        finally:
-            connection.close()
-    except Exception:
-        pass
-
-    # ★ ۳. ادغام
-    all_items = package_items + legacy_items
-
-    # ★ ۴. مرتب‌سازی بر اساس اولویت و تاریخ
-    def _sort_key(item):
-        priority_order = {"urgent": 0, "high": 1, "normal": 2, "low": 3}
-        p = item.get("priority") or item.get("doc_priority") or "normal"
-        due = item.get("due_date") or "9999"
-        return (priority_order.get(p, 2), due)
-
-    all_items.sort(key=_sort_key)
-
+    total = data.get("total", len(items))
     return {
         "ok": True,
-        "items": all_items[:limit],
-        "total": package_inbox.get("total", 0) + len(legacy_items),
-        "package_count": len(package_items),
-        "legacy_count": len(legacy_items),
+        "items": items[:limit],
+        "total": total,
+        "package_count": total,
+        "legacy_count": 0,
     }
+
+
+# ============================================================
+# ★ دسترسی‌ها — مرجع واحد تصمیم‌گیری
+# ============================================================
+CANCELLER_ROLES = ("admin", "manager")
+
+
+def allowed_actions(item: dict, user_id: int, role: str = "") -> list[str]:
+    """
+    فهرست اقدام‌های مجاز برای یک ارجاع.
+
+    گیرنده (to_user_id) → پذیرش/شروع/اتمام/بازگشت/خواندن
+    ارجاع‌دهنده (from_user_id) → فقط لغو
+    مدیر/ادمین → لغو
+    هیچ‌کس دیگری → هیچ اقدامی
+    """
+    status = item.get("status")
+    is_assignee = item.get("to_user_id") == user_id
+    is_sender = item.get("from_user_id") == user_id
+
+    actions = []
+
+    if is_assignee:
+        if status == AssignmentStatus.PENDING:
+            actions.append("accept")
+        if status in (AssignmentStatus.PENDING, AssignmentStatus.ACCEPTED):
+            actions.append("start")
+        if status in ACTIVE_STATUSES:
+            actions.append("complete")
+            actions.append("return")
+        if not item.get("read_at") and status in ACTIVE_STATUSES:
+            actions.append("read")
+
+    if (is_sender or role in CANCELLER_ROLES) and status in ACTIVE_STATUSES:
+        actions.append("cancel")
+
+    return actions
 
 
 # ============================================================

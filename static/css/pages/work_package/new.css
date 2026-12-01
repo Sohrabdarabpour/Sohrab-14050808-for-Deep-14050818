@@ -679,3 +679,207 @@
         white-space: normal;
     }
 }
+
+/* ═══ پیش‌نمایش مهلت پاسخ (SLA) ═══ */
+.page-wp-new .sla-preview {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 15px;
+    font-size: .845rem;
+    line-height: 1.9;
+    color: var(--wpn-ink-soft);
+    background: var(--wpn-head);
+    border: 1px dashed var(--wpn-teal-line);
+    border-radius: var(--wpn-radius-sm);
+}
+
+.page-wp-new .sla-preview > i {
+    margin-top: 5px;
+    color: var(--wpn-muted-soft);
+}
+
+.page-wp-new .sla-preview.is-ok {
+    background: var(--wpn-teal-soft);
+    border-style: solid;
+    border-color: var(--wpn-teal-line);
+}
+
+.page-wp-new .sla-preview.is-ok > i {
+    color: var(--wpn-teal);
+}
+
+.page-wp-new .sla-preview.is-warn {
+    color: var(--wpn-danger);
+    background: var(--wpn-danger-soft);
+    border-color: var(--wpn-danger-line);
+}
+
+.page-wp-new .sla-preview.is-warn > i {
+    color: var(--wpn-danger);
+}
+
+/* ═══ ناحیه‌ی بارگذاری اسکن ═══ */
+.page-wp-new .upload-zone {
+    position: relative;
+    padding: 26px 18px;
+    text-align: center;
+    background: var(--wpn-head);
+    border: 2px dashed var(--wpn-teal-line);
+    border-radius: var(--wpn-radius);
+    transition: background .16s ease, border-color .16s ease;
+}
+
+.page-wp-new .upload-zone:hover,
+.page-wp-new .upload-zone.is-dragover {
+    background: var(--wpn-teal-soft);
+    border-color: var(--wpn-teal);
+}
+
+.page-wp-new .upload-zone.is-filled {
+    border-style: solid;
+    border-color: var(--wpn-ok-line);
+    background: var(--wpn-ok-soft);
+}
+
+.page-wp-new .upload-zone > input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.page-wp-new .upload-zone-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.page-wp-new .upload-zone-label > i {
+    font-size: 1.9rem;
+    color: var(--wpn-teal);
+}
+
+.page-wp-new .upload-zone-label strong {
+    font-size: .92rem;
+    color: var(--wpn-ink);
+}
+
+.page-wp-new .upload-zone-label span {
+    font-size: .78rem;
+    color: var(--wpn-muted-soft);
+}
+
+.page-wp-new .upload-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.page-wp-new .upload-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 13px;
+    font-size: .84rem;
+    background: #fff;
+    border: 1px solid var(--wpn-line);
+    border-radius: var(--wpn-radius-sm);
+}
+
+.page-wp-new .upload-item > i {
+    color: var(--wpn-teal);
+}
+
+.page-wp-new .upload-name {
+    flex: 1 1 auto;
+    overflow: hidden;
+    color: var(--wpn-ink-soft);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.page-wp-new .upload-size {
+    font-size: .76rem;
+    color: var(--wpn-muted-soft);
+}
+
+.page-wp-new .upload-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    font-size: .72rem;
+    color: var(--wpn-danger);
+    cursor: pointer;
+    background: var(--wpn-danger-soft);
+    border: 1px solid var(--wpn-danger-line);
+    border-radius: 50%;
+    transition: background .15s ease;
+}
+
+.page-wp-new .upload-remove:hover {
+    color: #fff;
+    background: var(--wpn-danger);
+}
+
+/* ═══ کلید ثبت مکاتبه ═══ */
+.page-wp-new .corr-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 15px;
+    margin: 0;
+    background: var(--wpn-teal-soft);
+    border: 1px solid var(--wpn-teal-line);
+    border-radius: var(--wpn-radius-sm);
+}
+
+.page-wp-new .corr-toggle .form-check-input {
+    flex: 0 0 auto;
+    width: 2.35em;
+    height: 1.25em;
+    margin: 0;
+    cursor: pointer;
+}
+
+.page-wp-new .corr-toggle .form-check-input:checked {
+    background-color: var(--wpn-teal);
+    border-color: var(--wpn-teal);
+}
+
+.page-wp-new .corr-toggle .form-check-label {
+    font-size: .865rem;
+    color: var(--wpn-ink-soft);
+}
+
+.page-wp-new .form-select[multiple] {
+    padding: 6px;
+    min-height: 96px;
+}
+
+.page-wp-new .form-select[multiple] option {
+    padding: 5px 8px;
+    border-radius: 6px;
+}
+
+.page-wp-new .form-select[multiple] option:checked {
+    color: #fff;
+    background: var(--wpn-teal);
+}
+
+.page-wp-new .btn-submit:disabled {
+    cursor: progress;
+    opacity: .78;
+}

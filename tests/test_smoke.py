@@ -14,11 +14,8 @@ EXPECTED_BLUEPRINTS = {
     "calendar",
     "contract_types",
     "contractors",
-    "dashboard",
     "departments",
     "document_group",
-    "documents",
-    "excel",
     "inbox",
     "main",
     "notifications",
@@ -30,7 +27,6 @@ EXPECTED_BLUEPRINTS = {
     "roles",
     "search",
     "work_package",
-    "workflow",
 }
 
 MIN_EXPECTED_ROUTES = 150
@@ -76,7 +72,7 @@ def test_root_redirects_to_login(client):
 
 
 def test_protected_pages_redirect_anonymous(client):
-    for path in ("/dashboard/", "/search/"):
+    for path in ("/work-package/", "/search/"):
         response = client.get(path, follow_redirects=False)
         assert response.status_code == 302, f"{path} should redirect anonymous users"
 

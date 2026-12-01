@@ -317,10 +317,10 @@ class LLMTools(ExtraToolsMixin):
             sid = row["id"]
             title = row["title"]
 
-            sql = "SELECT COUNT(*) AS c FROM documents WHERE status_id = ?"
+            sql = "SELECT COUNT(*) AS c FROM document_packages WHERE status_id = ?"
             params = [sid]
             if user_only and user_id:
-                sql += " AND user_id = ?"
+                sql += " AND current_expert_id = ?"
                 params.append(user_id)
 
             c = conn.execute(sql, params).fetchone()["c"]
@@ -346,20 +346,24 @@ class LLMTools(ExtraToolsMixin):
         conn = get_connection()
         try:
             sql = """
-                SELECT d.id, d.subject, d.code_dfc, d.deadline,
+                SELECT d.id, d.subject,
+                       COALESCE(d.legacy_package_code, d.dfc_code) AS code_dfc,
+                       d.deadline,
                        d.date_received, d.date_referral,
-                       d.contractor, d.project_name,
+                       c.name AS contractor, p.name AS project_name,
                        s.title AS status_title
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON s.id = d.status_id
-                WHERE (d.subject LIKE ? OR d.code_dfc LIKE ?
-                       OR d.contractor LIKE ? OR d.project_name LIKE ?)
+                LEFT JOIN contractors c ON c.id = d.contractor_id
+                LEFT JOIN projects p ON p.id = d.project_id
+                WHERE (d.subject LIKE ? OR d.legacy_package_code LIKE ?
+                       OR c.name LIKE ? OR p.name LIKE ?)
             """
             like = f"%{query}%"
             params = [like, like, like, like]
 
             if not is_admin:
-                sql += " AND d.user_id = ?"
+                sql += " AND d.current_expert_id = ?"
                 params.append(user_id)
 
             sql += " ORDER BY d.id DESC LIMIT 15"
@@ -399,13 +403,17 @@ class LLMTools(ExtraToolsMixin):
         conn = get_connection()
         try:
             sql = """
-                SELECT d.id, d.subject, d.code_dfc, d.deadline,
+                SELECT d.id, d.subject,
+                       COALESCE(d.legacy_package_code, d.dfc_code) AS code_dfc,
+                       d.deadline,
                        d.date_received, d.date_referral,
-                       d.contractor, d.project_name,
+                       c.name AS contractor, p.name AS project_name,
                        s.title AS status_title
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON s.id = d.status_id
-                WHERE d.user_id = ?
+                LEFT JOIN contractors c ON c.id = d.contractor_id
+                LEFT JOIN projects p ON p.id = d.project_id
+                WHERE d.current_expert_id = ?
             """
             params = [user_id]
 
@@ -442,10 +450,12 @@ class LLMTools(ExtraToolsMixin):
         conn = get_connection()
         try:
             sql = """
-                SELECT d.id, d.subject, d.code_dfc, d.deadline,
+                SELECT d.id, d.subject,
+                       COALESCE(d.legacy_package_code, d.dfc_code) AS code_dfc,
+                       d.deadline,
                        d.date_received,
                        s.title AS status_title
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON s.id = d.status_id
                 WHERE d.deadline IS NOT NULL
                   AND d.deadline != ''
@@ -455,7 +465,7 @@ class LLMTools(ExtraToolsMixin):
             params = [today_gregorian]
 
             if not is_admin:
-                sql += " AND d.user_id = ?"
+                sql += " AND d.current_expert_id = ?"
                 params.append(user_id)
 
             sql += " ORDER BY d.deadline ASC LIMIT 20"
@@ -489,7 +499,7 @@ class LLMTools(ExtraToolsMixin):
             rows = conn.execute("""
                 SELECT u.full_name, COUNT(d.id) AS c
                 FROM users u
-                LEFT JOIN documents d ON d.user_id = u.id
+                LEFT JOIN document_packages d ON d.current_expert_id = u.id
                 WHERE u.is_active = 1
                 GROUP BY u.id
                 HAVING c > 0

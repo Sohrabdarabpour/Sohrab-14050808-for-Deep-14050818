@@ -1,10 +1,10 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}نوتیفیکیشن‌ها{% endblock %}
 {% block body_class %}page-notifications{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/notifications/list.css') }}">
 {% endblock %}
 
@@ -31,18 +31,15 @@
         </div>
 
         <div class="nf-filter">
-            <a href="{{ url_for('notifications.by_expert') }}" class="nf-btn nf-btn-experts">
-                <i class="fa-solid fa-users"></i>
-                یادداشت‌های کارشناسان
-            </a>
-
             {% if unread_only %}
-            <a href="{{ url_for('notifications.list_notifications') }}" class="nf-btn nf-btn-outline">
+            <a href="{{ url_for('notifications.list_notifications', category=active_category) }}"
+                class="nf-btn nf-btn-outline">
                 <i class="fa-solid fa-list"></i>
                 همه
             </a>
             {% else %}
-            <a href="{{ url_for('notifications.list_notifications', unread=1) }}" class="nf-btn nf-btn-outline">
+            <a href="{{ url_for('notifications.list_notifications', unread=1, category=active_category) }}"
+                class="nf-btn nf-btn-outline">
                 <i class="fa-solid fa-envelope"></i>
                 نخوانده‌ها
             </a>
@@ -54,6 +51,29 @@
             </button>
         </div>
     </div>
+
+    <!-- ===== فیلتر دسته ===== -->
+    {% if categories %}
+    <div class="nf-cats">
+        <a href="{{ url_for('notifications.list_notifications', unread=1 if unread_only else None) }}"
+            class="nf-cat {% if not active_category %}active{% endif %}">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>همه</span>
+        </a>
+        {% for c in categories %}
+        {% if c.total %}
+        <a href="{{ url_for('notifications.list_notifications', category=c.code, unread=1 if unread_only else None) }}"
+            class="nf-cat {% if active_category == c.code %}active{% endif %}"
+            style="--nf-cat-color: {{ c.color }};">
+            <i class="{{ c.icon }}"></i>
+            <span>{{ c.label }}</span>
+            <b>{{ fa_digits(c.total) }}</b>
+            {% if c.unread %}<em class="nf-cat-dot">{{ fa_digits(c.unread) }}</em>{% endif %}
+        </a>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
 
     <!-- ===== لیست ===== -->
     {% if notifications %}
@@ -87,9 +107,21 @@
                     {% if n.message %}
                     <div class="nf-message">{{ n.message }}</div>
                     {% endif %}
-                    <div class="nf-time">
-                        <i class="fa-regular fa-clock"></i>
-                        {{ n.created_at_jalali or '—' }}
+                    <div class="nf-meta">
+                        <span class="nf-cat-tag" style="--nf-cat-color: {{ n.category_color }};">
+                            <i class="{{ n.category_icon }}"></i>
+                            {{ n.category_label }}
+                        </span>
+                        {% if n.package_code %}
+                        <span class="nf-pkg" title="{{ n.package_subject or '' }}">
+                            <i class="fa-solid fa-file-lines"></i>
+                            {{ fa_digits(n.package_code) }}
+                        </span>
+                        {% endif %}
+                        <span class="nf-time">
+                            <i class="fa-regular fa-clock"></i>
+                            {{ n.created_at_jalali or '—' }}
+                        </span>
                     </div>
                 </div>
             </a>

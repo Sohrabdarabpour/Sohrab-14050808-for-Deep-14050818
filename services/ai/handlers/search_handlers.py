@@ -17,12 +17,12 @@ class SearchHandlers:
     MAX_RESULTS = 20
 
     SEARCH_FIELDS = [
-        "subject",
-        "code_dfc",
-        "contractor",
-        "project_name",
-        "contract_number",
-        "automation_number",
+        "d.subject",
+        "COALESCE(d.legacy_package_code, d.dfc_code)",
+        "c.name",
+        "p.name",
+        "d.contract_number",
+        "d.automation_number",
     ]
 
     @IntentRegistry.register(
@@ -99,30 +99,35 @@ class SearchHandlers:
             params = []
 
             for field in cls.SEARCH_FIELDS:
-                conditions.append(f"d.{field} LIKE ?")
+                conditions.append(f"{field} LIKE ?")
                 params.append(like)
 
             where_clause = " OR ".join(conditions)
 
             sql = f"""
-                SELECT d.id, d.subject, d.code_dfc, d.deadline,
+                SELECT d.id, d.subject,
+                       COALESCE(d.legacy_package_code, d.dfc_code) AS code_dfc,
+                       d.deadline,
                        d.date_received, d.date_referral,
-                       d.project_name, d.contractor, d.contract_number,
+                       p.name AS project_name, c.name AS contractor,
+                       d.contract_number,
                        s.title AS status_title, s.color AS status_color
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON s.id = d.status_id
+                LEFT JOIN projects p ON p.id = d.project_id
+                LEFT JOIN contractors c ON c.id = d.contractor_id
                 WHERE ({where_clause})
             """
 
             if user_id and not is_admin:
-                sql += " AND d.user_id = ?"
+                sql += " AND d.current_expert_id = ?"
                 params.append(user_id)
 
             sql += """
                 ORDER BY 
                     CASE 
-                        WHEN d.code_dfc = ? THEN 0
-                        WHEN d.code_dfc LIKE ? THEN 1
+                        WHEN d.legacy_package_code = ? THEN 0
+                        WHEN d.legacy_package_code LIKE ? THEN 1
                         ELSE 2
                     END,
                     d.id DESC

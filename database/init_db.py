@@ -15,11 +15,14 @@ from .tables import create_all as _create_tables
 from .tables import create_indexes as _create_indexes
 from .tables.calendar_holidays import migrate as _migrate_calendar_holidays
 from .tables.document_groups import migrate as _migrate_document_groups
-from .tables.documents import migrate as _migrate_documents
+from .tables.document_packages import migrate as _migrate_package_table
+from .tables.document_package_attachments import (
+    migrate as _migrate_package_attachments,
+)
 
-# ★★★ جدید — Migration ستون‌های پکیج سند
-from .migrations.add_document_package_columns import (
-    add_document_package_columns as _migrate_package_columns,
+# ★★★ جدید — Migration ستون‌های گزارش‌گیری پکیج سند
+from .migrations.add_package_reporting_columns import (
+    add_package_reporting_columns as _migrate_package_columns,
 )
 
 # ★★★ جدید — Migration ستون سرپرست مستقیم کاربر
@@ -43,15 +46,16 @@ def init_db():
     cursor = connection.cursor()
     try:
         _create_tables(cursor)
-        _migrate_documents(cursor)
+        _migrate_package_table(cursor)
         _migrate_document_groups(cursor)
         _migrate_calendar_holidays(cursor)
+        _migrate_package_attachments(cursor)
         _create_indexes(cursor)
         connection.commit()
     finally:
         connection.close()
 
-    # ★★★ جدید — Migration ستون‌های پکیج سند
+    # ★★★ جدید — Migration ستون‌های گزارش‌گیری پکیج سند
     _migrate_package_columns()
 
     # ★★★ جدید — ستون supervisor_id برای سلسله‌مراتب نظارت

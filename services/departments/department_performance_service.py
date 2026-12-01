@@ -59,21 +59,14 @@ class DepartmentPerformanceService:
 
     @staticmethod
     def _get_year_range(year):
+        """سال شمسی درخواستی رو به عدد صحیح تبدیل می‌کنه"""
         if year == "all" or year is None:
             return None
 
         try:
-            year = int(year)
+            return int(year)
         except (ValueError, TypeError):
             return None
-
-        start_gregorian = jdatetime.date(year, 1, 1).togregorian()
-        end_gregorian = jdatetime.date(year + 1, 1, 1).togregorian()
-
-        return (
-            start_gregorian.strftime("%Y/%m/%d"),
-            end_gregorian.strftime("%Y/%m/%d")
-        )
 
     @staticmethod
     def _categorize_status(code):
@@ -97,20 +90,18 @@ class DepartmentPerformanceService:
     def get_available_years(connection):
         rows = connection.execute(
             """
-            SELECT DISTINCT date_received
-            FROM documents
-            WHERE date_received IS NOT NULL
-              AND date_received != ''
+            SELECT DISTINCT package_year
+            FROM document_packages
+            WHERE package_year IS NOT NULL
             """
         ).fetchall()
 
         years = set()
         for row in rows:
-            year = DepartmentPerformanceService._to_jalali_year(
-                row["date_received"]
-            )
-            if year:
-                years.add(year)
+            try:
+                years.add(int(row["package_year"]))
+            except (ValueError, TypeError):
+                continue
 
         return sorted(years, reverse=True)
 
@@ -140,10 +131,8 @@ class DepartmentPerformanceService:
 
             year_range = DepartmentPerformanceService._get_year_range(year)
             if year_range:
-                where_clauses.append(
-                    "d.date_received >= ? AND d.date_received < ?"
-                )
-                params.extend([year_range[0], year_range[1]])
+                where_clauses.append("d.package_year = ?")
+                params.append(year_range)
 
             if department_id:
                 where_clauses.append("d.department_id = ?")
@@ -166,7 +155,7 @@ class DepartmentPerformanceService:
                     s.title AS status_title,
                     s.color AS status_color,
                     COUNT(d.id) AS count
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON d.status_id = s.id
                 WHERE {where_sql}
                 GROUP BY s.code, s.title, s.color
@@ -252,10 +241,8 @@ class DepartmentPerformanceService:
 
             year_range = DepartmentPerformanceService._get_year_range(year)
             if year_range:
-                where_clauses.append(
-                    "d.date_received >= ? AND d.date_received < ?"
-                )
-                params.extend([year_range[0], year_range[1]])
+                where_clauses.append("d.package_year = ?")
+                params.append(year_range)
 
             if department_id:
                 where_clauses.append("d.department_id = ?")
@@ -275,7 +262,7 @@ class DepartmentPerformanceService:
                 SELECT
                     d.date_received,
                     s.code AS status_code
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON d.status_id = s.id
                 WHERE {where_sql}
                   AND d.date_received IS NOT NULL
@@ -388,10 +375,8 @@ class DepartmentPerformanceService:
 
             year_range = DepartmentPerformanceService._get_year_range(year)
             if year_range:
-                where_clauses.append(
-                    "d.date_received >= ? AND d.date_received < ?"
-                )
-                params.extend([year_range[0], year_range[1]])
+                where_clauses.append("d.package_year = ?")
+                params.append(year_range)
 
             if area_id:
                 where_clauses.append("d.area_id = ?")
@@ -412,7 +397,7 @@ class DepartmentPerformanceService:
                     COUNT(d.id) AS total,
                     s.code AS status_code
                 FROM departments dep
-                LEFT JOIN documents d ON d.department_id = dep.id
+                LEFT JOIN document_packages d ON d.department_id = dep.id
                 LEFT JOIN document_statuses s ON d.status_id = s.id
                 WHERE {where_sql}
                    OR d.id IS NULL
@@ -587,10 +572,8 @@ class DepartmentPerformanceService:
 
             year_range = DepartmentPerformanceService._get_year_range(year)
             if year_range:
-                where_clauses.append(
-                    "d.date_received >= ? AND d.date_received < ?"
-                )
-                params.extend([year_range[0], year_range[1]])
+                where_clauses.append("d.package_year = ?")
+                params.append(year_range)
 
             if department_id:
                 where_clauses.append("d.department_id = ?")
@@ -614,7 +597,7 @@ class DepartmentPerformanceService:
                     d.date_received,
                     s.code AS status_code
                 FROM departments dep
-                LEFT JOIN documents d ON d.department_id = dep.id
+                LEFT JOIN document_packages d ON d.department_id = dep.id
                 LEFT JOIN document_statuses s ON d.status_id = s.id
                 WHERE (d.id IS NULL OR ({where_sql}))
                 """,

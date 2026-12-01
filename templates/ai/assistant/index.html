@@ -1,8 +1,8 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}دستیار هوشمند{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}" />
 
 
 <!-- ============================================
@@ -92,9 +92,9 @@
                 <span>راهنما</span>
             </button>
 
-            <a href="{{ url_for('dashboard.dashboard') }}" class="rail-action-btn">
+            <a href="{{ url_for('work_package.list_packages') }}" class="rail-action-btn">
                 <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                <span>بازگشت به داشبورد</span>
+                <span>بازگشت به کارتابل</span>
             </a>
         </div>
 
@@ -1045,7 +1045,7 @@
 
     function openDocInApp() {
         if (!currentDocId) return;
-        window.open(`/documents/view/${currentDocId}`, '_blank');
+        window.open(`/work-package/${currentDocId}`, '_blank');
     }
 
     document.addEventListener('keydown', e => {

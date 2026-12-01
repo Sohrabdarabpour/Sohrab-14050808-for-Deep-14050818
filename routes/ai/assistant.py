@@ -263,14 +263,20 @@ def document_details(doc_id):
                        g.title AS group_title,
                        sg.title AS subgroup_title,
                        u.full_name AS user_full_name,
-                       u.username AS user_username
-                FROM documents d
+                       u.username AS user_username,
+                       COALESCE(d.legacy_package_code, d.dfc_code) AS code_dfc,
+                       p.name AS project_name,
+                       c.name AS contractor,
+                       d.current_expert_id AS user_id
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON s.id = d.status_id
                 LEFT JOIN areas a ON a.id = d.area_id
                 LEFT JOIN departments dep ON dep.id = d.department_id
                 LEFT JOIN document_groups g ON g.id = d.group_id
                 LEFT JOIN document_subgroups sg ON sg.id = d.subgroup_id
-                LEFT JOIN users u ON u.id = d.user_id
+                LEFT JOIN users u ON u.id = d.current_expert_id
+                LEFT JOIN projects p ON p.id = d.project_id
+                LEFT JOIN contractors c ON c.id = d.contractor_id
                 WHERE d.id = ?
             """
             row = conn.execute(sql, (doc_id,)).fetchone()

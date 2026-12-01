@@ -25,17 +25,21 @@ class ListHandlers:
         conn = get_connection()
         try:
             sql = """
-                SELECT d.id, d.subject, d.code_dfc, d.deadline,
+                SELECT d.id, d.subject,
+                       COALESCE(d.legacy_package_code, d.dfc_code) AS code_dfc,
+                       d.deadline,
                        d.date_received, d.date_referral,
-                       d.project_name, d.contractor,
+                       p.name AS project_name, c.name AS contractor,
                        s.title AS status_title, s.color AS status_color
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON s.id = d.status_id
+                LEFT JOIN projects p ON p.id = d.project_id
+                LEFT JOIN contractors c ON c.id = d.contractor_id
                 WHERE d.status_id = ?
             """
             params = [sid]
             if user_id and not is_admin:
-                sql += " AND d.user_id = ?"
+                sql += " AND d.current_expert_id = ?"
                 params.append(user_id)
             sql += " ORDER BY d.id DESC LIMIT ?"
             params.append(limit)
@@ -149,12 +153,16 @@ class ListHandlers:
         conn = get_connection()
         try:
             sql = """
-                SELECT d.id, d.subject, d.code_dfc, d.deadline,
-                       d.date_received, d.project_name, d.contractor,
+                SELECT d.id, d.subject,
+                       COALESCE(d.legacy_package_code, d.dfc_code) AS code_dfc,
+                       d.deadline,
+                       d.date_received, p.name AS project_name, c.name AS contractor,
                        s.title AS status_title, s.color AS status_color
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON s.id = d.status_id
-                WHERE d.user_id = ?
+                LEFT JOIN projects p ON p.id = d.project_id
+                LEFT JOIN contractors c ON c.id = d.contractor_id
+                WHERE d.current_expert_id = ?
                 ORDER BY d.id DESC LIMIT 20
             """
             rows = conn.execute(sql, (user_id,)).fetchall()
@@ -179,11 +187,15 @@ class ListHandlers:
         conn = get_connection()
         try:
             sql = """
-                SELECT d.id, d.subject, d.code_dfc, d.deadline,
-                       d.project_name, d.contractor,
+                SELECT d.id, d.subject,
+                       COALESCE(d.legacy_package_code, d.dfc_code) AS code_dfc,
+                       d.deadline,
+                       p.name AS project_name, c.name AS contractor,
                        s.title AS status_title, s.color AS status_color
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON s.id = d.status_id
+                LEFT JOIN projects p ON p.id = d.project_id
+                LEFT JOIN contractors c ON c.id = d.contractor_id
                 WHERE d.status_id = ?
                   AND d.deadline IS NOT NULL
                   AND d.deadline != ''
@@ -191,7 +203,7 @@ class ListHandlers:
             """
             params = [sid, today_gregorian]
             if user_id and not is_admin:
-                sql += " AND d.user_id = ?"
+                sql += " AND d.current_expert_id = ?"
                 params.append(user_id)
             sql += " ORDER BY d.deadline ASC LIMIT 30"
             rows = conn.execute(sql, params).fetchall()
@@ -222,16 +234,20 @@ class ListHandlers:
         conn = get_connection()
         try:
             sql = """
-                SELECT d.id, d.subject, d.code_dfc, d.deadline,
-                       d.project_name, d.contractor,
+                SELECT d.id, d.subject,
+                       COALESCE(d.legacy_package_code, d.dfc_code) AS code_dfc,
+                       d.deadline,
+                       p.name AS project_name, c.name AS contractor,
                        s.title AS status_title, s.color AS status_color
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON s.id = d.status_id
+                LEFT JOIN projects p ON p.id = d.project_id
+                LEFT JOIN contractors c ON c.id = d.contractor_id
                 WHERE d.deadline LIKE ?
             """
             params = [f"%{today_gregorian}%"]
             if user_id and not is_admin:
-                sql += " AND d.user_id = ?"
+                sql += " AND d.current_expert_id = ?"
                 params.append(user_id)
             sql += " ORDER BY d.id DESC"
             rows = conn.execute(sql, params).fetchall()

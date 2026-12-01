@@ -1,14 +1,11 @@
 """
 سرویس‌های گردش‌کار
+
+★ زیرسیستم یادداشت حذف شده است؛ تنها سرویس اعلان باقی مانده است.
 """
-from .note_service import NoteService
+
 from .notification_service import NotificationService
 
-# ★ برای سازگاری با کدهای قدیمی
-WorkflowService = NoteService
-
 __all__ = [
-    "NoteService",
     "NotificationService",
-    "WorkflowService",
 ]

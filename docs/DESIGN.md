@@ -2,6 +2,10 @@
 
 این سند «قواعد معماری» پروژه است: هر کسی (یا هر عاملی) که کدی اضافه می‌کند، باید از این قراردادها پیروی کند.
 
+> **آخرین بازبینی:** ۱۴۰۵/۰۹/۰۷ — هم‌زمان با حذف زیرسیستم یادداشت
+> (`document_notes` / `note_events` / `workflow_steps`) و جدول قدیمی `documents`.
+> اعداد این سند با اندازه‌گیری زنده تطبیق داده شده‌اند.
+
 ---
 
 ## ۱. اصول
@@ -50,7 +54,9 @@ route نباید مستقیم `get_connection()` صدا بزند، و repository
 | ۸ | `{% block css %}` | استثناهای صفحه |
 
 > هر صفحه دقیقاً یک فایل CSS دارد: `static/css/pages/<مسیر قالب>.css`
-> مثال: `templates/reports/area.html` ← `static/css/pages/reports/area.css`
+> مثال: `templates/reports/unit_report.html` ← `static/css/pages/reports/_package_report.css`
+> (چند گزارش که ساختار جدول مشترک دارند از یک فایل مشترک با پیشوند `_` استفاده می‌کنند.)
+> مثال دیگر: `templates/reports/department_performance.html` ← `static/css/pages/reports/department_performance.css`
 
 ### JS
 
@@ -87,38 +93,40 @@ route نباید مستقیم `get_connection()` صدا بزند، و repository
 
 ## ۵. وضعیت مهاجرت دارایی‌ها
 
+> اعداد زیر پس از حذف زیرسیستم یادداشت و پوشهٔ `static/css/pages/workflow/` بازسنجی شده‌اند.
+
 | مورد | قبل | بعد |
 |---|---|---|
 | خطوط CSS داخل قالب‌ها | ۴۵٬۵۶۲ | **۰** |
-| فایل CSS واقعی | ۳۵ (۲۸ تای آن مرده) | **۶۷** (همه زنده) |
-| خطوط JS داخل قالب‌ها | ۱۲٬۲۴۰ | **۵٬۸۹۹** (۱۷ فایل) |
-| فایل JS واقعی | ۱ (`app.js`، ۹۹ خط) | **۲۳** |
+| فایل CSS واقعی | ۳۵ (۲۸ تای آن مرده) | **۷۱** (همه زنده) |
+| خطوط JS داخل قالب‌ها | ۱۲٬۲۴۰ | **۳٬۵۸۷** (۱۷ قالب) |
+| فایل JS واقعی | ۱ (`app.js`، ۹۹ خط) | **۳۱** |
 
-### باقی‌مانده: ۱۷ قالب با Jinja داخل JS
+### باقی‌مانده: ۱۷ قالب با JS درون‌خطی (با یا بدون Jinja)
 
-این قالب‌ها اسکریپتی دارند که با `{{ }}` یا `{% %}` ساخته می‌شود، بنابراین نمی‌توان کورکورانه بیرون کشید. الگوی مهاجرت:
+این ۱۷ قالب هنوز بلوک `<script>` بدون `src` دارند (در مجموع **۳٬۵۸۷** خط غیرخالی). بخشی از آن‌ها با `{{ }}` / `{% %}` ساخته می‌شود و نمی‌توان کورکورانه بیرون کشید؛ بخش دیگری (مانند `work_package/new.html` و `search/search.html`) کوچک و مستقل است. الگوی مهاجرت:
 
 **قبل:**
 ```html
 <script>
-  const areaId = {{ area.id }};
-  const colors = { completed: "{{ status.color }}" };
+  const stageId = {{ stage.id }};
+  const labels = { open: "{{ labels.open }}" };
 </script>
 ```
 
 **بعد:**
 ```html
-<div id="page-config" data-area-id="{{ area.id }}" data-colors='{{ colors_json }}'></div>
-<script src="{{ url_for('static', filename='js/pages/reports/area.js') }}"></script>
+<div id="page-config" data-stage-id="{{ stage.id }}" data-labels='{{ labels_json }}'></div>
+<script src="{{ url_for('static', filename='js/pages/work_package/stages.js') }}"></script>
 ```
 
 ```js
-// area.js
+// stages.js
 const el = document.getElementById("page-config");
-const areaId = Number(el.dataset.areaId);
+const stageId = Number(el.dataset.stageId);
 ```
 
-فهرست این ۱۷ فایل در `structure-report.md` بخش ۱۱ آمده است.
+فهرست این فایل‌ها در `structure-report.md` بخش ۱۱ آمده است.
 
 ---
 
@@ -143,6 +151,14 @@ const areaId = Number(el.dataset.areaId);
 | `test_forms_are_packaged_per_entity` | فایل تخت جدید در `forms/` |
 | `test_one_file_per_table` | کم‌شدن/جابه‌جایی جدول‌ها |
 | `test_init_db_is_thin` | بزرگ‌شدن دوباره‌ی `init_db.py` |
+| `test_static_references_resolve` | ارجاع CSS/JS به فایل ناموجود |
+| `test_no_inline_page_styles` | بازگشت استایل صفحه به داخل قالب |
+| `test_css_is_linked_from_base` | ترتیب آبشاری core → base → app-ui |
+| `test_source_files_are_not_mojibake` | خرابی انکودینگ در فایل‌های منبع |
+
+مجموع تست‌ها: **۳۵۸** (`test_ai` ۴۸، `test_ai_filters` ۱۹، `test_architecture` ۹،
+`test_calendar` ۳۱، `test_departments` ۸، `test_page_registry` ۱۱، `test_sanitizer` ۱۲،
+`test_security` ۲۰، `test_smoke` ۱۰، `test_wp_view` ۱۹۰).
 
 ---
 
@@ -151,7 +167,7 @@ const areaId = Number(el.dataset.areaId);
 ### معماری
 
 ```
-routes/ai/assistant.py       端点های HTTP (ask, history, suggestions, export, …)
+routes/ai/assistant.py       نقاط پایانی HTTP (ask, history, suggestions, export, …)
         │
 services/ai/assistant_service.py   AssistantService.ask()  ← نقطه‌ی ورود
         │
@@ -171,20 +187,26 @@ services/ai/assistant_service.py   AssistantService.ask()  ← نقطه‌ی و�
 
 | لایه | چه چیزی را می‌داند | وابستگی |
 |---|---|---|
-| **rule-based** (۴۴ intent) | سؤالات مشخص و تکرارشونده: آمار، لیست، پروژه، پیمانکار، احوال‌پرسی | هیچ — آفلاین کار می‌کند |
-| **LLM + tools** (۱۵ ابزار) | سؤالات باز و ترکیبی («پروژه‌های دارای تأخیر با پیمانکار X») | کلید API و شبکه |
+| **rule-based** (۴۶ intent) | سؤالات مشخص و تکرارشونده: آمار، لیست، پروژه، پیمانکار، احوال‌پرسی | هیچ — آفلاین کار می‌کند |
+| **LLM + tools** (۱۷ ابزار برای admin، ۱۶ برای غیرادمین) | سؤالات باز و ترکیبی («پروژه‌های دارای تأخیر با پیمانکار X») | کلید API و شبکه |
 
 مهم: LLM **بدون ابزار** نمی‌تواند به داده‌های سیستم دسترسی داشته باشد.
 هر قابلیت جدید باید هم intent (برای اطمینان) و هم tool (برای پاسخ ترکیبی) بگیرد.
+
+ابزارهای LLM در دو ماژول تعریف شده‌اند: `llm_tools.py` (`LLMTools.get_tools_schema()`) و
+`llm_tools_extra.py` (`EXTRA_TOOL_SCHEMAS` + `ExtraToolsMixin`). تفکیک admin با پارامتر
+`is_admin` انجام می‌شود و ابزارهای مدیریتی (حذف/ویرایش گروهی) برای غیرادمین صادر نمی‌شوند.
 
 ### فایل‌های handler
 
 | فایل | intentها |
 |---|---|
+| `base.py` | کلاس پایه و رجیستری handlerها |
 | `status_handlers.py` | شمارش بر اساس وضعیت |
 | `list_handlers.py` | لیست کارها، دیرکرد، امروز |
 | `analytics_handlers.py` | روند، رتبه‌بندی، کارشناسان |
 | `search_handlers.py` | جستجو در اسناد |
+| `filter_handlers.py` | ساخت فیلتر ترکیبی برای جستجو و گزارش |
 | `group_handlers.py` | گروه و زیرگروه اسناد |
 | `expert_documents_handlers.py` | اسناد کارشناسان |
 | `classification_handlers.py` | طبقه‌بندی و خروجی |

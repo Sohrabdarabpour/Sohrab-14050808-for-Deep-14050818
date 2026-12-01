@@ -55,6 +55,16 @@
     color: var(--rpi-muted);
 }
 
+.page-reports-index .rpi-header-main {
+    min-width: 0;
+}
+
+.page-reports-index .rpi-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 .page-reports-index .rpi-btn {
     display: inline-flex;
     align-items: center;
@@ -82,11 +92,15 @@
     margin-bottom: 30px;
 }
 
+.page-reports-index .rpi-group-head {
+    margin-bottom: 14px;
+}
+
 .page-reports-index .rpi-group-title {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 0 0 14px;
+    margin: 0;
     padding-bottom: 10px;
     font-size: 1.02rem;
     font-weight: 700;
@@ -94,10 +108,17 @@
     border-bottom: 2px solid var(--rpi-line);
 }
 
+.page-reports-index .rpi-group-desc {
+    margin: 8px 0 0;
+    font-size: 0.79rem;
+    color: var(--rpi-muted);
+}
+
 .page-reports-index .rpi-group-title.is-primary i { color: var(--primary); }
 .page-reports-index .rpi-group-title.is-info i { color: var(--info); }
 .page-reports-index .rpi-group-title.is-success i { color: var(--success); }
-.page-reports-index .rpi-group-title.is-warning i { color: var(--warning); }
+.page-reports-index .rpi-group-title.is-warning i { color: #a9751a; }
+.page-reports-index .rpi-group-title.is-danger i { color: var(--danger); }
 
 .page-reports-index .rpi-group-count {
     margin-inline-start: auto;
@@ -165,6 +186,11 @@
 .page-reports-index .rpi-card-icon.is-warning {
     background: color-mix(in srgb, var(--warning) 20%, #ffffff);
     color: #a9751a;
+}
+
+.page-reports-index .rpi-card-icon.is-danger {
+    background: color-mix(in srgb, var(--danger) 12%, #ffffff);
+    color: var(--danger);
 }
 
 .page-reports-index .rpi-card-body {

@@ -10,9 +10,7 @@ main_bp = Blueprint(
 @main_bp.route("/")
 @login_required
 def index():
-    return redirect(
-        url_for("dashboard.dashboard")
-    )
+    return redirect(url_for("work_package.list_packages"))
 
 
 # ★★★ صفحه عدم دسترسی (برای redirect از decorators) ★★★

@@ -79,7 +79,7 @@ class PowerPointService:
         conn = get_connection()
         try:
             total_docs = conn.execute(
-                "SELECT COUNT(*) AS c FROM documents"
+                "SELECT COUNT(*) AS c FROM document_packages"
             ).fetchone()["c"]
 
             total_users = conn.execute(
@@ -102,7 +102,7 @@ class PowerPointService:
                 dict(r) for r in conn.execute("""
                     SELECT s.title, s.color, COUNT(d.id) AS c
                     FROM document_statuses s
-                    LEFT JOIN documents d ON d.status_id = s.id
+                    LEFT JOIN document_packages d ON d.status_id = s.id
                     GROUP BY s.id
                     HAVING c > 0
                     ORDER BY s.sort_order
@@ -113,7 +113,7 @@ class PowerPointService:
                 dict(r) for r in conn.execute("""
                     SELECT g.title, g.color, COUNT(d.id) AS c
                     FROM document_groups g
-                    LEFT JOIN documents d ON d.group_id = g.id
+                    LEFT JOIN document_packages d ON d.group_id = g.id
                     GROUP BY g.id
                     HAVING c > 0
                     ORDER BY c DESC
@@ -125,7 +125,7 @@ class PowerPointService:
                 dict(r) for r in conn.execute("""
                     SELECT dep.title, COUNT(d.id) AS c
                     FROM departments dep
-                    LEFT JOIN documents d ON d.department_id = dep.id
+                    LEFT JOIN document_packages d ON d.department_id = dep.id
                     GROUP BY dep.id
                     HAVING c > 0
                     ORDER BY c DESC
@@ -137,7 +137,7 @@ class PowerPointService:
                 dict(r) for r in conn.execute("""
                     SELECT sg.title, sg.color, COUNT(d.id) AS c
                     FROM document_subgroups sg
-                    LEFT JOIN documents d ON d.subgroup_id = sg.id
+                    LEFT JOIN document_packages d ON d.subgroup_id = sg.id
                     GROUP BY sg.id
                     HAVING c > 0
                     ORDER BY c DESC

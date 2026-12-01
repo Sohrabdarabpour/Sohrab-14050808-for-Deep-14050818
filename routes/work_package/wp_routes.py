@@ -12,8 +12,9 @@ from security.decorators import (
     current_permissions, has_permission, has_any_permission,
 )
 from services.work_package import (
-    wp_access_service, wp_alarm_service, wp_bulk_service, wp_event_service,
-    wp_excel_service, wp_list_service, wp_service, wp_sla_service,
+    wp_access_service, wp_alarm_service, wp_bulk_service, wp_correspondence_service,
+    wp_event_service, wp_excel_service, wp_list_service, wp_service, wp_sla_service,
+    wp_stage_service,
 )
 
 from . import work_package_bp
@@ -99,7 +100,11 @@ def view(package_id):
     # ارجاع‌ها
     from services.work_package import wp_assignment_service
     assignments = wp_assignment_service.get_package_assignments(package_id)
+    assignment_summary = wp_assignment_service.assignment_delay_summary(assignments)
+    _viewer_role = wp_assignment_service._get_user_role(_uid()) if _uid() else ""
     for a in assignments:
+        # ★ اقدام‌های مجاز این کاربر روی این ردیف
+        a["actions"] = wp_assignment_service.allowed_actions(a, _uid(), _viewer_role)
         for field in ("due_date", "created_at", "read_at",
                       "accepted_at", "completed_at"):
             if a.get(field):
@@ -141,10 +146,9 @@ def view(package_id):
     finally:
         conn.close()
 
-    # مراحل مجاز
-    from services.work_package.wp_service import STAGE_TRANSITIONS
+    # مراحل مجاز — از گراف انتقال پایگاه داده (قابل ویرایش توسط کاربر)
     current_stage = package.get("stage") or "registered"
-    allowed_stages = STAGE_TRANSITIONS.get(current_stage, [])
+    allowed_stages = wp_stage_service.allowed_targets(current_stage)
         # ★ رفرنس‌های چندگانه‌ی این سند
     package_references = wp_service.get_package_references(package_id)
 
@@ -152,6 +156,14 @@ def view(package_id):
     document_chain = wp_service.get_document_chain(package_id)
 
     # ★ هشدارهای همین پکیج
+    # ★ مکاتبات موضوع (پیرو، پیگیری، رفع نقص، استعلام، پاسخ)
+    try:
+        correspondence = wp_correspondence_service.list_correspondence(package_id)
+        correspondence_summary = wp_correspondence_service.correspondence_summary(package_id)
+    except Exception:  # noqa: BLE001 — خرابی مکاتبات نباید صفحه را بشکند
+        correspondence = []
+        correspondence_summary = {}
+
     try:
         package_alarms = wp_alarm_service.list_package_alarms(package_id)
     except Exception:  # noqa: BLE001 — خرابی هشدارها نباید صفحه‌ی پکیج را بشکند
@@ -162,11 +174,20 @@ def view(package_id):
         package=package,
         events=events,
         assignments=assignments,
+        assignment_summary=assignment_summary,
         attachments=attachments,
         deficiencies=deficiencies,
         siblings=siblings,
         document_chain=document_chain,   # ★ جدید
         package_alarms=package_alarms,   # ★ جدید
+        correspondence=correspondence,                    # ★ مکاتبات موضوع
+        correspondence_summary=correspondence_summary,    # ★ خلاصه‌ی مکاتبات
+        correspondence_overdue=(correspondence_summary or {}).get("overdue", 0),
+        correspondence_kinds=wp_correspondence_service.KIND_LABELS,
+        correspondence_kind_icons=wp_correspondence_service.KIND_ICONS,
+        correspondence_kind_badges=wp_correspondence_service.KIND_BADGES,
+        correspondence_parties=wp_correspondence_service.PARTY_TYPE_LABELS,
+        correspondence_channels=wp_correspondence_service.CHANNEL_LABELS,
         alarm_level_labels=wp_alarm_service.LEVEL_LABELS,
         alarm_type_labels=wp_alarm_service.ALARM_TITLES,
         users=users,
@@ -176,7 +197,9 @@ def view(package_id):
         current_stage=current_stage,
         allowed_stages=allowed_stages,
         sla_status=sla_status,
-        stage_labels={code: meta["label"] for code, meta in wp_service.STAGE_META.items()},
+        stage_labels={code: meta["label"] for code, meta in wp_stage_service.stage_meta().items()},
+        stage_flow=wp_stage_service.stage_flow(),
+        stage_meta_map=wp_stage_service.stage_meta(),
         event_labels=wp_event_service.EVENT_LABELS,
         sla_source_labels=wp_event_service.SLA_SOURCE_LABELS,
     )

@@ -45,7 +45,7 @@ class DocumentSubgroupService:
                     sg.created_at,
                     (
                         SELECT COUNT(*)
-                        FROM documents d
+                        FROM document_packages d
                         WHERE d.subgroup_id = sg.id
                     ) AS documents_count,
                     (
@@ -151,7 +151,7 @@ class DocumentSubgroupService:
                     sg.created_at,
                     (
                         SELECT COUNT(*)
-                        FROM documents d
+                        FROM document_packages d
                         WHERE d.subgroup_id = sg.id
                     ) AS documents_count
                 FROM document_subgroups sg
@@ -649,7 +649,7 @@ class DocumentSubgroupService:
             # ★ چک اسناد
             docs_count = connection.execute("""
                 SELECT COUNT(*) AS count
-                FROM documents
+                FROM document_packages
                 WHERE subgroup_id = ?
             """, (subgroup_id,)).fetchone()["count"]
 

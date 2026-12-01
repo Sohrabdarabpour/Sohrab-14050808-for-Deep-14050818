@@ -9,8 +9,8 @@ from flask_wtf.csrf import CSRFError, CSRFProtect
 from config import Config
 from database.init_db import init_db
 from routes import (
-    auth_bp, main_bp, dashboard_bp, panel_bp,
-    excel_bp, documents_bp, departments_bp,
+    auth_bp, main_bp, panel_bp,
+    departments_bp,
 )
 from routes.reports import reports_bp
 from helpers.date_helper import DateHelper
@@ -23,14 +23,14 @@ from routes.contract_types import contract_types_bp
 from routes.project_roles import project_roles_bp
 from routes.projects import projects_bp
 from routes.roles import roles_bp
-from routes.workflow import workflow_bp, notification_bp
+from routes.workflow import notification_bp
 from routes.inbox import inbox_bp
 from routes.work_package import work_package_bp
+from routes.search import search_bp
 
 # ============================================================
-# ★ جستجوی پیشرفته
+# ★ تقویم کاری
 # ============================================================
-from routes.search import search_bp
 from routes.calendar import calendar_bp
 
 
@@ -176,6 +176,12 @@ def create_app():
             return ""
         return DateHelper.to_persian_digits(value)
 
+    # همان تابع هم به‌صورت global در دسترس قالب‌ها باشد تا
+    # فراخوانی مستقیم `{{ fa_digits(x) }}` هم کار کند.
+    app.jinja_env.globals["fa_digits"] = fa_digits_filter
+    app.jinja_env.globals["jalali_date"] = jalali_date_filter
+    app.jinja_env.globals["jalali_datetime"] = jalali_datetime_filter
+
     # ============================================================
     # ★★★ ردیابی فعالیت کاربران (هر درخواست) ★★★
     # ============================================================
@@ -208,6 +214,17 @@ def create_app():
                 print(f"Error cleaning up users: {e}")
 
     # ============================================================
+    # ★★★ همگام‌سازی خودکار فهرست صفحات با کد ★★★
+    # ============================================================
+    # صفحه‌هایی که در حین توسعه اضافه/حذف می‌شوند خودکار از روی
+    # app.url_map کشف و در فهرست «چه نقشی چه صفحه‌ای را ببیند» ثبت
+    # می‌شوند؛ بنابراین هیچ صفحه‌ای از فرم نقش جا نمی‌ماند و صفحه‌ی
+    # حذف‌شده هم در فهرست باقی نمی‌ماند.
+    # باید بعد از ثبت همه‌ی Blueprintها اجرا شود.
+    from security.pages import sync_with_app as _sync_pages
+    _sync_pages(app)
+
+    # ============================================================
     # ★★★ نگهبان سراسری «صفحات قابل مشاهده» ★★★
     # ============================================================
     # هر endpoint که در security.pages به یک صفحه نگاشت شده باشد بررسی
@@ -222,20 +239,7 @@ def create_app():
     @app.context_processor
     def inject_globals():
         """تزریق متغیرهای سراسری به همه قالب‌ها"""
-        from helpers.workflow import (
-            can_add_note,
-            can_approve_note,
-            can_reject_note,
-            can_edit_note,
-            can_return_note,
-            can_finalize_note,
-            can_reopen_note,
-            can_view_note,
-            get_note_actions_for_user,
-            is_workflow_admin,
-            is_final_step,
-        )
-        from services.workflow import NotificationService, NoteService
+        from services.workflow import NotificationService
 
         # ---- ★ توابع مجوز (دسترسی مبتنی بر نقش) ----
         from security.decorators import (
@@ -286,15 +290,6 @@ def create_app():
         except Exception:
             pass
 
-        # ---- تعداد یادداشت‌های در انتظار ----
-        pending_notes_count = 0
-        try:
-            user_id = session.get("user_id")
-            if user_id:
-                pending_notes_count = NoteService.get_pending_count(user_id)
-        except Exception:
-            pass
-
         # ---- تعداد هشدارهای باز ----
         pending_alarm_count = 0
         try:
@@ -306,22 +301,8 @@ def create_app():
             pass
 
         return {
-            # ---- Workflow permissions ----
-            "can_add_note": can_add_note,
-            "can_approve_note": can_approve_note,
-            "can_reject_note": can_reject_note,
-            "can_edit_note": can_edit_note,
-            "can_return_note": can_return_note,
-            "can_finalize_note": can_finalize_note,
-            "can_reopen_note": can_reopen_note,
-            "can_view_note": can_view_note,
-            "get_note_actions_for_user": get_note_actions_for_user,
-            "is_workflow_admin": is_workflow_admin,
-            "is_final_step": is_final_step,
-
             # ---- Counters ----
             "unread_notif_count": unread_notif_count,
-            "pending_notes_count": pending_notes_count,
             "pending_alarm_count": pending_alarm_count,
 
             # ---- ★ مجوزها (دسترسی مبتنی بر نقش) ----
@@ -349,12 +330,9 @@ def create_app():
     # ============================================================
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
-    app.register_blueprint(dashboard_bp)
     app.register_blueprint(departments_bp)
     app.register_blueprint(panel_bp)
-    app.register_blueprint(excel_bp)
     app.register_blueprint(reports_bp)
-    app.register_blueprint(documents_bp)
     app.register_blueprint(profile_bp)
     app.register_blueprint(document_group_bp)
     app.register_blueprint(assistant_bp)
@@ -364,16 +342,17 @@ def create_app():
     app.register_blueprint(projects_bp)
     app.register_blueprint(roles_bp)
 
-    # ---- ★ Workflow & Notifications ----
-    app.register_blueprint(workflow_bp)
+    # ---- ★ Notifications ----
     app.register_blueprint(notification_bp)
     app.register_blueprint(inbox_bp)
     app.register_blueprint(work_package_bp)
 
-    # ============================================================
-    # ★ جستجوی پیشرفته
-    # ============================================================
+    # ---- ★ جستجوی پیشرفته ----
     app.register_blueprint(search_bp)
+
+    # ============================================================
+    # ★ تقویم کاری
+    # ============================================================
     app.register_blueprint(calendar_bp)
 
     # ============================================================

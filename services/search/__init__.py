@@ -1,18 +1,22 @@
-# Sohrab/services/search/__init__.py
-"""
-پکیج سرویس‌های جستجو
+"""سرویس جستجوی پیشرفته روی پکیج‌های سند.
+
+خروجی‌های عمومی:
+    search_documents        جستجوی صفحه‌بندی‌شده روی document_packages
+    get_search_suggestions  پیشنهادات autocomplete
 """
 
 from .search_service import (
-    search_documents,
-    get_search_suggestions,
+    ALLOWED_DATE_COLUMNS,
     SEARCHABLE_COLUMNS,
     SORTABLE_COLUMNS,
+    get_search_suggestions,
+    search_documents,
 )
 
 __all__ = [
-    "search_documents",
-    "get_search_suggestions",
+    "ALLOWED_DATE_COLUMNS",
     "SEARCHABLE_COLUMNS",
     "SORTABLE_COLUMNS",
+    "search_documents",
+    "get_search_suggestions",
 ]

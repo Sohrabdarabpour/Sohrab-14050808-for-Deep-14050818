@@ -101,7 +101,7 @@ class DocumentSubgroupExcelService:
                     sg.created_at,
                     (
                         SELECT COUNT(*)
-                        FROM documents d
+                        FROM document_packages d
                         WHERE d.subgroup_id = sg.id
                     ) AS documents_count
                 FROM document_subgroups sg
@@ -747,7 +747,7 @@ class DocumentSubgroupExcelService:
         try:
             # ★ چک وابستگی اسناد
             docs_count = connection.execute("""
-                SELECT COUNT(*) AS cnt FROM documents
+                SELECT COUNT(*) AS cnt FROM document_packages
                 WHERE subgroup_id IS NOT NULL
             """).fetchone()["cnt"]
 

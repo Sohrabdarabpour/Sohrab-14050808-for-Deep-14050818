@@ -89,7 +89,7 @@ class AnalyticsHandlers:
             rows = conn.execute("""
                 SELECT u.id, u.full_name, u.username, COUNT(d.id) AS c
                 FROM users u
-                LEFT JOIN documents d ON d.user_id = u.id
+                LEFT JOIN document_packages d ON d.current_expert_id = u.id
                 WHERE u.is_active = 1
                 GROUP BY u.id
                 HAVING c > 0
@@ -140,11 +140,11 @@ class AnalyticsHandlers:
             sql = """
                 SELECT g.title, g.color, COUNT(d.id) AS c
                 FROM document_groups g
-                LEFT JOIN documents d ON d.group_id = g.id
+                LEFT JOIN document_packages d ON d.group_id = g.id
             """
             params = []
             if user_id and not is_admin:
-                sql += " AND d.user_id = ?"
+                sql += " AND d.current_expert_id = ?"
                 params.append(user_id)
             sql += " GROUP BY g.id HAVING c > 0 ORDER BY c DESC"
             rows = conn.execute(sql, params).fetchall()
@@ -190,12 +190,12 @@ class AnalyticsHandlers:
         try:
             sql = """
                 SELECT DATE(created_at) AS day, COUNT(*) AS c
-                FROM documents
+                FROM document_packages
                 WHERE created_at >= date('now', '-7 days')
             """
             params = []
             if user_id and not is_admin:
-                sql += " AND user_id = ?"
+                sql += " AND current_expert_id = ?"
                 params.append(user_id)
             sql += " GROUP BY DATE(created_at) ORDER BY day ASC"
             rows = conn.execute(sql, params).fetchall()
@@ -261,11 +261,15 @@ class AnalyticsHandlers:
         conn = get_connection()
         try:
             sql = """
-                SELECT d.id, d.subject, d.code_dfc, d.deadline,
-                       d.project_name, d.contractor,
+                SELECT d.id, d.subject,
+                       COALESCE(d.legacy_package_code, d.dfc_code) AS code_dfc,
+                       d.deadline,
+                       p.name AS project_name, c.name AS contractor,
                        s.title AS status_title, s.color AS status_color
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON s.id = d.status_id
+                LEFT JOIN projects p ON p.id = d.project_id
+                LEFT JOIN contractors c ON c.id = d.contractor_id
                 WHERE s.code = 'in_progress'
                   AND d.deadline IS NOT NULL
                   AND d.deadline != ''
@@ -273,7 +277,7 @@ class AnalyticsHandlers:
             """
             params = [today_gregorian]
             if user_id and not is_admin:
-                sql += " AND d.user_id = ?"
+                sql += " AND d.current_expert_id = ?"
                 params.append(user_id)
             sql += " ORDER BY d.deadline ASC LIMIT 15"
 

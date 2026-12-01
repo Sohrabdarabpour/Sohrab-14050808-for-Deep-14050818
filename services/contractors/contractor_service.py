@@ -511,7 +511,7 @@ class ContractorService:
     @staticmethod
     def _has_documents(contractor_id):
         """
-        چک اینکه آیا پیمانکار در جدول documents استفاده شده یا نه
+        چک اینکه آیا پیمانکار در جدول document_packages استفاده شده یا نه
 
         Args:
             contractor_id (int): شناسه پیمانکار
@@ -522,18 +522,9 @@ class ContractorService:
         from database.connection import get_connection
         connection = get_connection()
         try:
-            # چک وجود ستون contractor_id در documents
-            columns = connection.execute(
-                "PRAGMA table_info(documents)"
-            ).fetchall()
-            column_names = [c["name"] for c in columns]
-
-            if "contractor_id" not in column_names:
-                return False
-
             row = connection.execute(
                 "SELECT COUNT(*) AS cnt "
-                "FROM documents WHERE contractor_id = ?",
+                "FROM document_packages WHERE contractor_id = ?",
                 (contractor_id,)
             ).fetchone()
 

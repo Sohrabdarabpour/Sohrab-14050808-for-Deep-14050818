@@ -48,10 +48,10 @@ class StatusHandlers:
             return 0
         conn = get_connection()
         try:
-            sql = "SELECT COUNT(*) AS c FROM documents WHERE status_id = ?"
+            sql = "SELECT COUNT(*) AS c FROM document_packages WHERE status_id = ?"
             params = [sid]
             if user_id and not is_admin:
-                sql += " AND user_id = ?"
+                sql += " AND current_expert_id = ?"
                 params.append(user_id)
             return conn.execute(sql, params).fetchone()["c"]
         finally:
@@ -188,20 +188,20 @@ class StatusHandlers:
     def _handle_all(cls, user_id, is_admin):
         conn = get_connection()
         try:
-            sql = "SELECT COUNT(*) AS c FROM documents WHERE 1=1"
+            sql = "SELECT COUNT(*) AS c FROM document_packages WHERE 1=1"
             params = []
             if user_id and not is_admin:
-                sql += " AND user_id = ?"
+                sql += " AND current_expert_id = ?"
                 params.append(user_id)
             total = conn.execute(sql, params).fetchone()["c"]
 
             sql2 = """
                 SELECT s.title, s.code, s.color, COUNT(d.id) AS c
                 FROM document_statuses s
-                LEFT JOIN documents d ON d.status_id = s.id
+                LEFT JOIN document_packages d ON d.status_id = s.id
             """
             if user_id and not is_admin:
-                sql2 += " AND d.user_id = ?"
+                sql2 += " AND d.current_expert_id = ?"
             sql2 += " GROUP BY s.id ORDER BY s.sort_order"
 
             rows = conn.execute(

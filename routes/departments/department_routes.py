@@ -118,6 +118,7 @@ def delete_department(department_id):
 
 @departments_bp.route("/view/<int:department_id>", methods=["GET"])
 @login_required
+@permission_required("data.departments")
 def view_department(department_id):
     # ★ ۱) گرفتن سال و ماه از URL
     year = request.args.get("year", "all")
@@ -189,52 +190,4 @@ def view_department(department_id):
         available_months=available_months,
         active_count=active_count,
         inactive_count=inactive_count,
-    )
-
-
-@departments_bp.route("/expert/<int:department_id>/<int:expert_id>/breakdown", methods=["GET"])
-@login_required
-def expert_breakdown(department_id, expert_id):
-    """★ صفحه تفکیک کارهای کارشناس بر اساس گروه و زیرگروه سند"""
-    year = request.args.get("year", "all")
-    month = request.args.get("month", "all")
-
-    selected_year, available_years = DepartmentService.normalize_year(
-        department_id, year
-    )
-    selected_month, available_months = DepartmentService.normalize_month(
-        department_id, month, selected_year=selected_year
-    )
-
-    date_ranges = DepartmentService.get_date_ranges(
-        selected_year, selected_month, available_years=available_years
-    )
-
-    expert = UserService.get_by_id(expert_id)
-    if not expert:
-        abort(404)
-    if not isinstance(expert, dict):
-        expert = dict(expert)
-
-    department = DepartmentService.get_by_id(
-        department_id, date_ranges=date_ranges
-    )
-    if not department:
-        abort(404)
-
-    breakdown_data = DepartmentService.get_expert_breakdown(
-        expert_id=expert_id,
-        department_id=department_id,
-        date_ranges=date_ranges
-    )
-
-    return render_template(
-        "departments/expert_breakdown.html",
-        department=department,
-        expert=expert,
-        breakdown_data=breakdown_data,
-        selected_year=selected_year,
-        selected_month=selected_month,
-        available_years=available_years,
-        available_months=available_months,
     )

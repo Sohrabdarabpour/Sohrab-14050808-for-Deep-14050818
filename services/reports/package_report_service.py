@@ -12,6 +12,7 @@ from datetime import datetime
 
 from database.connection import get_connection
 from helpers.date_helper import DateHelper, now_tehran
+from services.work_package import wp_stage_service
 
 logger = logging.getLogger(__name__)
 
@@ -19,25 +20,29 @@ logger = logging.getLogger(__name__)
 # ════════════════════════════════════════════════════════════════
 # ★ ابزارهای مشترک
 # ════════════════════════════════════════════════════════════════
-OPEN_STAGES = (
-    "registered",
-    "sent_to_management",
-    "returned_from_management",
-    "routed",
-    "in_progress",
-)
+# ★ مراحل از سرویس مرحله (پایگاه داده) خوانده می‌شوند تا گزارش هرگز از
+#   چرخه‌ی عمر سند عقب نماند و مراحلی که کاربر می‌سازد هم پوشش داده شوند.
 
-STAGE_LABELS = {
-    "registered": "ثبت اولیه",
-    "sent_to_management": "ارسال به مدیریت",
-    "returned_from_management": "بازگشت از مدیریت",
-    "routed": "ارجاع‌شده",
-    "in_progress": "در حال بررسی",
-    "closed": "بسته‌شده",
-    "archived": "آرشیو",
-}
 
-STAGE_ORDER = {name: index for index, name in enumerate(STAGE_LABELS)}
+def _stage_meta():
+    """نگاشت تازه‌ی مراحل — در زمان فراخوانی خوانده می‌شود نه در import."""
+    return wp_stage_service.stage_meta()
+
+
+def _open_stages():
+    return wp_stage_service.open_stages()
+
+
+def _stage_labels():
+    return {
+        code: meta.get("label") or code for code, meta in _stage_meta().items()
+    }
+
+
+def _stage_order():
+    return {
+        code: meta.get("sort", 99) for code, meta in _stage_meta().items()
+    }
 
 
 def _parse_date(value):
@@ -72,7 +77,7 @@ def _days_between(start, end):
 
 
 def _stage_label(stage):
-    return STAGE_LABELS.get(stage, stage or "—")
+    return _stage_labels().get(stage, stage or "—")
 
 
 def _placeholders(values):
@@ -91,12 +96,18 @@ class OverdueReportService:
         try:
             today = now_tehran().date()
 
-            where = ["p.stage IN (%s)" % _placeholders(OPEN_STAGES)]
-            params = list(OPEN_STAGES)
+            where = ["p.stage IN (%s)" % _placeholders(_open_stages())]
+            params = list(_open_stages())
 
-            if stage and stage != "all" and stage in STAGE_LABELS:
+            if stage and stage != "all" and stage in _open_stages():
                 where = ["p.stage = ?"]
                 params = [stage]
+            elif stage and stage != "all":
+                # ★ مرحله‌ی ناشناخته یا پایانی: سند بسته/بایگانی/لغوشده دیرکرد
+                #   ندارد، پس صریحاً نتیجه‌ی خالی برگردانده می‌شود. پیش‌تر این
+                #   ورودی بی‌صدا به فهرست «باز» برمی‌گشت و آمار گمراه‌کننده بود.
+                where = ["1 = 0"]
+                params = []
 
             sql = f"""
                 SELECT p.id, p.dfc_code, p.work_package_code, p.subject,
@@ -180,8 +191,8 @@ class OverdueReportService:
                 "selected_severity": severity or "all",
                 "stages": [
                     {"code": code, "label": label}
-                    for code, label in STAGE_LABELS.items()
-                    if code in OPEN_STAGES
+                    for code, label in _stage_labels().items()
+                    if code in _open_stages()
                 ],
             }
         finally:
@@ -220,12 +231,12 @@ class WorkloadReportService:
                 JOIN users u ON u.id = a.to_user_id
                 JOIN document_packages p ON p.id = a.package_id
                 WHERE a.status IN ({_placeholders(active)})
-                  AND p.stage IN ({_placeholders(OPEN_STAGES)})
+                  AND p.stage IN ({_placeholders(_open_stages())})
                 GROUP BY a.to_user_id, u.full_name, u.role
                 ORDER BY open_count DESC
                 LIMIT ?
             """
-            params = list(active) + list(OPEN_STAGES) + [limit]
+            params = list(active) + list(_open_stages()) + [limit]
             rows = connection.execute(sql, params).fetchall()
 
             items = []
@@ -298,9 +309,13 @@ class CycleTimeReportService:
         try:
             where = []
             params = []
-            if stage and stage != "all" and stage in STAGE_LABELS:
-                where.append("p.stage = ?")
-                params.append(stage)
+            if stage and stage != "all":
+                if stage in _stage_labels():
+                    where.append("p.stage = ?")
+                    params.append(stage)
+                else:
+                    # ★ مرحله‌ی ناشناخته نباید بی‌صدا «همه» را برگرداند
+                    where.append("1 = 0")
             where_sql = ("WHERE " + " AND ".join(where)) if where else ""
 
             sql = f"""
@@ -368,7 +383,8 @@ class CycleTimeReportService:
                 )
                 bucket["max_days"] = max(day_values, default=0)
                 stage_stats.append(bucket)
-            stage_stats.sort(key=lambda item: STAGE_ORDER.get(item["code"], 99))
+            order = _stage_order()
+            stage_stats.sort(key=lambda item: order.get(item["code"], 99))
 
             closed_items = [item for item in items if not item["is_open"] and item["cycle_days"] is not None]
             within = sum(1 for item in closed_items if item["within_sla"])
@@ -395,7 +411,7 @@ class CycleTimeReportService:
                 "selected_stage": stage or "all",
                 "stages": [
                     {"code": code, "label": label}
-                    for code, label in STAGE_LABELS.items()
+                    for code, label in _stage_labels().items()
                 ],
             }
         finally:
@@ -405,7 +421,23 @@ class CycleTimeReportService:
 # ════════════════════════════════════════════════════════════════
 # ★ ۴. گزارش عوامل (کارشناس/سرپرست)
 # ════════════════════════════════════════════════════════════════
-AWAITING_STAGES = ("routed", "under_review")
+
+#: مراحلی که در آن‌ها توپ در زمین طرف مقابل است، نه کارشناس ما.
+#: پیش‌تر این فهرست ثابت بود و مراحل تازه («در دست اقدام کارفرما»، «در دست
+#: واحد طراحی») را جا می‌انداخت؛ اکنون از خود جدول مراحل مشتق می‌شود.
+AWAITING_STAGE_CODES = (
+    "awaiting_contractor",
+    "awaiting_employer",
+    "in_design_unit",
+    "routed",
+    "under_review",
+)
+
+
+def _awaiting_stages():
+    """زیرمجموعه‌ی مراحل فعال که «منتظر دیگری» هستند."""
+    valid = _stage_meta()
+    return tuple(code for code in AWAITING_STAGE_CODES if code in valid)
 
 
 class ActorReportService:
@@ -441,10 +473,10 @@ class ActorReportService:
                 ORDER BY total_docs DESC, u.full_name
                 LIMIT ?
             """.format(
-                open_ph=_placeholders(OPEN_STAGES),
-                await_ph=_placeholders(AWAITING_STAGES),
+                open_ph=_placeholders(_open_stages()),
+                await_ph=_placeholders(_awaiting_stages()),
             )
-            params = list(OPEN_STAGES) + list(AWAITING_STAGES) + [limit]
+            params = list(_open_stages()) + list(_awaiting_stages()) + [limit]
             rows = connection.execute(sql, params).fetchall()
 
             # ── ارجاع‌های باز از جدول assignments (منبع دوم شمارش) ──
@@ -459,10 +491,10 @@ class ActorReportService:
                 GROUP BY a.to_user_id
             """.format(
                 active_ph=_placeholders(active),
-                open_ph=_placeholders(OPEN_STAGES),
+                open_ph=_placeholders(_open_stages()),
             )
             assign_rows = connection.execute(
-                assign_sql, list(active) + list(OPEN_STAGES)
+                assign_sql, list(active) + list(_open_stages())
             ).fetchall()
             assign_map = {
                 row["user_id"]: {

@@ -15,7 +15,12 @@
 import json
 
 from database.connection import get_connection
-from security.pages import ALWAYS_VISIBLE, pages_for_permissions, sanitize_pages
+# ★ ماژول را import می‌کنیم نه نام‌ها را: فهرست صفحه‌ها هنگام بالا آمدن اپ
+# با security.pages.sync_with_app() بازسازی می‌شود؛ binding با-مقدار
+# ALWAYS_VISIBLE مقدار کهنه را نگه می‌داشت و صفحه‌های همیشه‌باز تازه‌کشف‌شده
+# از دست می‌رفتند. pages_for_permissions/sanitize_pages تابع‌اند و globals
+# را در زمان فراخوانی می‌خوانند، ولی برای یکدستی همه از ماژول می‌آیند.
+from security import pages as pages_module
 from security.permissions import ALL_PERMISSIONS, sanitize
 
 # ────────────────────────────────────────────────────────────
@@ -40,7 +45,7 @@ DEFAULT_ROLES = [
         [
             "wp.view.all", "wp.create", "wp.edit", "wp.assign", "wp.close",
             "wp.archive", "wp.reopen", "wp.delete", "wp.bulk", "wp.export",
-            "wp.alarms",
+            "wp.alarms", "wp.manage_stages",
             "docs.view", "docs.search", "docs.groups", "docs.assign",
             "data.departments", "data.contractors", "data.contract_types",
             "data.calendar",
@@ -57,6 +62,7 @@ DEFAULT_ROLES = [
         [
             "wp.view.all", "wp.create", "wp.edit", "wp.assign", "wp.close",
             "wp.archive", "wp.reopen", "wp.bulk", "wp.export", "wp.alarms",
+            "wp.manage_stages",
             "docs.view", "docs.search", "docs.assign",
             "reports.view", "reports.export",
         ],
@@ -105,7 +111,7 @@ def _row_to_dict(row):
     data = dict(row)
     for key, cleaner, fallback in (
         ("permissions", sanitize, []),
-        ("pages", sanitize_pages, []),
+        ("pages", pages_module.sanitize_pages, []),
     ):
         raw = data.get(key) or "[]"
         try:
@@ -226,7 +232,7 @@ def user_pages(user_id, permissions=None):
     :param permissions: اگر از قبل محاسبه شده، برای صرفه‌جویی در کوئری
     """
     if not user_id:
-        return set(ALWAYS_VISIBLE)
+        return set(pages_module.ALWAYS_VISIBLE)
 
     connection = get_connection()
     try:
@@ -241,12 +247,12 @@ def user_pages(user_id, permissions=None):
             # ── سازگاری عقب‌رو: نقش قدیمی ──
             if permissions is None:
                 permissions = user_permissions(user_id)
-            return pages_for_permissions(permissions)
+            return pages_module.pages_for_permissions(permissions)
 
-        pages = set(ALWAYS_VISIBLE)
+        pages = set(pages_module.ALWAYS_VISIBLE)
         for row in rows:
             try:
-                explicit = sanitize_pages(json.loads(row["pages"] or "[]"))
+                explicit = pages_module.sanitize_pages(json.loads(row["pages"] or "[]"))
             except (ValueError, TypeError):
                 explicit = []
 
@@ -259,7 +265,7 @@ def user_pages(user_id, permissions=None):
                 perms = json.loads(row["permissions"] or "[]")
             except (ValueError, TypeError):
                 perms = []
-            pages.update(pages_for_permissions(perms))
+            pages.update(pages_module.pages_for_permissions(perms))
 
         return pages
     finally:
@@ -335,7 +341,7 @@ def create_role(data):
             data.get("color") or "#1b698b",
             (data.get("description") or "").strip() or None,
             json.dumps(sanitize(data.get("permissions") or []), ensure_ascii=False),
-            json.dumps(sanitize_pages(data.get("pages") or []), ensure_ascii=False),
+            json.dumps(pages_module.sanitize_pages(data.get("pages") or []), ensure_ascii=False),
             int(data.get("sort_order") or 0),
             1 if data.get("is_active", True) else 0,
         ))
@@ -391,7 +397,7 @@ def update_role(role_id, data):
             data.get("color") or "#1b698b",
             (data.get("description") or "").strip() or None,
             json.dumps(sanitize(data.get("permissions") or []), ensure_ascii=False),
-            json.dumps(sanitize_pages(data.get("pages") or []), ensure_ascii=False),
+            json.dumps(pages_module.sanitize_pages(data.get("pages") or []), ensure_ascii=False),
             int(data.get("sort_order") or existing["sort_order"] or 0),
             1 if data.get("is_active", existing["is_active"]) else 0,
             role_id,
@@ -683,7 +689,7 @@ def ensure_default_roles():
             """, (
                 title, code, color, desc,
                 json.dumps(perms, ensure_ascii=False),
-                json.dumps(sorted(pages_for_permissions(perms)),
+                json.dumps(sorted(pages_module.pages_for_permissions(perms)),
                            ensure_ascii=False),
                 order,
             ))
@@ -750,7 +756,7 @@ def sync_system_role_pages():
                 continue
 
             try:
-                current = sanitize_pages(json.loads(row["pages"] or "[]"))
+                current = pages_module.sanitize_pages(json.loads(row["pages"] or "[]"))
             except (ValueError, TypeError):
                 current = []
             if current:
@@ -761,7 +767,7 @@ def sync_system_role_pages():
             except (ValueError, TypeError):
                 role_perms = perms
 
-            pages = sorted(pages_for_permissions(role_perms or perms))
+            pages = sorted(pages_module.pages_for_permissions(role_perms or perms))
             connection.execute(
                 "UPDATE roles SET pages = ? WHERE id = ?",
                 (json.dumps(pages, ensure_ascii=False), row["id"]),

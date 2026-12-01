@@ -61,7 +61,7 @@ contractorSelect.addEventListener('change', async function() {
 if (this.value === "0") return;
 projectSelect.innerHTML = '<option value="0">در حال بارگذاری...</option>';
 try {
-    const res = await fetch(`/documents/api/contractors/${this.value}/projects`);
+    const res = await fetch(`/search/api/contractor-projects?contractor_id=${this.value}`);
     const data = await res.json();
     projectSelect.innerHTML = '<option value="0">— انتخاب کنید —</option>';
     (data.projects || []).forEach(p => {
@@ -442,3 +442,200 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+// ═══════════════════════════════════════════════════════════
+// ★ گروه/زیرگروه + پیش‌نمایش مهلت پاسخ (SLA)
+// ═══════════════════════════════════════════════════════════
+(function initTaxonomy() {
+    const groupSelect = document.getElementById('group_select');
+    const subgroupSelect = document.getElementById('subgroup_select');
+    const slaBox = document.getElementById('sla_preview');
+    const slaText = document.getElementById('sla_preview_text');
+    const dateLetter = document.getElementById('date_letter');
+
+    if (!groupSelect || !subgroupSelect) return;
+
+    const pageData = (() => {
+        const el = document.getElementById('page-data');
+        if (!el) return {};
+        try { return JSON.parse(el.textContent) || {}; } catch (e) { return {}; }
+    })();
+
+    async function loadSubgroups(groupId, selected) {
+        subgroupSelect.innerHTML = '<option value="0">در حال بارگذاری...</option>';
+        if (!groupId || groupId === '0') {
+            subgroupSelect.innerHTML = '<option value="0">— انتخاب کنید —</option>';
+            return;
+        }
+        try {
+            const res = await fetch(`/search/api/subgroups?group_id=${encodeURIComponent(groupId)}`);
+            const data = await res.json();
+            const items = data.subgroups || data.results || data.items || [];
+            subgroupSelect.innerHTML = '<option value="0">— انتخاب کنید —</option>';
+            items.forEach((sg) => {
+                const opt = document.createElement('option');
+                opt.value = sg.id;
+                opt.textContent = sg.title;
+                if (selected && String(selected) === String(sg.id)) opt.selected = true;
+                subgroupSelect.appendChild(opt);
+            });
+        } catch (e) {
+            subgroupSelect.innerHTML = '<option value="0">خطا در بارگذاری</option>';
+        }
+    }
+
+    async function refreshSla() {
+        if (!slaBox || !slaText) return;
+        const groupId = groupSelect.value;
+        if (!groupId || groupId === '0') {
+            slaText.textContent = 'برای مشاهده‌ی مهلت پاسخ، گروه سند را انتخاب کنید.';
+            slaBox.classList.remove('is-ok', 'is-warn');
+            return;
+        }
+        slaBox.classList.add('is-ok');
+        slaText.textContent = 'در حال محاسبه‌ی مهلت پاسخ...';
+        try {
+            const res = await fetch('/work-package/preview-sla', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    group_id: parseInt(groupId, 10),
+                    subgroup_id: subgroupSelect.value !== '0'
+                        ? parseInt(subgroupSelect.value, 10) : null,
+                    start_date: (dateLetter && dateLetter.value.trim()) || null,
+                }),
+            });
+            const data = await res.json();
+            if (data && data.ok) {
+                const due = data.response_due_date_jalali || data.response_due_date || '—';
+                const start = data.start_date_jalali || '—';
+                slaText.innerHTML =
+                    'مهلت پاسخ بر اساس <strong>' + (data.sla_source || 'گروه سند') + '</strong>: ' +
+                    '<strong>' + data.sla_days + ' روز کاری</strong> — ' +
+                    'شروع: <strong>' + start + '</strong> — ' +
+                    'مهلت: <strong>' + due + '</strong>';
+            } else {
+                slaText.textContent = (data && data.error) || 'محاسبه‌ی مهلت ناموفق بود.';
+                slaBox.classList.remove('is-ok');
+                slaBox.classList.add('is-warn');
+            }
+        } catch (e) {
+            slaText.textContent = 'خطا در محاسبه‌ی مهلت پاسخ.';
+        }
+    }
+
+    groupSelect.addEventListener('change', function () {
+        loadSubgroups(this.value, null);
+        refreshSla();
+    });
+    subgroupSelect.addEventListener('change', refreshSla);
+    if (dateLetter) dateLetter.addEventListener('change', refreshSla);
+
+    if (groupSelect.value && groupSelect.value !== '0') {
+        loadSubgroups(groupSelect.value, pageData.selectedSubgroup);
+    }
+})();
+
+// ═══════════════════════════════════════════════════════════
+// ★ لیست فایل‌های انتخاب‌شده برای اسکن
+// ═══════════════════════════════════════════════════════════
+(function initUpload() {
+    const input = document.getElementById('scan_input');
+    const zone = document.getElementById('upload_zone');
+    const list = document.getElementById('upload_list');
+    if (!input || !list) return;
+
+    function humanSize(bytes) {
+        if (!bytes) return '۰';
+        const units = ['بایت', 'کیلوبایت', 'مگابایت', 'گیگابایت'];
+        let i = 0;
+        let n = bytes;
+        while (n >= 1024 && i < units.length - 1) { n /= 1024; i += 1; }
+        return (Math.round(n * 10) / 10) + ' ' + units[i];
+    }
+
+    function render() {
+        const files = Array.from(input.files || []);
+        if (!files.length) {
+            list.innerHTML = '';
+            if (zone) zone.classList.remove('is-filled');
+            return;
+        }
+        if (zone) zone.classList.add('is-filled');
+        list.innerHTML = files.map((f, i) => `
+            <div class="upload-item">
+                <i class="fa-solid fa-file-lines"></i>
+                <span class="upload-name">${f.name.replace(/</g, '&lt;')}</span>
+                <span class="upload-size">${humanSize(f.size)}</span>
+                <button type="button" class="upload-remove" data-idx="${i}" title="حذف">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        `).join('');
+        list.querySelectorAll('.upload-remove').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const idx = parseInt(btn.dataset.idx, 10);
+                const remaining = Array.from(input.files || []).filter((_, j) => j !== idx);
+                const dt = new DataTransfer();
+                remaining.forEach((f) => dt.items.add(f));
+                input.files = dt.files;
+                render();
+            });
+        });
+    }
+
+    input.addEventListener('change', render);
+
+    if (zone) {
+        ['dragenter', 'dragover'].forEach((ev) => {
+            zone.addEventListener(ev, (e) => {
+                e.preventDefault();
+                zone.classList.add('is-dragover');
+            });
+        });
+        ['dragleave', 'drop'].forEach((ev) => {
+            zone.addEventListener(ev, (e) => {
+                e.preventDefault();
+                zone.classList.remove('is-dragover');
+            });
+        });
+        zone.addEventListener('drop', (e) => {
+            const dropped = e.dataTransfer && e.dataTransfer.files;
+            if (!dropped || !dropped.length) return;
+            const dt = new DataTransfer();
+            Array.from(input.files || []).forEach((f) => dt.items.add(f));
+            Array.from(dropped).forEach((f) => dt.items.add(f));
+            input.files = dt.files;
+            render();
+        });
+    }
+})();
+
+// ═══════════════════════════════════════════════════════════
+// ★ فعال/غیرفعال کردن فیلدهای مکاتبه + وضعیت ارسال
+// ═══════════════════════════════════════════════════════════
+(function initCorrToggle() {
+    const toggle = document.getElementById('corr_toggle');
+    const submitBtn = document.getElementById('btn_submit');
+    const form = document.getElementById('new-package-form');
+    if (!toggle) return;
+
+    const dependent = [
+        document.getElementById('corr_kind_select'),
+        document.getElementById('party_type_select'),
+        document.getElementById('channel_select'),
+    ].filter(Boolean);
+
+    function sync() {
+        dependent.forEach((el) => { el.disabled = !toggle.checked; });
+    }
+    toggle.addEventListener('change', sync);
+    sync();
+
+    if (form && submitBtn) {
+        form.addEventListener('submit', () => {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> در حال ثبت...';
+        });
+    }
+})();

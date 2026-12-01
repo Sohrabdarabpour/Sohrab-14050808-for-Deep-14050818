@@ -5,8 +5,8 @@
 {% block body_class %}page-report-department-documents{% endblock %}
 
 {% block css %}
-<link id="fa-cdn-dept-view" rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+<link id="fa-dept-view" rel="stylesheet"
+    href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}"
     integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
     crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/departments/view.css') }}">
@@ -40,11 +40,9 @@
             </a>
 
             {% if can_see_page('report_department') %}
-            <a href="{{ url_for('reports.department_documents',
+            <a href="{{ url_for('reports.department_performance',
                                 department_id=department['id'],
-                                year=selected_year if selected_year else 'all',
-                                month=selected_month if selected_month else 'all',
-                                from='view_department') }}" class="dv-btn dv-btn-secondary">
+                                year=selected_year if selected_year else 'all') }}" class="dv-btn dv-btn-secondary">
                 <i class="fa-solid fa-chart-pie"></i>
                 وضعیت توزیع اسناد
             </a>
@@ -358,23 +356,16 @@
 
                 <!-- ===== فوتر: دکمه‌ها ===== -->
                 <div class="dv-expert-actions">
-                    <a href="{{ url_for('reports.department_expert_documents',
-                                        department_id=department['id'],
-                                        expert_id=expert['id'],
-                                        year=selected_year,
-                                        month=selected_month,
-                                        from='view_department',
-                                        area_id='all') }}"
+                    <a href="{{ url_for('reports.experts_report',
+                                        year=selected_year) }}"
                        class="dv-expert-btn dv-expert-btn-view">
                         <i class="fa-solid fa-eye"></i>
                         مشاهده اسناد
                     </a>
 
-                    <a href="{{ url_for('departments.expert_breakdown',
+                    <a href="{{ url_for('reports.department_performance',
                                         department_id=department['id'],
-                                        expert_id=expert['id'],
-                                        year=selected_year,
-                                        month=selected_month) }}"
+                                        year=selected_year) }}"
                        class="dv-expert-btn dv-expert-btn-breakdown">
                         <i class="fa-solid fa-chart-pie"></i>
                         تفکیک کارها
@@ -419,7 +410,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/pages/departments/view.js') }}"></script>
 <script type="application/json" id="expertsDataJson">{{ experts | tojson }}</script>
 {% endblock %}

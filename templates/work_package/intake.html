@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% block title %}تشخیص موضوع سند{% endblock %}
+
+{% block body_class %}page-wp-intake{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/work_package/intake.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="intake-shell">
+
+    {# ══════════════════ سربرگ ══════════════════ #}
+    <header class="intake-head">
+        <div class="intake-head-main">
+            <span class="intake-head-icon"><i class="fa-solid fa-magnifying-glass-chart"></i></span>
+            <div>
+                <h1>تشخیص موضوع سند</h1>
+                <p>
+                    سندی که به دستتان رسیده را اینجا جستجو کنید، موضوع مربوطه را پیدا کنید و
+                    نامه‌ی تازه با تمام اسکن‌هایش را به همان موضوع اضافه کنید.
+                </p>
+            </div>
+        </div>
+        <div class="intake-head-actions">
+            <a href="{{ url_for('work_package.new_package') }}" class="intake-btn is-ghost">
+                <i class="fa-solid fa-file-circle-plus"></i>
+                ثبت موضوع جدید
+            </a>
+            <a href="{{ url_for('work_package.list_packages') }}" class="intake-btn is-ghost">
+                <i class="fa-solid fa-list-check"></i>
+                فهرست موضوع‌ها
+            </a>
+        </div>
+    </header>
+
+    {# ══════════════════ گام ۱ — جستجوی موضوع ══════════════════ #}
+    <section class="intake-panel">
+        <div class="intake-panel-head">
+            <span class="intake-step">۱</span>
+            <div>
+                <h2>شناسه‌های سند را وارد کنید</h2>
+                <p>هر شناسه‌ای که در دست دارید کافی است؛ نتیجه با امتیاز و دلیل تطابق نمایش داده می‌شود.</p>
+            </div>
+        </div>
+
+        <form id="detect-form" class="intake-form" autocomplete="off">
+            <div class="intake-grid">
+                <div class="intake-field">
+                    <label for="d_dfc_code">کد DFC</label>
+                    <input type="text" id="d_dfc_code" name="dfc_code" placeholder="مثلاً DFC-1405-0012">
+                </div>
+                <div class="intake-field">
+                    <label for="d_wp_code">کد موضوع (WP)</label>
+                    <input type="text" id="d_wp_code" name="work_package_code" placeholder="WP-1405-0007">
+                </div>
+                <div class="intake-field">
+                    <label for="d_letter_no">شماره نامه</label>
+                    <input type="text" id="d_letter_no" name="letter_no" placeholder="شماره نامه‌ی تازه">
+                </div>
+                <div class="intake-field">
+                    <label for="d_reference_no">شماره رفرنس / عطف به</label>
+                    <input type="text" id="d_reference_no" name="reference_no" placeholder="12345/الف">
+                </div>
+                <div class="intake-field">
+                    <label for="d_sender_ref_no">شماره نامه‌ی فرستنده</label>
+                    <input type="text" id="d_sender_ref_no" name="sender_ref_no" placeholder="شماره‌ی روی سربرگ">
+                </div>
+                <div class="intake-field">
+                    <label for="d_automation">شماره اتوماسیون</label>
+                    <input type="text" id="d_automation" name="automation_number" placeholder="اتوماسیون">
+                </div>
+                <div class="intake-field">
+                    <label for="d_contract">شماره قرارداد</label>
+                    <input type="text" id="d_contract" name="contract_number" placeholder="قرارداد">
+                </div>
+                <div class="intake-field">
+                    <label for="d_party">فرستنده / طرف نامه</label>
+                    <input type="text" id="d_party" name="party" placeholder="نام پیمانکار یا سازمان">
+                </div>
+                <div class="intake-field is-wide">
+                    <label for="d_subject">موضوع نامه</label>
+                    <input type="text" id="d_subject" name="subject" placeholder="موضوع نوشته‌شده روی نامه">
+                </div>
+                <div class="intake-field is-wide">
+                    <label for="d_snippet">بخشی از متن یا توضیح نامه</label>
+                    <textarea id="d_snippet" name="snippet" rows="2"
+                              placeholder="چند جمله از متن نامه یا توضیح خودتان..."></textarea>
+                </div>
+                <div class="intake-field">
+                    <label for="d_group">گروه سند</label>
+                    <select id="d_group" name="group_id">
+                        <option value="0">— همه گروه‌ها —</option>
+                        {% for g in groups %}
+                        <option value="{{ g.id }}">{{ g.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="intake-form-actions">
+                <button type="submit" class="intake-btn is-primary" id="detect-btn">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    تشخیص موضوع
+                </button>
+                <button type="reset" class="intake-btn is-ghost" id="detect-reset">
+                    <i class="fa-solid fa-eraser"></i>
+                    پاک کردن
+                </button>
+                <span class="intake-hint">
+                    <i class="fa-solid fa-circle-info"></i>
+                    هرچه شناسه دقیق‌تر باشد، تطابق مطمئن‌تر است.
+                </span>
+            </div>
+        </form>
+    </section>
+
+    {# ══════════════════ نتایج / پیشنهادهای اخیر ══════════════════ #}
+    <section class="intake-panel" id="results-panel">
+        <div class="intake-panel-head">
+            <span class="intake-step">۲</span>
+            <div>
+                <h2 id="results-title">موضوع را انتخاب کنید</h2>
+                <p id="results-subtitle">اگر نامه مربوط به موضوعی در جریان است، از فهرست زیر انتخاب کنید.</p>
+            </div>
+        </div>
+
+        <div id="results-body" class="intake-results">
+            {% if recent %}
+            <div class="intake-recent">
+                <div class="intake-recent-title">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    آخرین موضوع‌های در جریان
+                </div>
+                {% for item in recent %}
+                <button type="button" class="intake-result" data-package='{{ {
+                        "id": item.id,
+                        "dfc_code": item.dfc_code,
+                        "work_package_code": item.work_package_code,
+                        "subject": item.subject_label,
+                        "stage_label": item.stage_label,
+                        "stage_badge": item.stage_badge
+                    }|tojson }}'>
+                    <span class="ir-score is-recent"><i class="fa-solid fa-clock"></i></span>
+                    <span class="ir-main">
+                        <span class="ir-code">{{ item.dfc_code }}</span>
+                        <span class="ir-subject">{{ item.subject_label }}</span>
+                        <span class="ir-meta">
+                            <span class="ir-stage is-{{ item.stage_badge }}">{{ item.stage_label }}</span>
+                            {% if item.work_package_code %}
+                            <span class="ir-sep">·</span>
+                            <span>{{ item.work_package_code }}</span>
+                            {% endif %}
+                            {% if item.sender_name %}
+                            <span class="ir-sep">·</span>
+                            <span>{{ item.sender_name }}</span>
+                            {% endif %}
+                        </span>
+                    </span>
+                    <span class="ir-pick">
+                        انتخاب
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </span>
+                </button>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="intake-empty" id="results-empty">
+                <i class="fa-solid fa-inbox"></i>
+                <p>هنوز موضوعی در جریان نیست. با «ثبت موضوع جدید» شروع کنید.</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    {# ══════════════════ گام ۳ — ثبت نامه‌ی تازه ══════════════════ #}
+    <section class="intake-panel is-locked" id="attach-panel">
+        <div class="intake-panel-head">
+            <span class="intake-step">۳</span>
+            <div>
+                <h2>نامه‌ی تازه را در همین موضوع ثبت کنید</h2>
+                <p>اطلاعات نامه و فایل‌های اسکن را وارد کنید؛ همه در موضوع انتخابی بایگانی می‌شوند.</p>
+            </div>
+        </div>
+
+        <div class="intake-target" id="attach-target" hidden>
+            <i class="fa-solid fa-folder-open"></i>
+            <div class="intake-target-body">
+                <span class="it-label">موضوع انتخاب‌شده</span>
+                <span class="it-code" id="target-code">—</span>
+                <span class="it-subject" id="target-subject">—</span>
+            </div>
+            <button type="button" class="intake-btn is-ghost is-small" id="target-clear">
+                <i class="fa-solid fa-xmark"></i>
+                تغییر موضوع
+            </button>
+        </div>
+
+        <div class="intake-lock-note" id="attach-lock-note">
+            <i class="fa-solid fa-hand-pointer"></i>
+            ابتدا از فهرست بالا یک موضوع انتخاب کنید.
+        </div>
+
+        <form id="attach-form" class="intake-form" enctype="multipart/form-data" hidden>
+            <input type="hidden" name="package_id" id="target-package-id" value="">
+
+            <div class="intake-grid">
+                <div class="intake-field">
+                    <label for="a_kind">نوع نامه</label>
+                    <select id="a_kind" name="kind">
+                        {% for k in corr_kinds %}
+                        <option value="{{ k.code }}" {% if k.code == 'primary' %}selected{% endif %}>{{ k.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="intake-field">
+                    <label for="a_direction">جهت</label>
+                    <select id="a_direction" name="direction">
+                        <option value="incoming" selected>وارده</option>
+                        <option value="outgoing">صادره</option>
+                        <option value="internal">داخلی</option>
+                    </select>
+                </div>
+                <div class="intake-field">
+                    <label for="a_letter_no">شماره نامه</label>
+                    <input type="text" id="a_letter_no" name="letter_no" placeholder="شماره‌ی نامه">
+                </div>
+                <div class="intake-field">
+                    <label for="a_letter_date">تاریخ نامه (شمسی)</label>
+                    <input type="text" id="a_letter_date" name="letter_date" placeholder="1405/01/01">
+                </div>
+                <div class="intake-field">
+                    <label for="a_party">طرف نامه</label>
+                    <input type="text" id="a_party" name="party" placeholder="نام پیمانکار یا سازمان">
+                </div>
+                <div class="intake-field">
+                    <label for="a_party_type">نوع طرف</label>
+                    <select id="a_party_type" name="party_type">
+                        {% for p in party_types %}
+                        <option value="{{ p.code }}">{{ p.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="intake-field">
+                    <label for="a_channel">کانال دریافت</label>
+                    <select id="a_channel" name="channel">
+                        {% for c in channels %}
+                        <option value="{{ c.code }}" {% if c.code == 'letter' %}selected{% endif %}>{{ c.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="intake-field">
+                    <label for="a_due_date">مهلت پاسخ (اختیاری)</label>
+                    <input type="text" id="a_due_date" name="due_date" placeholder="خالی = مهلت گروه سند">
+                </div>
+                <div class="intake-field is-wide">
+                    <label for="a_subject">موضوع نامه</label>
+                    <input type="text" id="a_subject" name="subject" placeholder="موضوع این نامه">
+                </div>
+                <div class="intake-field is-wide">
+                    <label for="a_summary">خلاصه</label>
+                    <input type="text" id="a_summary" name="summary" placeholder="خلاصه‌ی یک‌خطی">
+                </div>
+                <div class="intake-field is-wide">
+                    <label for="a_body">متن / توضیح</label>
+                    <textarea id="a_body" name="body" rows="2" placeholder="متن نامه یا توضیحات..."></textarea>
+                </div>
+            </div>
+
+            <div class="intake-upload">
+                <input type="file" id="a_files" name="attachments[]" multiple
+                       accept=".pdf,.jpg,.jpeg,.png,.gif,.bmp,.webp,.tif,.tiff,.doc,.docx,.xls,.xlsx,.txt,.zip,.rar">
+                <label for="a_files" class="intake-upload-label">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <strong>اسکن نامه و پیوست‌هایش را انتخاب یا اینجا رها کنید</strong>
+                    <span>PDF، تصویر، Word، Excel — چند فایل هم‌زمان مجاز است</span>
+                </label>
+            </div>
+            <div id="file-list" class="intake-file-list"></div>
+
+            <div class="intake-form-actions">
+                <button type="submit" class="intake-btn is-primary" id="attach-btn">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    ثبت در موضوع
+                </button>
+                <span class="intake-hint" id="attach-hint">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    نامه و اسکن‌ها پس از ثبت، در تب «مکاتبات موضوع» و «پیوست‌ها» دیده می‌شوند.
+                </span>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="page-data" type="application/json">{{ {
+    'detectUrl': url_for('work_package.intake_detect'),
+    'attachUrl': url_for('work_package.intake_attach')
+}|tojson }}</script>
+<script src="{{ url_for('static', filename='js/pages/work_package/intake.js') }}"></script>
+{% endblock %}

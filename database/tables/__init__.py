@@ -17,31 +17,19 @@ from . import document_groups
 from . import document_subgroups
 from . import group_subgroups
 from . import subgroup_departments
-from . import documents
 from . import contractors
 from . import contract_types
 from . import project_roles
 from . import projects
 from . import project_members
-from . import workflow_steps
-from . import document_notes
-from . import note_events
 from . import notifications
 from . import assistant_logs
 from . import assistant_feedback
 from . import calendar_holidays
 from . import calendar_holiday_events
 
-# ═══════ جداول پکیج سند (قدیمی — نگه داشته می‌شود) ═══════
-from . import document_counters
-from . import document_assignments
-from . import document_events
-from . import document_references
-from . import document_completion_requests
-from . import document_attachments
-from . import document_watchers
-
 # ═══════ ★★★ جداول جدید: پکیج سند مستقل (Work Package) ★★★ ═══════
+from . import work_package_stages  # ★ مراحل پویا — باید پیش از پکیج‌ها ساخته شود
 from . import document_package_counters
 from . import document_packages
 from . import document_package_assignments
@@ -53,6 +41,7 @@ from . import document_package_references
 from . import document_package_steps
 from . import document_package_scans
 from . import document_package_alarms
+from . import document_package_correspondence  # ★ جدید — مکاتبات/پیرو/پیگیری
 
 
 TABLES = [
@@ -69,31 +58,19 @@ TABLES = [
     document_subgroups,
     group_subgroups,
     subgroup_departments,
-    documents,
     contractors,
     contract_types,
     project_roles,
     projects,
     project_members,
-    workflow_steps,
-    document_notes,
-    note_events,
     notifications,
     assistant_logs,
     assistant_feedback,
     calendar_holidays,
     calendar_holiday_events,
 
-    # --- پکیج سند قدیمی ---
-    document_counters,
-    document_assignments,
-    document_events,
-    document_references,
-    document_completion_requests,
-    document_attachments,
-    document_watchers,
-
     # --- ★★★ پکیج سند جدید (مستقل) ★★★ ---
+    work_package_stages,  # ★ مراحل پویا + گراف انتقال
     document_package_counters,
     document_packages,
     document_package_assignments,
@@ -105,6 +82,7 @@ TABLES = [
     document_package_steps,  # ★ جدید
     document_package_scans,  # ★ جدید
     document_package_alarms,  # ★ جدید — هشدارها با dedupe
+    document_package_correspondence,  # ★ جدید — مکاتبات/پیرو/پیگیری
 ]
 
 __all__ = ["TABLES", "create_all", "create_indexes"]

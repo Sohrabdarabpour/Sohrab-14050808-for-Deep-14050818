@@ -9,24 +9,25 @@ class DepartmentExpertDocumentsService:
 
     SEARCH_FIELDS = [
         "d.subject",
-        "d.project_name",
-        "d.contractor",
-        "d.code_dfc",
+        "d.legacy_package_code",
+        "d.dfc_code",
         "d.automation_number",
         "d.contract_number",
         "d.contractor_letter_number",
-        "d.expert_name",
-        "d.Responsible_Party",
         "d.date_letter",
         "d.date_received",
         "d.date_referral",
         "d.deadline",
         "d.request_complete_docs",
         "d.complete_docs_by_contractor",
-        "d.response_announce_date",
         "d.final_letter_number",
         "d.final_delay",
-        "d.colleague"
+        "d.colleague",
+        "d.responsible_party",
+        "d.sender_name",
+        "d.sender_ref_no",
+        "d.work_package_code",
+        "d.work_package_subject"
     ]
 
     # ============================================================
@@ -170,7 +171,7 @@ class DepartmentExpertDocumentsService:
             return None
 
         # ★ ۲) تعداد اسناد با فیلتر
-        doc_where = ["d.user_id = ?", "d.department_id = ?"]
+        doc_where = ["d.current_expert_id = ?", "d.department_id = ?"]
         doc_params = [expert_id, department_id]
 
         if area_id is not None:
@@ -178,15 +179,15 @@ class DepartmentExpertDocumentsService:
             doc_params.append(area_id)
 
         if year_range:
-            doc_where.append("d.date_received >= ? AND d.date_received < ?")
-            doc_params.extend([year_range[0], year_range[1]])
+            doc_where.append("d.package_year = ?")
+            doc_params.append(year_range)
 
         doc_where_sql = " AND ".join(doc_where)
 
         count_row = connection.execute(
             f"""
             SELECT COUNT(d.id) AS document_count
-            FROM documents d
+            FROM document_packages d
             WHERE {doc_where_sql}
             """,
             doc_params
@@ -230,9 +231,8 @@ class DepartmentExpertDocumentsService:
     def get_available_years(connection, department_id, expert_id, area_id=None):
         where_clauses = [
             "department_id = ?",
-            "user_id = ?",
-            "date_received IS NOT NULL",
-            "date_received != ''"
+            "current_expert_id = ?",
+            "package_year IS NOT NULL"
         ]
         params = [department_id, expert_id]
 
@@ -244,8 +244,8 @@ class DepartmentExpertDocumentsService:
 
         rows = connection.execute(
             f"""
-            SELECT DISTINCT date_received
-            FROM documents
+            SELECT DISTINCT package_year
+            FROM document_packages
             WHERE {where_sql}
             """,
             params
@@ -253,11 +253,10 @@ class DepartmentExpertDocumentsService:
 
         years = set()
         for row in rows:
-            year = DepartmentExpertDocumentsService._to_jalali_year(
-                row["date_received"]
-            )
-            if year:
-                years.add(year)
+            try:
+                years.add(int(row["package_year"]))
+            except (ValueError, TypeError):
+                continue
 
         return sorted(years, reverse=True)
 
@@ -284,21 +283,14 @@ class DepartmentExpertDocumentsService:
 
     @staticmethod
     def get_year_range(year):
+        """سال شمسی درخواستی رو به عدد صحیح تبدیل می‌کنه"""
         if year == "all" or year is None:
             return None
 
         try:
-            year = int(year)
+            return int(year)
         except (ValueError, TypeError):
             return None
-
-        start_gregorian = jdatetime.date(year, 1, 1).togregorian()
-        end_gregorian = jdatetime.date(year + 1, 1, 1).togregorian()
-
-        return (
-            start_gregorian.strftime("%Y/%m/%d"),
-            end_gregorian.strftime("%Y/%m/%d")
-        )
 
     @staticmethod
     def get_statuses(connection, where_sql, params):
@@ -310,7 +302,7 @@ class DepartmentExpertDocumentsService:
                 s.code,
                 s.color,
                 COUNT(d.id) AS count
-            FROM documents d
+            FROM document_packages d
             LEFT JOIN document_statuses s
                 ON d.status_id = s.id
             WHERE {where_sql}
@@ -370,7 +362,7 @@ class DepartmentExpertDocumentsService:
             if not expert:
                 return None
 
-            where_clauses = ["d.department_id = ?", "d.user_id = ?"]
+            where_clauses = ["d.department_id = ?", "d.current_expert_id = ?"]
             base_params = [department_id, expert_id]
 
             if area_id is not None:
@@ -378,10 +370,8 @@ class DepartmentExpertDocumentsService:
                 base_params.append(area_id)
 
             if year_range:
-                where_clauses.append(
-                    "d.date_received >= ? AND d.date_received < ?"
-                )
-                base_params.extend([year_range[0], year_range[1]])
+                where_clauses.append("d.package_year = ?")
+                base_params.append(year_range)
 
             where_sql = " AND ".join(where_clauses)
 
@@ -390,7 +380,7 @@ class DepartmentExpertDocumentsService:
             )
 
             total_row = connection.execute(
-                f"SELECT COUNT(*) AS total FROM documents d WHERE {where_sql}",
+                f"SELECT COUNT(*) AS total FROM document_packages d WHERE {where_sql}",
                 base_params
             ).fetchone()
             total = int(total_row["total"] or 0)
@@ -447,7 +437,7 @@ class DepartmentExpertDocumentsService:
             page = DepartmentExpertDocumentsService.normalize_page(page)
             search = DepartmentExpertDocumentsService.normalize_search(search)
 
-            where_clauses = ["d.department_id = ?", "d.user_id = ?"]
+            where_clauses = ["d.department_id = ?", "d.current_expert_id = ?"]
             base_params = [department_id, expert_id]
 
             if area_id is not None:
@@ -455,10 +445,8 @@ class DepartmentExpertDocumentsService:
                 base_params.append(area_id)
 
             if year_range:
-                where_clauses.append(
-                    "d.date_received >= ? AND d.date_received < ?"
-                )
-                base_params.extend([year_range[0], year_range[1]])
+                where_clauses.append("d.package_year = ?")
+                base_params.append(year_range)
 
             if status_code:
                 where_clauses.append("s.code = ?")
@@ -476,7 +464,7 @@ class DepartmentExpertDocumentsService:
             total_row = connection.execute(
                 f"""
                 SELECT COUNT(d.id) AS total
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON d.status_id = s.id
                 WHERE {where_sql}
                 """,
@@ -495,19 +483,33 @@ class DepartmentExpertDocumentsService:
                 f"""
                 SELECT
                     d.*,
+                    d.legacy_package_code AS code_dfc,
+                    d.legacy_package_code AS package_code,
                     u.full_name AS user_full_name,
+                    u.full_name AS expert_name,
                     s.title AS status_title,
                     s.code AS status_code,
                     s.color AS status_color,
+                    s.title AS doc_response_status,
                     a.title AS area_title,
                     a.code AS area_code,
+                    a.title AS area,
                     dep.title AS department_title,
-                    dep.code AS department_code
-                FROM documents d
-                LEFT JOIN users u ON d.user_id = u.id
+                    dep.code AS department_code,
+                    dep.title AS unit,
+                    prj.name AS project_name,
+                    ctr.name AS contractor,
+                    grp.title AS document_group,
+                    sgr.title AS sub_group
+                FROM document_packages d
+                LEFT JOIN users u ON d.current_expert_id = u.id
                 LEFT JOIN document_statuses s ON d.status_id = s.id
                 LEFT JOIN areas a ON d.area_id = a.id
                 LEFT JOIN departments dep ON d.department_id = dep.id
+                LEFT JOIN projects prj ON d.project_id = prj.id
+                LEFT JOIN contractors ctr ON d.contractor_id = ctr.id
+                LEFT JOIN document_groups grp ON d.group_id = grp.id
+                LEFT JOIN document_subgroups sgr ON d.subgroup_id = sgr.id
                 WHERE {where_sql}
                 ORDER BY d.id DESC
                 LIMIT ? OFFSET ?
@@ -606,7 +608,7 @@ class DepartmentExpertDocumentsService:
             if not expert:
                 return None
 
-            where_clauses = ["d.department_id = ?", "d.user_id = ?"]
+            where_clauses = ["d.department_id = ?", "d.current_expert_id = ?"]
             base_params = [department_id, expert_id]
 
             if area_id is not None:
@@ -614,10 +616,8 @@ class DepartmentExpertDocumentsService:
                 base_params.append(area_id)
 
             if year_range:
-                where_clauses.append(
-                    "d.date_received >= ? AND d.date_received < ?"
-                )
-                base_params.extend([year_range[0], year_range[1]])
+                where_clauses.append("d.package_year = ?")
+                base_params.append(year_range)
 
             search_sql, search_params = (
                 DepartmentExpertDocumentsService.build_search_sql(search)
@@ -629,7 +629,7 @@ class DepartmentExpertDocumentsService:
             where_sql = " AND ".join(where_clauses)
 
             total_row = connection.execute(
-                f"SELECT COUNT(*) AS total FROM documents d WHERE {where_sql}",
+                f"SELECT COUNT(*) AS total FROM document_packages d WHERE {where_sql}",
                 base_params
             ).fetchone()
             total = int(total_row["total"] or 0)
@@ -645,19 +645,33 @@ class DepartmentExpertDocumentsService:
                 f"""
                 SELECT
                     d.*,
+                    d.legacy_package_code AS code_dfc,
+                    d.legacy_package_code AS package_code,
                     u.full_name AS user_full_name,
+                    u.full_name AS expert_name,
                     s.title AS status_title,
                     s.code AS status_code,
                     s.color AS status_color,
+                    s.title AS doc_response_status,
                     a.title AS area_title,
                     a.code AS area_code,
+                    a.title AS area,
                     dep.title AS department_title,
-                    dep.code AS department_code
-                FROM documents d
-                LEFT JOIN users u ON d.user_id = u.id
+                    dep.code AS department_code,
+                    dep.title AS unit,
+                    prj.name AS project_name,
+                    ctr.name AS contractor,
+                    grp.title AS document_group,
+                    sgr.title AS sub_group
+                FROM document_packages d
+                LEFT JOIN users u ON d.current_expert_id = u.id
                 LEFT JOIN document_statuses s ON d.status_id = s.id
                 LEFT JOIN areas a ON d.area_id = a.id
                 LEFT JOIN departments dep ON d.department_id = dep.id
+                LEFT JOIN projects prj ON d.project_id = prj.id
+                LEFT JOIN contractors ctr ON d.contractor_id = ctr.id
+                LEFT JOIN document_groups grp ON d.group_id = grp.id
+                LEFT JOIN document_subgroups sgr ON d.subgroup_id = sgr.id
                 WHERE {where_sql}
                 ORDER BY d.id DESC
                 LIMIT ? OFFSET ?

@@ -109,25 +109,51 @@ def scope_sql(user_id, permissions=None):
 
 
 def can_view_package(user_id, package, permissions=None):
-    """آیا این کاربر اجازه‌ی دیدن این پکیج را دارد؟"""
+    """آیا این کاربر اجازه‌ی دیدن این پکیج را دارد؟
+
+    ``package`` می‌تواند شناسه‌ی عددی، دیکشنری یا ``sqlite3.Row`` باشد.
+    شناسه‌ی ناموجود → ``False`` (نه استثنا).
+    """
     if not user_id or not package:
         return False
 
+    is_dict = isinstance(package, dict)
+    if is_dict:
+        package_id = package.get("id")
+        registered_by = package.get("registered_by")
+    elif isinstance(package, int):
+        package_id = package
+        registered_by = None
+    else:  # sqlite3.Row
+        package_id = package["id"]
+        registered_by = package["registered_by"]
+
+    if not package_id:
+        return False
+
     visible = visible_user_ids(user_id, permissions)
-    if visible is None:
-        return True
-
-    package_id = package.get("id") if isinstance(package, dict) else package["id"]
-    registered_by = (
-        package.get("registered_by") if isinstance(package, dict)
-        else package["registered_by"]
-    )
-
-    if registered_by in visible:
-        return True
 
     connection = get_connection()
     try:
+        # ── تأیید وجود سند وقتی فقط شناسه داریم ──
+        if registered_by is None:
+            row = connection.execute(
+                "SELECT registered_by FROM document_packages WHERE id = ?",
+                (package_id,),
+            ).fetchone()
+            if row is None:
+                return False
+            registered_by = row["registered_by"]
+
+        # ── دید کامل: هر سند موجود ──
+        if visible is None:
+            return True
+
+        # ── مالک سند ──
+        if registered_by in visible:
+            return True
+
+        # ── ارجاع‌شده به یکی از مرئوسان ──
         row = connection.execute(
             "SELECT 1 FROM document_package_assignments "
             "WHERE package_id = ? AND to_user_id IN "

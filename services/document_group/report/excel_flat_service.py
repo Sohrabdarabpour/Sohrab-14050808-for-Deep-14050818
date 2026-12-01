@@ -133,7 +133,7 @@ class DocumentSubgroupExcelFlatService:
                     sg.created_at     AS subgroup_created_at,
                     (
                         SELECT COUNT(*)
-                        FROM documents d
+                        FROM document_packages d
                         WHERE d.subgroup_id = sg.id
                     ) AS documents_count
                 FROM document_subgroups sg

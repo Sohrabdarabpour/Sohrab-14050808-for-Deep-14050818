@@ -1,0 +1,21 @@
+{# فیلتر سال شمسی — مشترک بین گزارش‌های سازمانی #}
+{% if available_years %}
+<form method="get" class="pr-year-filter" data-auto-submit="1">
+    <label class="pr-year-label" for="pr-year-select">
+        <i class="fa-regular fa-calendar"></i>
+        سال
+    </label>
+    <select id="pr-year-select" name="year" class="pr-year-select" data-auto-submit-target="1">
+        <option value="all" {% if selected_year in ('all', none, '') %}selected{% endif %}>همه سال‌ها</option>
+        {% for y in available_years %}
+        <option value="{{ y }}" {% if selected_year|string == y|string %}selected{% endif %}>{{ fa_digits(y) }}</option>
+        {% endfor %}
+    </select>
+    <noscript>
+        <button type="submit" class="pr-btn pr-btn-primary">
+            <i class="fa-solid fa-filter"></i>
+            اعمال
+        </button>
+    </noscript>
+</form>
+{% endif %}

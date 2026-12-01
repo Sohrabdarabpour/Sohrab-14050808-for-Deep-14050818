@@ -1,12 +1,12 @@
-<!-- =====================================
+﻿<!-- =====================================
      APP SIDEBAR - RESPONSIVE FULL
      ===================================== -->
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}"
     integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A=="
     crossorigin="anonymous" referrerpolicy="no-referrer" />
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" />
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/vazirmatn/vazirmatn.css') }}" />
 
 
 <aside class="app-sidebar">
@@ -97,9 +97,6 @@
                            data-tooltip="کارتابل من">
                             <i class="fa-solid fa-inbox"></i>
                             <span>کارتابل من</span>
-                            {% if pending_notes_count and pending_notes_count > 0 %}
-                            <span class="sidebar-badge">{{ pending_notes_count }}</span>
-                            {% endif %}
                         </a>
                     </li>
 
@@ -137,6 +134,16 @@
                                    data-tooltip="ثبت پکیج جدید">
                                     <i class="fa-solid fa-plus-circle text-success"></i>
                                     <span>ثبت پکیج جدید</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if can_see_page('wp_intake') %}
+                            <li class="sidebar-item">
+                                <a href="{{ url_for('work_package.intake') }}"
+                                   class="sidebar-link {% if request.endpoint and request.endpoint.startswith('work_package.intake') %}active{% endif %}"
+                                   data-tooltip="تشخیص موضوع سند">
+                                    <i class="fa-solid fa-magnifying-glass-chart text-primary"></i>
+                                    <span>تشخیص موضوع سند</span>
                                 </a>
                             </li>
                             {% endif %}
@@ -211,47 +218,6 @@
                     </li>
                     {% endif %}
 
-                    <!-- داشبورد من -->
-                    <li class="sidebar-item sidebar-dropdown
-                        {% if request.endpoint and (request.endpoint == 'main.index' or request.endpoint == 'dashboard.dashboard' or request.endpoint.startswith('dashboard.')) %}open{% endif %}">
-                        <button type="button" class="sidebar-link sidebar-dropdown-toggle" data-tooltip="داشبورد من">
-                            <i class="fa-solid fa-gauge-high"></i>
-                            <span>داشبورد من</span>
-                            <i class="fa-solid fa-plus sidebar-dropdown-icon"></i>
-                        </button>
-
-                        <ul class="sidebar-submenu">
-                            <li class="sidebar-item">
-                                <a href="{{ url_for('main.index') }}"
-                                   class="sidebar-link {% if request.endpoint == 'main.index' or request.endpoint == 'dashboard.dashboard' %}active{% endif %}"
-                                   data-tooltip="داشبورد من">
-                                    <i class="fa-solid fa-table-columns"></i>
-                                    <span>داشبورد من</span>
-                                </a>
-                            </li>
-                            <li class="sidebar-item">
-                                <a href="#" class="sidebar-link disabled" data-tooltip="گزارش عملکرد">
-                                    <i class="fa-solid fa-diagram-project"></i>
-                                    <span>گزارش عملکرد</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
-
-                    <!-- دپارتمان من -->
-                    {% if session.get('department_id') and can_see_page('my_department') %}
-                    <li class="sidebar-item">
-                            {% if session.get('department_id') %}
-                            <a href="{{ url_for('departments.view_department', department_id=session.get('department_id')) }}"
-                               class="sidebar-link {% if request.endpoint == 'departments.view_department' %}active{% endif %}"
-                               data-tooltip="دپارتمان من">
-                                <i class="fa-solid fa-sitemap"></i>
-                                <span>دپارتمان من</span>
-                            </a>
-                            {% endif %}
-                    </li>
-                    {% endif %}
-
                     <!-- ============================================ -->
                     <!-- ★★★ گزارش‌ها ★★★ -->
                     <!-- ============================================ -->
@@ -298,33 +264,6 @@
                                    class="sidebar-link {% if request.path.startswith('/reports/package/cycle-time') %}active{% endif %}">
                                     <i class="fa-solid fa-stopwatch text-primary"></i>
                                     <span>زمان چرخه</span>
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% if can_see_page('report_status') %}
-                            <li class="sidebar-item">
-                                <a href="{{ url_for('reports.status_report') }}"
-                                   class="sidebar-link {% if request.endpoint == 'reports.status_report' %}active{% endif %}">
-                                    <i class="fa-solid fa-chart-pie"></i>
-                                    <span>گزارش بر اساس وضعیت</span>
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% if can_see_page('report_department') %}
-                            <li class="sidebar-item">
-                                <a href="{{ url_for('reports.department_report') }}"
-                                   class="sidebar-link {% if request.endpoint=='reports.department_report' or request.endpoint=='reports.department_documents' %}active{% endif %}">
-                                    <i class="fa-solid fa-building"></i>
-                                    <span>گزارش بر اساس دپارتمان</span>
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% if can_see_page('report_area') %}
-                            <li class="sidebar-item">
-                                <a href="{{ url_for('reports.area_report') }}"
-                                   class="sidebar-link {% if request.endpoint == 'reports.area_report' or request.endpoint == 'reports.area_documents' %}active{% endif %}">
-                                    <i class="fa-solid fa-map-location-dot"></i>
-                                    <span>گزارش بر اساس ناحیه</span>
                                 </a>
                             </li>
                             {% endif %}
@@ -430,21 +369,14 @@
                             </li>
                             {% endif %}
 
-                            {% if can_see_page('excel') %}
+                            {% if can_see_page('departments') %}
                             <li class="sidebar-item">
-                                <a href="{{ url_for('excel.index') }}"
-                                   class="sidebar-link {% if request.endpoint in ['excel.index','excel.export_excel','excel.import_excel'] %}active{% endif %}">
-                                    <i class="fa-solid fa-file-excel"></i>
-                                    <span>مدیریت اکسل</span>
-                                </a>
-                                {% if can_see_page('departments') %}
                                 <a href="{{ url_for('departments.department_list') }}"
                                    class="sidebar-link {% if request.endpoint and request.endpoint.startswith('departments.') and request.endpoint != 'departments.view_department' %}active{% endif %}"
                                    data-tooltip="دپارتمان‌ها">
                                     <i class="fa-solid fa-sitemap"></i>
                                     <span>دپارتمان‌ها</span>
                                 </a>
-                                {% endif %}
                             </li>
                             {% endif %}
 

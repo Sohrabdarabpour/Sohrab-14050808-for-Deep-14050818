@@ -1,7 +1,7 @@
-"""سرویس‌های پکیج سند (Work Package) — نسخه‌ی مستقل.
+"""سرویس‌های پکیج سند (Work Package).
 
-این سرویس‌ها کاملاً از سرویس‌های قبلی (services/documents) جدا هستند
-و روی جدول‌های document_package_* کار می‌کنند.
+این سرویس‌ها تنها منبع داده‌شان جدول‌های document_packages و
+document_package_* است و به جدول قدیمی documents وابسته نیستند.
 """
 
 from . import wp_event_service
@@ -9,6 +9,7 @@ from . import wp_service
 from . import wp_sla_service
 from . import wp_assignment_service
 from . import wp_attachment_service
+from . import wp_preview_service
 from . import wp_deficiency_service
 from . import wp_alarm_service
 from . import wp_step_service
@@ -22,6 +23,7 @@ __all__ = [
     "wp_sla_service",
     "wp_assignment_service",
     "wp_attachment_service",
+    "wp_preview_service",
     "wp_deficiency_service",
     "wp_alarm_service",
     "wp_step_service",

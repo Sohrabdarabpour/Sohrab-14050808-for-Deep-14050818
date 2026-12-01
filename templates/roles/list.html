@@ -27,13 +27,11 @@
         </div>
 
         <div class="rl-header-actions">
-            <a href="{{ url_for('roles.assign_roles') }}"
-               class="rl-btn rl-btn-ghost">
+            <a href="{{ url_for('roles.assign_roles') }}" class="rl-btn rl-btn-ghost">
                 <i class="fa-solid fa-user-check"></i>
                 تخصیص نقش به کاربران
             </a>
-            <a href="{{ url_for('roles.add_role') }}"
-               class="rl-btn rl-btn-primary">
+            <a href="{{ url_for('roles.add_role') }}" class="rl-btn rl-btn-primary">
                 <i class="fa-solid fa-plus"></i>
                 نقش جدید
             </a>
@@ -74,82 +72,82 @@
     </div>
 
     {# ============================================
-       شبکه کارت نقش‌ها
+       لیست ردیفی نقش‌ها
        ============================================ #}
     {% if roles %}
     <div class="rl-grid">
         {% for r in roles %}
         <article class="rl-card {% if not r.is_active %}is-inactive{% endif %}"
-                 style="--rl-color: {{ r.color or '#1b698b' }};
-                        --rl-index: {{ loop.index0 }};">
+                 style="--rl-color: {{ r.color or '#1b698b' }};">
 
-            <header class="rl-card-head">
-                <div class="rl-card-avatar"
-                     style="--avatar-bg: {{ (r.color or '#1b698b') }};">
-                    <i class="fa-solid fa-user-shield"></i>
-                </div>
-                <div class="rl-card-head-text">
-                    <h2 class="rl-card-name">{{ r.title }}</h2>
-                    <code class="rl-card-code">{{ r.code }}</code>
-                </div>
-                {% if r.is_system %}
-                <span class="rl-chip is-system" title="نقش سیستمی — قابل حذف نیست">
-                    <i class="fa-solid fa-lock"></i> سیستمی
-                </span>
-                {% endif %}
-            </header>
+            {# ★ ستون راست: اطلاعات ★ #}
+            <div class="rl-card-main">
 
-            {% if r.description %}
-            <p class="rl-card-desc">{{ r.description }}</p>
-            {% endif %}
+                <header class="rl-card-head">
+                    <div class="rl-card-avatar">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div class="rl-card-head-text">
+                        <div class="rl-card-title-row">
+                            <h2 class="rl-card-name">{{ r.title }}</h2>
+                            <code class="rl-card-code">{{ r.code }}</code>
+                            {% if r.is_system %}
+                            <span class="rl-chip is-system" title="نقش سیستمی — قابل حذف نیست">
+                                <i class="fa-solid fa-lock"></i> سیستمی
+                            </span>
+                            {% endif %}
+                        </div>
+                        {% if r.description %}
+                        <p class="rl-card-desc">{{ r.description }}</p>
+                        {% endif %}
+                    </div>
+                </header>
 
-            <div class="rl-card-stats">
-                <div class="rl-stat">
-                    <i class="fa-solid fa-users"></i>
-                    <span>{{ r.user_count|fa_digits }} کاربر</span>
+                <div class="rl-card-stats">
+                    <div class="rl-stat">
+                        <i class="fa-solid fa-users"></i>
+                        <span>{{ r.user_count|fa_digits }} کاربر</span>
+                    </div>
+                    <div class="rl-stat">
+                        <i class="fa-solid fa-key"></i>
+                        <span>{{ r.permissions|length|fa_digits }} مجوز</span>
+                    </div>
+                    <div class="rl-stat is-{{ 'active' if r.is_active else 'inactive' }}">
+                        <i class="fa-solid {{ 'fa-circle-check' if r.is_active else 'fa-circle-xmark' }}"></i>
+                        <span>{{ 'فعال' if r.is_active else 'غیرفعال' }}</span>
+                    </div>
                 </div>
-                <div class="rl-stat">
-                    <i class="fa-solid fa-key"></i>
-                    <span>{{ r.permissions|length|fa_digits }} مجوز</span>
-                </div>
-                <div class="rl-stat is-{{ 'active' if r.is_active else 'inactive' }}">
-                    <i class="fa-solid {{ 'fa-circle-check' if r.is_active else 'fa-circle-xmark' }}"></i>
-                    <span>{{ 'فعال' if r.is_active else 'غیرفعال' }}</span>
-                </div>
-            </div>
 
-            {# ---- مجوزها به تفکیک گروه ---- #}
-            <div class="rl-card-perms">
-                {% for grp in permission_groups %}
-                    {% set ns = namespace(held=[]) %}
-                    {% for item in grp['items'] %}
-                        {% if item['code'] in r.permissions %}
-                            {% set ns.held = ns.held + [item] %}
+                {# مجوزها — به‌صورت چیپ‌های ردیفی #}
+                <div class="rl-card-perms">
+                    {% for grp in permission_groups %}
+                        {% set ns = namespace(held=[]) %}
+                        {% for item in grp['items'] %}
+                            {% if item['code'] in r.permissions %}
+                                {% set ns.held = ns.held + [item] %}
+                            {% endif %}
+                        {% endfor %}
+                        {% if ns.held %}
+                        <div class="rl-perm-group" title="{{ ns.held|map(attribute='title')|join('، ') }}">
+                            <div class="rl-perm-group-head">
+                                <i class="fa-solid {{ grp['icon'] }}"></i>
+                                <span>{{ grp['label'] }}</span>
+                                <small>({{ ns.held|length|fa_digits }}/{{ grp['items']|length|fa_digits }})</small>
+                            </div>
+                        </div>
                         {% endif %}
                     {% endfor %}
-                    {% if ns.held %}
-                    <div class="rl-perm-group">
-                        <div class="rl-perm-group-head">
-                            <i class="fa-solid {{ grp['icon'] }}"></i>
-                            <span>{{ grp['label'] }}</span>
-                            <small>{{ ns.held|length|fa_digits }}/{{ grp['items']|length|fa_digits }}</small>
-                        </div>
-                        <div class="rl-perm-tags">
-                            {% for item in ns.held %}
-                            <span class="rl-perm-tag">{{ item['title'] }}</span>
-                            {% endfor %}
-                        </div>
-                    </div>
+                    {% if not r.permissions %}
+                    <p class="rl-card-noperm">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        این نقش هیچ مجوزی ندارد
+                    </p>
                     {% endif %}
-                {% endfor %}
-                {% if not r.permissions %}
-                <p class="rl-card-noperm">
-                    <i class="fa-solid fa-triangle-exclamation"></i>
-                    این نقش هیچ مجوزی ندارد
-                </p>
-                {% endif %}
+                </div>
+
             </div>
 
+            {# ★ ستون چپ: دکمه‌های عملیات ★ #}
             <footer class="rl-card-actions">
                 <a href="{{ url_for('roles.edit_role', role_id=r.id) }}"
                    class="rl-btn rl-btn-sm rl-btn-ghost">
@@ -179,6 +177,7 @@
                 </form>
                 {% endif %}
             </footer>
+
         </article>
         {% endfor %}
     </div>

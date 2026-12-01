@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}گزارش دیرکرد اسناد (میلادی){% endblock %}
+{% block title %}گزارش دیرکرد اسناد{% endblock %}
 
 {% block body_class %}page-package-report page-delay-legacy{% endblock %}
 
@@ -14,13 +14,16 @@
         <span class="pr-title-icon"><i class="fa-solid fa-hourglass-end"></i></span>
         <span>
             گزارش اسناد دارای تأخیر
-            <small>اسناد قدیمی با مقدار final_delay ثبت‌شده</small>
+            <small>اسنادی که از مهلت پاسخ یا تعهد زمانی خود گذشته‌اند</small>
         </span>
     </h1>
-    <a href="{{ url_for('reports.package_overdue_report') }}" class="pr-btn pr-btn-primary">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        گزارش دیرکرد پکیج‌ها
-    </a>
+    <div class="pr-header-actions">
+        {% include "reports/_year_filter.html" %}
+        <a href="{{ url_for('reports.package_overdue_report') }}" class="pr-btn pr-btn-primary">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            گزارش دیرکرد پکیج‌ها
+        </a>
+    </div>
 </div>
 
 <div class="pr-card">
@@ -28,7 +31,7 @@
     <div class="pr-empty">
         <i class="fa-solid fa-circle-check"></i>
         <strong>سندی با تأخیر ثبت نشده است</strong>
-        <span>هیچ رکوردی در جدول اسناد مقدار final_delay ندارد.</span>
+        <span>هیچ سندی در بازه انتخابی دیرکرد یا تأخیر نهایی ندارد.</span>
     </div>
     {% else %}
     <div class="pr-table-wrap">
@@ -36,22 +39,40 @@
             <thead>
                 <tr>
                     <th>#</th>
-                    <th>شماره نامه</th>
+                    <th>کد سند</th>
                     <th>موضوع</th>
-                    <th class="pr-hide-sm">پیمانکار</th>
+                    <th class="pr-hide-sm">دپارتمان</th>
                     <th class="pr-hide-sm">کارشناس</th>
+                    <th class="pr-hide-sm">پیمانکار</th>
+                    <th>مهلت</th>
+                    <th>روز دیرکرد</th>
                     <th>تأخیر نهایی</th>
                 </tr>
             </thead>
             <tbody>
                 {% for row in delays %}
                 <tr>
-                    <td>{{ row.id }}</td>
-                    <td><span class="pr-code">{{ row.letter_number or '—' }}</span></td>
+                    <td>{{ fa_digits(loop.index) }}</td>
+                    <td><span class="pr-code">{{ row.dfc_code or '—' }}</span></td>
                     <td>{{ row.subject or '—' }}</td>
-                    <td class="pr-hide-sm">{{ row.contractor or '—' }}</td>
+                    <td class="pr-hide-sm">{{ row.department_title or '—' }}</td>
                     <td class="pr-hide-sm">{{ row.expert_name or '—' }}</td>
-                    <td><span class="pr-badge is-danger">{{ row.final_delay }}</span></td>
+                    <td class="pr-hide-sm">{{ row.contractor_name or '—' }}</td>
+                    <td>{{ row.deadline|jalali_date if row.deadline else '—' }}</td>
+                    <td>
+                        {% if row.overdue_days and row.overdue_days > 0 %}
+                        <span class="pr-badge is-danger">{{ fa_digits(row.overdue_days) }}</span>
+                        {% else %}
+                        <span class="pr-badge is-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if row.final_delay and row.final_delay not in ('0', '0.0') %}
+                        <span class="pr-badge is-warning">{{ fa_digits(row.final_delay) }}</span>
+                        {% else %}
+                        <span class="pr-badge is-muted">—</span>
+                        {% endif %}
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>

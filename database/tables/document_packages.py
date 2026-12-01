@@ -71,6 +71,23 @@ CREATE_SQL = """
             parent_package_id INTEGER,
             work_package_subject TEXT,
 
+            -- ★ طبقه‌بندی سازمانی و ردیابی تاریخی
+            area_id INTEGER,
+            department_id INTEGER,
+            status_id INTEGER,
+            date_referral TEXT,
+            deadline TEXT,
+            contractor_letter_number TEXT,
+            final_letter_number TEXT,
+            final_delay TEXT,
+            request_complete_docs TEXT,
+            complete_docs_by_contractor TEXT,
+            colleague TEXT,
+            responsible_party TEXT,
+            response_status_text TEXT,
+            legacy_id INTEGER,
+            legacy_package_code TEXT,
+
             -- ★ نتیجه نهایی
             final_response TEXT,
             final_result TEXT,
@@ -164,6 +181,21 @@ def migrate(cursor):
     # ستون‌های جدیدی که ممکن است در دیتابیس قدیمی نباشند
     new_columns = [
         ("management_action", "TEXT"),
+        ("area_id", "INTEGER"),
+        ("department_id", "INTEGER"),
+        ("status_id", "INTEGER"),
+        ("date_referral", "TEXT"),
+        ("deadline", "TEXT"),
+        ("contractor_letter_number", "TEXT"),
+        ("final_letter_number", "TEXT"),
+        ("final_delay", "TEXT"),
+        ("request_complete_docs", "TEXT"),
+        ("complete_docs_by_contractor", "TEXT"),
+        ("colleague", "TEXT"),
+        ("responsible_party", "TEXT"),
+        ("response_status_text", "TEXT"),
+        ("legacy_id", "INTEGER"),
+        ("legacy_package_code", "TEXT"),
     ]
 
     for name, col_type in new_columns:

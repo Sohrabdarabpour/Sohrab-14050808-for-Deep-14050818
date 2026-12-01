@@ -10,7 +10,6 @@ from . import document_groups
 from . import contract_types
 from . import project_roles
 from . import roles
-from . import workflow_steps
 from . import admin
 from . import contractors
 from . import holidays
@@ -24,7 +23,6 @@ SEED_STEPS = [
     ("انواع قرارداد پیش‌فرض", contract_types.run),
     ("نقش‌های پروژه پیش‌فرض", project_roles.run),
     ("نقش‌ها و دسترسی‌ها", roles.run),
-    ("مراحل گردش‌کار پیش‌فرض", workflow_steps.run),
     ("کاربر مدیر سیستم", admin.run),
     ("پیمانکاران پیش‌فرض", contractors.run),
 ]

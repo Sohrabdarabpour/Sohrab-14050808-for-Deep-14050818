@@ -112,18 +112,25 @@
         };
 
         // ============================================================
-        // ★★★ تشخیص لینک درست برای نوتیف ★★★
-        // ★ هرگز به assistant نرو
+        // ★★★ مقصد اعلان ★★★
+        // ★ مقصد نهایی از سمت سرور تعیین می‌شود (target_url) و
+        //   هرگز به /assistant نمی‌رویم.
         // ============================================================
         function resolveNotifLink(n) {
+            if (n.target_url && !n.target_url.includes('/assistant')) {
+                return n.target_url;
+            }
             if (n.link && !n.link.includes('/assistant')) {
                 return n.link;
             }
-            if (n.note_id) {
-                return '/workflow/note/' + n.note_id;
+            if (n.alarm_id) {
+                return '/work-package/alarms';
+            }
+            if (n.assignment_id) {
+                return '/inbox/';
             }
             if (n.document_id) {
-                return '/documents/view/' + n.document_id;
+                return '/work-package/' + n.document_id;
             }
             return '/notifications/';
         }

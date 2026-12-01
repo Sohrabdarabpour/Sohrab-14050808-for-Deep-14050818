@@ -1,33 +1,25 @@
 # Sohrab/routes/search/search_routes.py
-"""
-روت‌های جستجوی پیشرفته اسناد
+"""روت‌های جستجوی پیشرفته اسناد.
+
 شامل:
     - صفحه اصلی جستجو
     - API جستجو (JSON)
     - API پیشنهادات (Autocomplete)
-    - API خروجی اکسل
     - API زیرگروه‌ها (فیلتر پویا)
+    - API پیمانکار ↔ پروژه
+    - API خروجی اکسل
     - API آمار کلی
+
+★ همه جستجوها روی `document_packages` انجام می‌شود.
 """
 
-from flask import (
-    Blueprint, render_template, request, session,
-    jsonify, redirect, url_for, send_file
-)
+from flask import jsonify, redirect, render_template, request, send_file, session, url_for
 
-from services.search import search_documents, get_search_suggestions
 from database.connection import get_connection
+from services.search.search_excel_service import build_filename, build_search_excel
+from services.search.search_service import get_search_suggestions, search_documents
 
-
-# ============================================================
-# ★ Blueprint
-# ============================================================
-search_bp = Blueprint(
-    "search",
-    __name__,
-    url_prefix="/search",
-    template_folder="../../templates/search",
-)
+from . import search_bp
 
 
 # ============================================================
@@ -68,7 +60,7 @@ def _get_groups():
 
 
 def _get_subgroups():
-    """★ جدید: زیرگروه‌های اسناد"""
+    """زیرگروه‌های اسناد"""
     return _fetch_list("""
         SELECT id, title FROM document_subgroups
         WHERE is_active = 1
@@ -127,13 +119,12 @@ def _to_int(value):
 # ★ Helper — ساخت دیکشنری فیلترهای مشترک از request.args
 # ============================================================
 def _build_filters_from_request():
-    """
-    تمام فیلترهای جستجو را از request.args استخراج می‌کند.
-    این تابع بین api_search و api_export مشترک است.
+    """تمام فیلترهای جستجو را از request.args استخراج می‌کند.
 
-    ★ پارامترهای پشتیبانی‌شده:
+    پارامترهای پشتیبانی‌شده:
         q                  → عبارت جستجو (همه ستون‌ها)
         subject_keywords   → کلیدواژه‌های موضوع (با +)
+        keywords_mode      → AND یا OR
         status             → کد وضعیت
         department         → شناسه دپارتمان
         area               → شناسه ناحیه
@@ -151,7 +142,7 @@ def _build_filters_from_request():
     return {
         "query": request.args.get("q", "").strip() or None,
         "subject_keywords": request.args.get("subject_keywords") or None,
-        "keywords_mode": request.args.get("keywords_mode", "OR"),   # ★ جدید
+        "keywords_mode": request.args.get("keywords_mode", "OR"),
         "status_code": request.args.get("status") or None,
         "department_id": _to_int(request.args.get("department")),
         "area_id": _to_int(request.args.get("area")),
@@ -178,11 +169,11 @@ def index():
         return redirect(url_for("auth.login"))
 
     return render_template(
-        "search.html",
+        "search/search.html",
         departments=_get_departments(),
         areas=_get_areas(),
         groups=_get_groups(),
-        subgroups=_get_subgroups(),         # ★ جدید
+        subgroups=_get_subgroups(),
         contractors=_get_contractors(),
         projects=_get_projects(),
         users=_get_users(),
@@ -250,8 +241,8 @@ def api_suggestions():
 # ============================================================
 @search_bp.route("/api/subgroups", methods=["GET"])
 def api_subgroups():
-    """
-    زیرگروه‌های یک گروه خاص.
+    """زیرگروه‌های یک گروه خاص.
+
     - اگر group_id داده شود → فقط زیرگروه‌های متصل به آن گروه
     - اگر داده نشود → همه زیرگروه‌ها
     """
@@ -281,20 +272,16 @@ def api_subgroups():
         traceback.print_exc()
         return jsonify({"success": False, "message": str(e)}), 500
 
+
 # ============================================================
 # ★ API — پروژه‌های یک پیمانکار + پیمانکار یک پروژه
 # ============================================================
 @search_bp.route("/api/contractor-projects", methods=["GET"])
 def api_contractor_projects():
-    """
-    مدیریت ارتباط دوطرفه بین پیمانکار و پروژه.
+    """مدیریت ارتباط دوطرفه بین پیمانکار و پروژه.
 
     - اگر contractor_id داده شود → لیست پروژه‌های آن پیمانکار
     - اگر project_id داده شود → شناسه پیمانکار آن پروژه
-
-    Query params:
-        contractor_id : شناسه پیمانکار (اختیاری)
-        project_id    : شناسه پروژه (اختیاری)
     """
     if not session.get("user_id"):
         return jsonify({"success": False, "message": "unauthorized"}), 401
@@ -348,16 +335,13 @@ def api_contractor_projects():
         traceback.print_exc()
         return jsonify({"success": False, "message": str(e)}), 500
 
-    
+
 # ============================================================
 # ★ API خروجی اکسل
 # ============================================================
 @search_bp.route("/api/export", methods=["GET"])
 def api_export():
-    """
-    خروجی اکسل از نتایج جستجو.
-    ★ همه رکوردهای منطبق (تا ۱۰٬۰۰۰) را در یک فایل .xlsx می‌ریزد.
-    """
+    """خروجی اکسل از نتایج جستجو (حداکثر ۱۰٬۰۰۰ رکورد)."""
     if not session.get("user_id"):
         return redirect(url_for("auth.login"))
 
@@ -369,108 +353,8 @@ def api_export():
             per_page=10000,
         )
 
-        # ---- ساخت فایل اکسل ----
-        import io
-        from datetime import datetime
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, PatternFill, Alignment
-        from openpyxl.utils import get_column_letter
-
-        wb = Workbook()
-        ws = wb.active
-        ws.title = "نتایج جستجو"
-        ws.sheet_view.rightToLeft = True
-
-        # ---- هدر ستون‌ها ----
-        headers = [
-            "کد DFC",
-            "موضوع",
-            "وضعیت",
-            "پیمانکار",
-            "پروژه",
-            "تاریخ نامه",
-            "شماره اتوماسیون",
-            "شماره نامه پیمانکار",
-            "شماره قرارداد",
-            "دپارتمان",
-            "ناحیه",
-            "گروه مدرک",
-            "زیرگروه",
-            "مهلت پاسخ",
-            "وضعیت پاسخ",
-            "تاریخ دریافت",
-            "تاریخ ارسال نهایی",
-        ]
-        ws.append(headers)
-
-        # ---- استایل هدر ----
-        header_font = Font(bold=True, color="FFFFFF", size=11, name="Tahoma")
-        header_fill = PatternFill("solid", fgColor="1B698B")
-        header_align = Alignment(
-            horizontal="center",
-            vertical="center",
-            wrap_text=True,
-        )
-        for cell in ws[1]:
-            cell.font = header_font
-            cell.fill = header_fill
-            cell.alignment = header_align
-
-        ws.row_dimensions[1].height = 28
-
-        # ---- درج داده‌ها ----
-        body_font = Font(size=10, name="Tahoma")
-        body_align = Alignment(
-            horizontal="right",
-            vertical="center",
-            wrap_text=False,
-        )
-
-        for rec in result["records"]:
-            ws.append([
-                rec.get("code_dfc", "") or "",
-                rec.get("subject", "") or "",
-                rec.get("status_title", "") or "",
-                rec.get("contractor_name", "") or rec.get("contractor", "") or "",
-                rec.get("project_title", "") or rec.get("project_name", "") or "",
-                rec.get("date_letter_jalali", "") or rec.get("date_letter", "") or "",
-                rec.get("automation_number", "") or "",
-                rec.get("contractor_letter_number", "") or "",
-                rec.get("contract_number", "") or "",
-                rec.get("department_title", "") or "",
-                rec.get("area_title", "") or "",
-                rec.get("group_title", "") or "",
-                rec.get("subgroup_title", "") or "",
-                rec.get("deadline_jalali", "") or rec.get("deadline", "") or "",
-                rec.get("doc_response_status", "") or "",
-                rec.get("date_received_jalali", "") or rec.get("date_received", "") or "",
-                rec.get("final_send_date_jalali", "") or rec.get("final_send_date", "") or "",
-            ])
-
-        # ---- استایل بدنه ----
-        for row in ws.iter_rows(min_row=2, max_row=ws.max_row):
-            for cell in row:
-                cell.font = body_font
-                cell.alignment = body_align
-
-        # ---- تنظیم عرض خودکار ستون‌ها ----
-        for col_idx, column_cells in enumerate(ws.columns, start=1):
-            max_len = 10
-            for cell in column_cells:
-                if cell.value:
-                    cell_len = len(str(cell.value))
-                    if cell_len > max_len:
-                        max_len = cell_len
-            ws.column_dimensions[get_column_letter(col_idx)].width = min(max_len + 4, 45)
-
-        # ---- ذخیره در حافظه ----
-        output = io.BytesIO()
-        wb.save(output)
-        output.seek(0)
-
-        # ---- نام فایل ----
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"search_results_{timestamp}.xlsx"
+        output = build_search_excel(result["records"], sheet_title="نتایج جستجو")
+        filename = build_filename("search_results")
 
         return send_file(
             output,
@@ -498,9 +382,7 @@ def api_export():
 # ============================================================
 @search_bp.route("/api/stats", methods=["GET"])
 def api_stats():
-    """
-    آمار سریع از نتایج جستجو (برای نمایش خلاصه در بالای صفحه).
-    """
+    """آمار سریع از نتایج جستجو (برای نمایش خلاصه در بالای صفحه)."""
     if not session.get("user_id"):
         return jsonify({"success": False, "message": "unauthorized"}), 401
 

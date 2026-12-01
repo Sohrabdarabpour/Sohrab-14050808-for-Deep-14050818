@@ -219,7 +219,7 @@ class DocumentGroupService:
                     gs.is_active AS link_is_active,
                     (
                         SELECT COUNT(*)
-                        FROM documents d
+                        FROM document_packages d
                         WHERE d.subgroup_id = sg.id
                     ) AS documents_count
                 FROM document_subgroups sg
@@ -552,7 +552,7 @@ class DocumentGroupService:
             # چک اسناد
             docs_count = connection.execute("""
                 SELECT COUNT(*) AS count
-                FROM documents
+                FROM document_packages
                 WHERE group_id = ?
             """, (group_id,)).fetchone()["count"]
 

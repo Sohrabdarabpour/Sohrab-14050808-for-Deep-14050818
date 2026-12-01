@@ -83,7 +83,7 @@ def api_tab(tab):
 # ★ کمکی
 # ============================================================
 def _get_counts(user_id):
-    """شمارنده هر تب — ترکیبی از پکیج و legacy."""
+    """شمارنده هر تب بر اساس ارجاع‌های پکیج سند."""
     result = {}
     for tab in ("active", "unread", "overdue", "waiting", "done"):
         try:

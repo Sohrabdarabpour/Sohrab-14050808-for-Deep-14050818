@@ -191,12 +191,24 @@ if (tab) new bootstrap.Tab(tab).show();
 }
 
 // ═══ اقدامات روی ارجاع ═══
-async function doAction(aid, action) {
+async function doAction(aid, action, payload) {
 try {
-    const data = await postJSON(`/work-package/assignments/${aid}/${action}`, {});
+    const data = await postJSON(`/work-package/assignments/${aid}/${action}`, payload || {});
     if (!data.ok) throw new Error(data.message || data.error || 'خطا');
     location.reload();
 } catch (e) { alert('خطا: ' + e.message); }
+}
+
+function doReturn(aid) {
+const reason = prompt('دلیل بازگشت به ارجاع‌دهنده:');
+if (!reason || !reason.trim()) return;
+doAction(aid, 'return', { reason: reason.trim() });
+}
+
+function doCancel(aid) {
+if (!confirm('ارجاع لغو شود؟')) return;
+const reason = prompt('دلیل لغو (اختیاری):') || '';
+doAction(aid, 'cancel', { reason: reason.trim() });
 }
 
 // ═══ انتخاب‌گر سرپرستان (مودال بازگشت) ═══
@@ -327,7 +339,7 @@ document.getElementById('ret_confidentiality').value = PAGE_DATA.confidentiality
 if (document.getElementById('ret_group_id').value !== "0") {
     onGroupChange();
 }
-new bootstrap.Modal(document.getElementById('returnModal')).show();
+    _createModal(document.getElementById('returnModal')).show();
 }
 
 async function onGroupChange() {
@@ -340,7 +352,7 @@ if (groupId === "0") {
     return;
 }
 try {
-    const res = await fetch(`/documents/api/groups/${groupId}/subgroups`);
+    const res = await fetch(`/search/api/subgroups?group_id=${groupId}`);
     const data = await res.json();
     subSelect.innerHTML = '<option value="0">— بدون زیرگروه —</option>';
     (data.subgroups || []).forEach(sg => {
@@ -491,38 +503,375 @@ try {
 }
 
 // ═══ پیش‌نمایش ═══
-function openPreview(id, mime, name) {
-const modalEl = document.getElementById('previewModal');
-document.getElementById('previewModalTitle').textContent = 'پیش‌نمایش: ' + name;
-const body = document.getElementById('previewModalBody');
-const url = `/work-package/attachments/${id}/preview`;
-let content = '';
-if (mime.startsWith('image/')) {
-    content = `<img src="${url}" style="max-width:100%;max-height:75vh;border-radius:8px;">`;
-} else if (mime === 'application/pdf') {
-    content = `<div class="text-center py-5">
-        <i class="fa-solid fa-file-pdf text-danger" style="font-size:5rem;"></i>
-        <h4 class="mt-3">فایل PDF آماده مشاهده است</h4>
-        <a href="${url}" target="_blank" class="btn btn-primary btn-lg mt-3">
-            <i class="fa-solid fa-up-right-from-square"></i> باز کردن در تب جدید
-        </a></div>`;
-} else if (mime.startsWith('video/')) {
-    content = `<video controls src="${url}" style="max-width:100%;max-height:75vh;"></video>`;
-} else if (mime.startsWith('audio/')) {
-    content = `<audio controls src="${url}" style="width:100%;"></audio>`;
-} else if (mime.startsWith('text/')) {
-    content = `<iframe src="${url}" style="width:100%;height:75vh;border:none;"></iframe>`;
-} else {
-    content = `<div class="text-center py-5">
-        <i class="fa-solid fa-file text-secondary" style="font-size:5rem;"></i>
-        <h4 class="mt-3">پیش‌نمایش امکان‌پذیر نیست</h4>
-        <a href="/work-package/attachments/${id}/download" class="btn btn-success btn-lg mt-3">
-            <i class="fa-solid fa-download"></i> دانلود
-        </a></div>`;
+let _previewModal = null;
+
+/**
+ * مودال دستی — همان نشانه‌های ظاهری بوت‌استرپ را شبیه‌سازی می‌کند.
+ *
+ * دارایی‌های بوت‌استرپ اکنون محلی‌اند، ولی پیش‌تر نبودشان کل پیش‌نمایش را
+ * از کار انداخت. این پشتیبان تضمین می‌کند هیچ مودالی به‌خاطر یک بستهٔ
+ * گم‌شده بی‌صدا از کار نیفتد.
+ */
+function _manualModal(el) {
+    const self = {
+        show() {
+            el.style.display = 'block';
+            el.removeAttribute('aria-hidden');
+            el.setAttribute('aria-modal', 'true');
+            el.setAttribute('role', 'dialog');
+            el.classList.add('show');
+            document.body.classList.add('modal-open');
+            if (!document.querySelector('.modal-backdrop')) {
+                const backdrop = document.createElement('div');
+                backdrop.className = 'modal-backdrop fade show';
+                backdrop.setAttribute('data-preview-backdrop', '1');
+                document.body.appendChild(backdrop);
+            }
+        },
+        hide() {
+            el.style.display = 'none';
+            el.classList.remove('show');
+            el.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('modal-open');
+            const backdrop = document.querySelector('[data-preview-backdrop]');
+            if (backdrop) backdrop.remove();
+        },
+    };
+
+    // دکمه‌های `data-bs-dismiss="modal"` به Bootstrap JS وابسته‌اند؛ در حالت
+    // پشتیبان دوباره به بستن وصل می‌شوند تا کاربر در مودال گیر نکند.
+    el.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-bs-dismiss="modal"]');
+        if (trigger) {
+            event.preventDefault();
+            self.hide();
+        }
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && el.classList.contains('show')) self.hide();
+    });
+
+    return self;
 }
-body.innerHTML = content;
-new bootstrap.Modal(modalEl).show();
+
+/** مودال آمادهٔ نمایش: Bootstrap اگر هست، وگرنه پشتیبان دستی. */
+function _createModal(el) {
+    const Modal = window.bootstrap && window.bootstrap.Modal;
+    if (typeof Modal === 'function') return new Modal(el);
+    return _manualModal(el);
 }
+
+/**
+ * نمونهٔ مودال پیش‌نمایش (یک‌بار ساخته و بازاستفاده می‌شود).
+ *
+ * رگرسیون واقعی: وقتی `bootstrap` تعریف نشده بود، ساخت مستقیم مودال استثنا
+ * می‌داد و `openPreview` پیش از رسیدن به PDF.js می‌مرد؛ مودال برای همیشه
+ * روی «در حال آماده‌سازی پیش‌نمایش…» می‌ماند.
+ */
+function _previewModalInstance(el) {
+    if (!_previewModal) _previewModal = _createModal(el);
+    return _previewModal;
+}
+
+/** خالی‌کردن محتوای مودال تا ویدیو/صدا در پس‌زمینه پخش نماند. */
+function _clearPreviewBody() {
+    const body = document.getElementById('previewModalBody');
+    if (body) body.innerHTML = '';
+}
+
+function _guessKind(mime) {
+    if (mime.indexOf('image/') === 0) return 'image';
+    if (mime.indexOf('video/') === 0) return 'video';
+    if (mime.indexOf('audio/') === 0) return 'audio';
+    if (mime === 'application/pdf') return 'pdf';
+    if (/wordprocessingml|spreadsheetml|presentationml/.test(mime)) return 'office';
+    if (mime.indexOf('text/') === 0) return 'text';
+    return 'none';
+}
+
+function openPreview(id, mime, name, kind) {
+    const modalEl = document.getElementById('previewModal');
+    if (!modalEl) return;
+
+    document.getElementById('previewModalTitle').textContent = 'پیش‌نمایش: ' + name;
+    const body = document.getElementById('previewModalBody');
+    const url = '/work-package/attachments/' + id + '/preview';
+    const dl = '/work-package/attachments/' + id + '/download';
+
+    if (!kind) kind = _guessKind(mime || '');
+
+    const openTab = '<a href="' + url + '" target="_blank" rel="noopener" '
+        + 'class="btn btn-sm btn-outline-secondary">'
+        + '<i class="fa-solid fa-up-right-from-square"></i> تب جدید</a>';
+    const dlBtn = '<a href="' + dl + '" class="btn btn-sm btn-success">'
+        + '<i class="fa-solid fa-download"></i> دانلود</a>';
+    const bar = '<div class="d-flex justify-content-center gap-2 mt-2">'
+        + openTab + dlBtn + '</div>';
+
+    const frame = '<iframe src="' + url + '" title="پیش‌نمایش" '
+        + 'style="width:100%;height:72vh;border:1px solid #e3e8ee;'
+        + 'border-radius:8px;background:#fff;"></iframe>' + bar;
+
+    let content = '';
+
+    if (kind === 'image') {
+        content = '<div class="text-center">'
+            + '<img src="' + url + '" alt="" style="max-width:100%;'
+            + 'max-height:72vh;border-radius:8px;">'
+            + '<div class="d-flex justify-content-center gap-2 mt-3">'
+            + openTab + dlBtn + '</div></div>';
+    } else if (kind === 'pdf') {
+        content = '<div id="pdfPreviewHost" class="pdf-host">'
+            + _pdfStatusHtml('loading') + '</div>' + bar;
+    } else if (kind === 'office' || kind === 'text') {
+        content = frame;
+    } else if (kind === 'video') {
+        content = '<div class="text-center"><video controls preload="metadata" src="'
+            + url + '" style="max-width:100%;max-height:72vh;'
+            + 'border-radius:8px;"></video>'
+            + '<div class="d-flex justify-content-center gap-2 mt-3">'
+            + openTab + dlBtn + '</div></div>';
+    } else if (kind === 'audio') {
+        content = '<div class="py-5"><div class="text-center mb-4">'
+            + '<i class="fa-solid fa-file-audio text-primary" '
+            + 'style="font-size:4rem;"></i></div>'
+            + '<audio controls preload="metadata" src="' + url
+            + '" style="width:100%;"></audio>' + bar + '</div>';
+    } else {
+        content = '<div class="text-center py-5">'
+            + '<i class="fa-solid fa-file text-secondary" style="font-size:4rem;"></i>'
+            + '<h5 class="mt-3">پیش‌نمایش مرورگری برای این نوع فایل پشتیبانی نمی‌شود</h5>'
+            + '<p class="text-muted small">برای دیدن محتوا، فایل را دانلود کنید.</p>'
+            + '<div class="d-flex justify-content-center gap-2 mt-3">'
+            + dlBtn + '</div></div>';
+    }
+
+    body.innerHTML = content;
+    _previewModalInstance(modalEl).show();
+    if (kind === 'pdf') {
+        // ★ اول بایت‌ها را از مسیر JSON بگیر (مدیر دانلود آن را نمی‌قاپد)،
+        // اگر نشد به همان آدرس مستقیم برگرد.
+        const token = ++_pdfRenderToken;
+        _fetchPdfBytes(id).then(function (bytes) {
+            if (token !== _pdfRenderToken) return;
+            renderPdfInModal(url, bytes);
+        });
+    }
+}
+
+// ─── رندر PDF با PDF.js ───
+// نمایشگر بومی PDF مرورگر داخل مودال بوت‌استرپ شکننده است (پنل سفید/خالی
+// می‌شود). با PDF.js سند را روی <canvas> می‌کشیم تا مستقل از نمایشگر بومی
+// و بدون نیاز به افزونه کار کند.
+let _pdfjsPromise = null;
+let _pdfRenderToken = 0;
+
+function _pdfjsPaths() {
+    const el = document.getElementById('pdfjs-paths');
+    if (!el) return null;
+    try { return JSON.parse(el.textContent); } catch (e) { return null; }
+}
+
+/** بارگذاری تنبل PDF.js — فقط وقتی کاربر نخستین PDF را باز می‌کند. */
+function _loadPdfjs() {    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (_pdfjsPromise) return _pdfjsPromise;
+
+    const paths = _pdfjsPaths();
+    if (!paths || !paths.lib) {
+        return Promise.reject(new Error('pdfjs-paths missing'));
+    }
+
+    _pdfjsPromise = new Promise(function (resolve, reject) {
+        const script = document.createElement('script');
+        script.src = paths.lib;
+        script.async = true;
+        script.onload = function () {
+            if (!window.pdfjsLib) {
+                reject(new Error('pdfjsLib undefined'));
+                return;
+            }
+            if (paths.worker) {
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc = paths.worker;
+            }
+            resolve(window.pdfjsLib);
+        };
+        script.onerror = function () {
+            _pdfjsPromise = null;
+            reject(new Error('script load failed'));
+        };
+        document.head.appendChild(script);
+    });
+    return _pdfjsPromise;
+}
+
+function _pdfStatusHtml(state, extra) {
+    if (state === 'loading') {
+        return '<div class="pdf-status">'
+            + '<div class="spinner-border text-primary" role="status"></div>'
+            + '<p class="mt-3 mb-0 text-muted">در حال آماده‌سازی پیش‌نمایش…</p>'
+            + '</div>';
+    }
+    if (state === 'empty') {
+        return '<div class="pdf-status">'
+            + '<i class="fa-solid fa-file-lines text-secondary" '
+            + 'style="font-size:3rem;"></i>'
+            + '<h6 class="mt-3">این PDF صفحه‌ای برای نمایش ندارد</h6>'
+            + '<p class="text-muted small mb-0">برای دیدن فایل، آن را دانلود کنید.</p>'
+            + '</div>';
+    }
+    return '<div class="pdf-status">'
+        + '<i class="fa-solid fa-triangle-exclamation text-warning" '
+        + 'style="font-size:2.5rem;"></i>'
+        + '<h6 class="mt-3">نمایش درون‌صفحه‌ای ممکن نشد</h6>'
+        + '<p class="text-muted small">' + (extra || '') + '</p>'
+        + '</div>';
+}
+
+/**
+ * گرفتن بایت‌های PDF از مسیر JSON.
+ *
+ * چرا: مدیرهای دانلود (IDM و مشابه) پاسخ‌های `application/pdf` را می‌قاپند و
+ * به‌جای فایل، «۲۰۴ بدون محتوا» به مرورگر می‌دهند؛ PDF.js سپس سند خالی
+ * می‌گیرد و مودال خالی می‌ماند. پاسخ JSON هرگز گرفته نمی‌شود، پس بایت‌ها را
+ * base64 از آن می‌گیریم، به Uint8Array تبدیل می‌کنیم و به PDF.js می‌دهیم.
+ *
+ * نکته: PDF.js برای `data` فقط TypedArray/ArrayBuffer می‌پذیرد؛ رشته‌ی
+ * base64 باعث `InvalidPDFException` می‌شود.
+ *
+ * @returns {Promise<Uint8Array|null>} بایت‌ها یا `null` اگر ممکن نشد.
+ */
+function _base64ToBytes(b64) {
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+}
+
+function _fetchPdfBytes(id) {
+    const jsonUrl = '/work-package/attachments/' + id + '/pdf-data.json';
+    return fetch(jsonUrl, { credentials: 'same-origin' })
+        .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+        })
+        .then(function (data) {
+            if (!data || !data.ok || !data.data) {
+                throw new Error((data && data.error) || 'bad payload');
+            }
+            return _base64ToBytes(data.data);
+        })
+        .catch(function (err) {
+            // eslint-disable-next-line no-console
+            console.warn('PDF byte fetch failed, falling back to URL:', err);
+            return null;
+        });
+}
+
+function renderPdfInModal(url, bytes) {
+    const host = document.getElementById('pdfPreviewHost');
+    if (!host) return;
+
+    const token = ++_pdfRenderToken;
+
+    _loadPdfjs()
+        .then(function (pdfjsLib) {
+            if (token !== _pdfRenderToken) return null;
+            // ★ اگر بایت‌ها از پیش گرفته شده‌اند، همان‌ها را بده تا مدیر دانلود
+            // (IDM) نتواند پاسخ را با ۲۰۴ خالی جایگزین کند.
+            const source = bytes ? { data: bytes } : { url: url };
+            return pdfjsLib.getDocument(source).promise;
+        })
+        .then(function (pdf) {
+            if (!pdf) return null;
+            if (token !== _pdfRenderToken) { pdf.destroy(); return null; }
+
+            if (!pdf.numPages) {
+                host.innerHTML = _pdfStatusHtml('empty');
+                return null;
+            }
+
+            host.innerHTML = '';
+            const pages = [];
+            for (let n = 1; n <= pdf.numPages; n += 1) {
+                const pageEl = document.createElement('div');
+                pageEl.className = 'pdf-page';
+                const canvas = document.createElement('canvas');
+                pageEl.appendChild(canvas);
+                host.appendChild(pageEl);
+                pages.push({ number: n, canvas: canvas, el: pageEl });
+            }
+
+            // عرض مؤثر مودال؛ اگر هنوز چیده نشده، یک عرض معقول فرض می‌کنیم.
+            const avail = Math.max(host.clientWidth || 0, 640) - 24;
+
+            return pages.reduce(function (chain, item) {
+                return chain.then(function () {
+                    if (token !== _pdfRenderToken) return null;
+                    return pdf.getPage(item.number).then(function (page) {
+                        const base = page.getViewport({ scale: 1 });
+                        const scale = Math.min(avail / base.width, 2);
+                        const viewport = page.getViewport({ scale: scale });
+                        const ctx = item.canvas.getContext('2d');
+
+                        // ★ ایندکس دستگاه برای وضوح روی نمایشگر Retina
+                        const dpr = window.devicePixelRatio || 1;
+                        item.canvas.width = Math.floor(viewport.width * dpr);
+                        item.canvas.height = Math.floor(viewport.height * dpr);
+                        item.canvas.style.width = Math.floor(viewport.width) + 'px';
+                        item.canvas.style.height = Math.floor(viewport.height) + 'px';
+
+                        return page.render({
+                            canvasContext: ctx,
+                            viewport: viewport,
+                            transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null
+                        }).promise;
+                    });
+                });
+            }, Promise.resolve()).then(function () {
+                if (token === _pdfRenderToken) pdf.destroy();
+            });
+        })
+        .catch(function (err) {
+            if (token !== _pdfRenderToken) return;
+            // eslint-disable-next-line no-console
+            console.warn('PDF preview failed:', err);
+            host.innerHTML = _pdfStatusHtml(
+                'error',
+                'می‌توانید فایل را در تب جدید باز کنید یا دانلود نمایید.'
+            );
+        });
+}
+
+
+/** اتصال دکمه‌های پیش‌نمایش جدول پیوست‌ها (بدون onclick درون‌خطی). */
+function bindPreviewButtons() {
+    document.querySelectorAll('.js-preview').forEach(function (btn) {
+        if (btn.dataset.bound === '1') return;
+        btn.dataset.bound = '1';
+        btn.addEventListener('click', function () {
+            openPreview(
+                btn.dataset.attId,
+                btn.dataset.attMime || '',
+                btn.dataset.attName || '',
+                btn.dataset.attKind || ''
+            );
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const el = document.getElementById('previewModal');
+    if (el) {
+        el.addEventListener('hidden.bs.modal', function () {
+            // ★ هر رندر در جریان را باطل کن تا روی مودال بسته‌شده کار نکند
+            _pdfRenderToken += 1;
+            _clearPreviewBody();
+        });
+    }
+    bindPreviewButtons();
+});
 
 // ═══ مدیریت WPها ═══
 let currentWps = [];
@@ -533,7 +882,7 @@ fetch(`/work-package/${PACKAGE_ID}/wps.json`)
     .then(data => {
         currentWps = (data.wps || []).map(w => w.work_package_code);
         renderCurrentWps();
-        new bootstrap.Modal(document.getElementById('wpEditorModal')).show();
+        _createModal(document.getElementById('wpEditorModal')).show();
     });
 }
 
@@ -626,7 +975,7 @@ try {
 // ═══════════════════════════════════════════════════════════
 function _openModal(id) {
     const el = document.getElementById(id);
-    if (el) new bootstrap.Modal(el).show();
+    if (el) _createModal(el).show();
 }
 
 function openCloseModal() { _openModal('closeModal'); }
@@ -809,3 +1158,219 @@ document.addEventListener('DOMContentLoaded', () => {
     const btn = document.querySelector('[data-bs-target="' + hash + '"]');
     if (btn && window.bootstrap) new bootstrap.Tab(btn).show();
 });
+
+// ═══════════════════════════════════════════════════════════════
+// ★ تغییر مرحله (پویا — بر اساس گراف انتقال پایگاه داده)
+// ═══════════════════════════════════════════════════════════════
+async function goStage(target, extraFields) {
+    if (!target) return;
+    const label = (PAGE_DATA.stageLabels && PAGE_DATA.stageLabels[target]) || target;
+    if (!confirm('مرحله‌ی سند به «' + label + '» تغییر کند؟')) return;
+    try {
+        const data = await postJSON(`/work-package/${PACKAGE_ID}/change-stage`, {
+            stage: target,
+            extra_fields: extraFields || {},
+        });
+        if (!data.ok) throw new Error(data.error || 'خطای نامشخص');
+        location.reload();
+    } catch (e) {
+        alert('خطا: ' + e.message);
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ★ مکاتبات موضوع — پیرو، پیگیری، رفع نقص، استعلام، پاسخ
+// ═══════════════════════════════════════════════════════════════
+const CORR_KIND_TITLES = {
+    primary:     'ثبت نامه اصلی',
+    followup:    'ثبت نامه پیرو / پیگیری',
+    deficiency:  'ثبت رفع نواقص',
+    inquiry:     'ثبت استعلام نظر',
+    inquiry_reply: 'ثبت پاسخ استعلام',
+    response:    'ثبت پاسخ / نامه وارده',
+    circular:    'ثبت گردش موازی',
+};
+
+const CORR_KIND_DIRECTION = {
+    primary: 'incoming',
+    inquiry_reply: 'incoming',
+    followup: 'outgoing',
+    deficiency: 'outgoing',
+    inquiry: 'outgoing',
+    response: 'outgoing',
+    circular: 'outgoing',
+};
+
+function _corrEl(id) { return document.getElementById(id); }
+
+function _corrModal() {
+    const el = document.getElementById('corrModal');
+    return el ? _createModal(el) : null;
+}
+
+function _corrSet(id, value) {
+    const el = _corrEl(id);
+    if (el) el.value = value === null || value === undefined ? '' : value;
+}
+
+function _corrGet(id) {
+    const el = _corrEl(id);
+    return el ? String(el.value || '').trim() : '';
+}
+
+function _corrByKind(kind) {
+    const list = PAGE_DATA.correspondence || [];
+    return list.find(c => String(c.kind) === String(kind));
+}
+
+function _corrById(id) {
+    const list = PAGE_DATA.correspondence || [];
+    return list.find(c => Number(c.id) === Number(id));
+}
+
+/** باز کردن مودال برای ثبت مکاتبه‌ی تازه. */
+function addCorrespondence(kind) {
+    kind = kind || 'followup';
+    _corrSet('cor-id', '');
+    _corrSet('cor-answer-mode', '0');
+    _corrSet('cor-kind', kind);
+    _corrSet('cor-direction', CORR_KIND_DIRECTION[kind] || 'outgoing');
+    _corrSet('cor-subject', '');
+    _corrSet('cor-letter-no', '');
+    _corrSet('cor-letter-date', '');
+    _corrSet('cor-followup-no', '');
+    _corrSet('cor-party', '');
+    _corrSet('cor-party-type', 'contractor');
+    _corrSet('cor-channel', 'letter');
+    _corrSet('cor-stage', PAGE_DATA.currentStage || '');
+    _corrSet('cor-due-date', '');
+    _corrSet('cor-answered-at', '');
+    _corrSet('cor-summary', '');
+
+    const title = document.getElementById('corr-modal-title');
+    if (title) {
+        title.innerHTML = '<i class="fa-solid fa-envelope"></i> ' +
+            (CORR_KIND_TITLES[kind] || 'ثبت مکاتبه');
+    }
+    const modal = _corrModal();
+    if (modal) modal.show();
+}
+
+/** ویرایش مکاتبه‌ی موجود. */
+function editCorrespondence(id) {
+    const item = _corrById(id);
+    if (!item) return;
+    _corrSet('cor-id', item.id);
+    _corrSet('cor-answer-mode', '0');
+    _corrSet('cor-kind', item.kind);
+    _corrSet('cor-direction', item.direction);
+    _corrSet('cor-subject', item.subject);
+    _corrSet('cor-letter-no', item.letter_no);
+    _corrSet('cor-letter-date', item.letter_date);
+    _corrSet('cor-followup-no', item.followup_no);
+    _corrSet('cor-party', item.party);
+    _corrSet('cor-party-type', item.party_type || 'other');
+    _corrSet('cor-channel', item.channel || 'letter');
+    _corrSet('cor-stage', item.stage_code || '');
+    _corrSet('cor-due-date', item.due_date);
+    _corrSet('cor-answered-at', item.answered_at);
+    _corrSet('cor-summary', item.summary);
+
+    const title = document.getElementById('corr-modal-title');
+    if (title) {
+        title.innerHTML = '<i class="fa-solid fa-pen"></i> ویرایش مکاتبه';
+    }
+    const modal = _corrModal();
+    if (modal) modal.show();
+}
+
+/** ثبت پاسخ برای یک مکاتبه (بستن چرخه‌ی همان قلم). */
+function answerCorrespondence(id) {
+    const item = _corrById(id);
+    if (!item) return;
+    _corrSet('cor-id', item.id);
+    _corrSet('cor-answer-mode', '1');
+    _corrSet('cor-kind', item.kind);
+    _corrSet('cor-direction', item.direction);
+    _corrSet('cor-subject', item.subject);
+    _corrSet('cor-letter-no', item.letter_no);
+    _corrSet('cor-letter-date', item.letter_date);
+    _corrSet('cor-followup-no', item.followup_no);
+    _corrSet('cor-party', item.party);
+    _corrSet('cor-party-type', item.party_type || 'other');
+    _corrSet('cor-channel', item.channel || 'letter');
+    _corrSet('cor-stage', item.stage_code || '');
+    _corrSet('cor-due-date', item.due_date);
+    _corrSet('cor-answered-at', today);
+    _corrSet('cor-summary', item.summary);
+
+    const title = document.getElementById('corr-modal-title');
+    if (title) {
+        title.innerHTML = '<i class="fa-solid fa-reply"></i> ثبت پاسخ / دریافت نتیجه';
+    }
+    const modal = _corrModal();
+    if (modal) modal.show();
+}
+
+/** ذخیره‌ی مکاتبه — افزودن یا به‌روزرسانی. */
+async function saveCorrespondence() {
+    const btn = document.getElementById('cor-save-btn');
+    const id = _corrGet('cor-id');
+    const answerMode = _corrGet('cor-answer-mode') === '1';
+
+    const payload = {
+        kind: _corrGet('cor-kind'),
+        direction: _corrGet('cor-direction'),
+        subject: _corrGet('cor-subject'),
+        letter_no: _corrGet('cor-letter-no'),
+        letter_date: _corrGet('cor-letter-date'),
+        followup_no: _corrGet('cor-followup-no'),
+        party: _corrGet('cor-party'),
+        party_type: _corrGet('cor-party-type'),
+        channel: _corrGet('cor-channel'),
+        stage_code: _corrGet('cor-stage'),
+        due_date: _corrGet('cor-due-date'),
+        answered_at: _corrGet('cor-answered-at'),
+        summary: _corrGet('cor-summary'),
+    };
+
+    if (!payload.subject) {
+        alert('موضوع نامه الزامی است.');
+        _corrEl('cor-subject')?.focus();
+        return;
+    }
+
+    let url;
+    if (!id) {
+        url = `/work-package/${PACKAGE_ID}/correspondence/add`;
+    } else if (answerMode) {
+        url = `/work-package/correspondence/${id}/answer`;
+    } else {
+        url = `/work-package/correspondence/${id}/update`;
+    }
+
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ذخیره…'; }
+    try {
+        const data = await postJSON(url, payload);
+        if (!data.ok) throw new Error(data.error || 'خطای نامشخص');
+        location.reload();
+    } catch (e) {
+        alert('خطا: ' + e.message);
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> ذخیره'; }
+    }
+}
+
+/** حذف نرم مکاتبه. */
+async function deleteCorrespondence(id) {
+    const item = _corrById(id);
+    const subject = item && item.subject ? item.subject : '';
+    if (!confirm('مکاتبه‌ی «' + subject + '» حذف شود؟\nاین عمل قابل بازگشت نیست.')) return;
+    try {
+        const data = await postJSON(`/work-package/correspondence/${id}/delete`, {});
+        if (!data.ok) throw new Error(data.error || 'خطای نامشخص');
+        location.reload();
+    } catch (e) {
+        alert('خطا: ' + e.message);
+    }
+}
+

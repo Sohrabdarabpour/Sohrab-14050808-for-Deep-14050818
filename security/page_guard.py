@@ -17,7 +17,11 @@
 
 from flask import abort, request, session
 
-from security.pages import ALWAYS_VISIBLE, page_for_endpoint
+#: ★ توجه: اینجا ماژول را import می‌کنیم (نه نام‌ها را) تا هر بار مقدار
+#: زنده‌ی ALWAYS_VISIBLE خوانده شود. فهرست صفحه‌ها هنگام بالا آمدن اپ با
+#: sync_with_app() بازسازی می‌شود و یک binding با-مقدار، مقدار کهنه را
+#: نگه می‌داشت — یعنی صفحه‌های همیشه‌باز تازه‌کشف‌شده مسدود می‌شدند.
+from security import pages as pages_module
 from security.decorators import current_permissions, reset_cache
 
 #: نقش‌هایی که همیشه به همه‌ی صفحات دسترسی دارند
@@ -74,8 +78,8 @@ def guard_page_access():
         # ویوهای محافظت‌شده خودشان به ورود هدایت می‌کنند
         return None
 
-    page = page_for_endpoint(endpoint)
-    if not page or page in ALWAYS_VISIBLE:
+    page = pages_module.page_for_endpoint(endpoint)
+    if not page or page in pages_module.ALWAYS_VISIBLE:
         return None
 
     if _bypasses_pages(user_id):

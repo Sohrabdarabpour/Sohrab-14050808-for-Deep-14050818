@@ -387,6 +387,60 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* ─── چیپ‌های نوع مکاتبه (گزارش گردش مکاتبات) ────────────────── */
+.page-package-report .pr-kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.page-package-report .pr-kind-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px;
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--pr-text);
+    text-decoration: none;
+    background: #ffffff;
+    border: 1px solid var(--pr-line);
+    border-radius: 999px;
+    transition: var(--transition);
+}
+
+.page-package-report .pr-kind-chip:hover {
+    color: var(--primary-dark);
+    background: color-mix(in srgb, var(--primary) 7%, #ffffff);
+    border-color: var(--primary);
+    text-decoration: none;
+}
+
+.page-package-report .pr-kind-chip.is-active {
+    color: #ffffff;
+    background: var(--primary);
+    border-color: var(--primary);
+}
+
+.page-package-report .pr-kind-chip i {
+    font-size: .82rem;
+}
+
+.page-package-report .pr-kind-chip strong {
+    min-width: 20px;
+    padding: 1px 7px;
+    font-size: .74rem;
+    text-align: center;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .06);
+}
+
+.page-package-report .pr-kind-chip.is-active strong {
+    background: rgba(255, 255, 255, .22);
+}
+
+
 /* ─── واکنش‌گرایی ──────────────────────────────────────────── */
 @media (max-width: 768px) {
     .page-package-report .pr-filters {

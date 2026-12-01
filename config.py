@@ -91,11 +91,14 @@ class Config:
         "djvu",
     }
     PREVIEWABLE_EXTENSIONS = {
-        "pdf", "txt", "csv", "json", "xml",
+        # مرورگر بومی نمایش می‌دهد
+        "pdf", "txt", "csv", "json", "xml", "log", "md",
         "jpg", "jpeg", "jfif", "png", "gif", "bmp", "webp", "svg",
         "tiff", "tif",
         "mp4", "webm", "mov", "m4a",
         "mp3", "wav", "ogg",
+        # سمت سرور به HTML تبدیل می‌شوند (services/work_package/wp_preview_service.py)
+        "docx", "xlsx", "xlsm", "pptx",
     }
 
     DATE_FORMAT = "%Y/%m/%d"

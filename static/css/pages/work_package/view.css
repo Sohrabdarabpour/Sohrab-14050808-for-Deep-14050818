@@ -1,66 +1,207 @@
 /* ═══════════════════════════════════════════════════════════════
-   استایل استخراج‌شده از templates/work_package/view.html
-   ظاهر عیناً حفظ شده است — فقط از قالب جدا شد.
+   صفحه‌ی پکیج سند (work_package/view)
+   بازنویسی کامل — ساختار منسجم + ریسپانسیو سه‌لایه
+   نقاط شکست: 991px (تبلت) · 768px (موبایل بزرگ) · 576px (موبایل)
    ═══════════════════════════════════════════════════════════════ */
 
-/* ═══════════════════════════════════════════════════════════
-   صفحه‌ی پکیج سند — استایل مدرن
-   ═══════════════════════════════════════════════════════════ */
+/* ─────────────────────────────────────────────
+   ۱. متغیرها
+   ───────────────────────────────────────────── */
 :root {
+    /* رنگ اصلی */
     --primary: #1b698b;
     --primary-dark: #145272;
+    --primary-darker: #0f3d56;
     --primary-light: #ebf8ff;
+    --primary-border: #bee3f8;
+
+    /* رنگ‌های وضعیت */
     --success: #38a169;
+    --success-dark: #2f855a;
+    --success-light: #f0fff4;
+    --success-border: #c6f6d5;
+
     --warning: #d69e2e;
+    --warning-dark: #b7791f;
+    --warning-light: #fffff0;
+    --warning-border: #fefcbf;
+
     --danger: #e53e3e;
+    --danger-dark: #c53030;
+    --danger-light: #fff5f5;
+    --danger-border: #fed7d7;
+
     --info: #3182ce;
+    --info-light: #ebf8ff;
+
+    /* خاکستری‌ها */
     --gray-50: #f7fafc;
     --gray-100: #edf2f7;
     --gray-200: #e2e8f0;
     --gray-300: #cbd5e0;
+    --gray-400: #a0aec0;
+    --gray-500: #718096;
     --gray-600: #718096;
     --gray-700: #4a5568;
     --gray-800: #2d3748;
+
+    /* نام‌های مستعار (سازگاری با کد قدیم) */
+    --bg-light: var(--gray-50);
+    --light-gray: var(--gray-200);
+    --dark: var(--gray-800);
+    --gray: var(--gray-600);
+    --transition: all 0.2s ease;
+
+    /* شعاع و سایه */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.03);
+    --shadow-md: 0 4px 20px rgba(27, 105, 139, 0.08);
+    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
-/* ═══ هدر پکیج ═══ */
+/* ─────────────────────────────────────────────
+   ۲. هدر پکیج
+   ───────────────────────────────────────────── */
 .pkg-header {
     background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-    border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(27, 105, 139, 0.08);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
     border: 1px solid var(--gray-200);
     padding: 24px;
     margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.pkg-header-main {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.pkg-header-ident {
+    flex: 1 1 380px;
+    min-width: 0;
+}
+
+.pkg-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: var(--gray-600);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.pkg-eyebrow i {
+    color: var(--primary);
+    opacity: 0.7;
 }
 
 .pkg-title {
-    font-size: 1.3rem;
+    font-size: 1.45rem;
     font-weight: 800;
-    color: var(--primary);
-    margin-bottom: 10px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
+    line-height: 1.5;
+    color: var(--gray-800);
+    margin: 0 0 14px;
+    display: block;
 }
 
 .pkg-title code {
     background: var(--primary-light);
     padding: 4px 12px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     color: #2c5282;
     font-size: 1rem;
     font-weight: 700;
-    border: 1px solid #bee3f8;
+    border: 1px solid var(--primary-border);
 }
 
-.pkg-meta {
-    font-size: 0.9rem;
-    color: var(--gray-600);
+/* ─── کدهای شناسه ─── */
+.pkg-codes {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.pkg-code {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    line-height: 1;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pkg-code i {
+    font-size: 0.72rem;
+    opacity: 0.75;
+}
+
+.pkg-code-dfc {
+    background: var(--primary-light);
+    color: #2c5282;
+    border-color: var(--primary-border);
+}
+
+.pkg-code-wp {
+    background: #faf5ff;
+    color: #6b46c1;
+    border-color: #e9d8fd;
+}
+
+.pkg-code-action {
+    background: #fff;
+    color: var(--gray-700);
+    border-color: var(--gray-300);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.78rem;
+}
+
+.pkg-code-action:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(27, 105, 139, 0.14);
+}
+
+/* ─── متادیتای هدر ─── */
+.pkg-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    font-size: 0.82rem;
+    color: var(--gray-600);
+}
+
+.pkg-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--gray-600);
+}
+
+.pkg-meta-item i {
+    font-size: 0.78rem;
+    opacity: 0.6;
+    color: var(--primary);
 }
 
 .pkg-meta .badge {
@@ -68,7 +209,90 @@
     padding: 4px 10px;
 }
 
-/* ═══ بنر سند بایگانی‌شده ═══ */
+/* ─── حلقه‌ی SLA ─── */
+.pkg-sla-dial {
+    flex: 0 0 auto;
+    width: 132px;
+    text-align: center;
+    padding: 16px 12px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--gray-200);
+    background: linear-gradient(160deg, #ffffff 0%, var(--gray-50) 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.pkg-sla-dial::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 4px;
+}
+
+.pkg-sla-dial-value {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--gray-800);
+    font-variant-numeric: tabular-nums;
+}
+
+.pkg-sla-dial-value small {
+    font-size: 0.9rem;
+    font-weight: 600;
+    opacity: 0.55;
+    margin-inline-start: 2px;
+}
+
+.pkg-sla-dial-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-top: 6px;
+    color: var(--gray-700);
+}
+
+.pkg-sla-dial-foot {
+    font-size: 0.72rem;
+    color: var(--gray-600);
+    margin-top: 5px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--gray-300);
+}
+
+.sla-dial-ok::before        { background: linear-gradient(90deg, #48bb78, var(--success)); }
+.sla-dial-ok .pkg-sla-dial-value       { color: var(--success); }
+.sla-dial-near::before      { background: linear-gradient(90deg, #ecc94b, var(--warning)); }
+.sla-dial-near .pkg-sla-dial-value     { color: var(--warning); }
+.sla-dial-due::before       { background: linear-gradient(90deg, #ed8936, #dd6b20); }
+.sla-dial-due .pkg-sla-dial-value      { color: #dd6b20; }
+.sla-dial-overdue::before   { background: linear-gradient(90deg, #f56565, var(--danger)); }
+.sla-dial-overdue .pkg-sla-dial-value  { color: var(--danger); }
+.sla-dial-overdue {
+    border-color: var(--danger-border);
+    background: linear-gradient(160deg, #ffffff, var(--danger-light));
+}
+
+/* ─── نوار اقدامات ─── */
+.pkg-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 16px;
+    border-top: 1px solid var(--gray-200);
+}
+
+.pkg-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    border-radius: 9px;
+}
+
+/* ─────────────────────────────────────────────
+   ۳. بنر بایگانی
+   ───────────────────────────────────────────── */
 .pkg-archive-banner {
     display: flex;
     align-items: center;
@@ -82,7 +306,7 @@
     );
     border: 1px solid var(--gray-300);
     border-right: 4px solid var(--gray-600);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
 }
 
 .pkg-archive-banner > i {
@@ -110,20 +334,16 @@
     line-height: 1.7;
 }
 
-@media (max-width: 640px) {
-    .pkg-archive-banner {
-        flex-wrap: wrap;
-    }
-}
-
-/* ═══ نوار مراحل ═══ */
+/* ─────────────────────────────────────────────
+   ۴. نوار مراحل
+   ───────────────────────────────────────────── */
 .steps-nav {
     background: #fff;
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
     padding: 24px;
     margin-bottom: 20px;
     border: 1px solid var(--gray-200);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    box-shadow: var(--shadow-sm);
 }
 
 .step-circle {
@@ -138,18 +358,18 @@
     margin: 0 auto;
     background: #fff;
     border: 3px solid var(--gray-200);
-    transition: all 0.3s ease;
+    transition: var(--transition);
 }
 
 .step-done {
-    background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+    background: linear-gradient(135deg, #48bb78 0%, var(--success) 100%);
     border-color: var(--success);
     color: #fff;
     box-shadow: 0 4px 12px rgba(56, 161, 105, 0.3);
 }
 
 .step-active {
-    background: linear-gradient(135deg, #1b698b 0%, #145272 100%);
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
     border-color: var(--primary);
     color: #fff;
     box-shadow: 0 0 0 6px rgba(27, 105, 139, 0.15);
@@ -158,12 +378,12 @@
 
 @keyframes pulse {
     0%, 100% { box-shadow: 0 0 0 6px rgba(27, 105, 139, 0.15); }
-    50% { box-shadow: 0 0 0 12px rgba(27, 105, 139, 0.05); }
+    50%      { box-shadow: 0 0 0 12px rgba(27, 105, 139, 0.05); }
 }
 
 .step-pending {
     background: var(--gray-50);
-    color: #a0aec0;
+    color: var(--gray-400);
 }
 
 .step-label {
@@ -174,7 +394,69 @@
     font-weight: 600;
 }
 
-/* ═══ تب‌ها ═══ */
+/* ── نوار مراحل پویا (تعداد نامحدود مرحله از جدول) ── */
+.steps-nav-dynamic {
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+}
+
+.steps-track {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    position: relative;
+    min-width: max-content;
+    padding: 0 6px;
+}
+
+/* خط اتصال پشت دایره‌ها */
+.steps-track::before {
+    content: "";
+    position: absolute;
+    top: 26px;
+    right: 30px;
+    left: 30px;
+    height: 2px;
+    background: var(--gray-200);
+    z-index: 0;
+}
+
+.step-item {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 104px;
+    padding: 0 6px;
+    flex: 1 0 auto;
+}
+
+.step-item.is-current .step-label {
+    color: var(--primary);
+    font-weight: 800;
+}
+
+.step-sla {
+    font-size: 0.62rem;
+    color: #a16207;
+    background: #fff6e6;
+    border-radius: 5px;
+    padding: 1px 6px;
+    margin-top: 3px;
+    white-space: nowrap;
+}
+
+.steps-track .step-circle {
+    width: 46px;
+    height: 46px;
+    font-size: 0.95rem;
+}
+
+/* ─────────────────────────────────────────────
+   ۵. تب‌ها
+   ───────────────────────────────────────────── */
 .pkg-tabs {
     border-bottom: 2px solid var(--gray-200);
     margin-bottom: 24px;
@@ -187,7 +469,7 @@
     font-weight: 600;
     padding: 12px 20px;
     border-radius: 10px 10px 0 0;
-    transition: all 0.2s;
+    transition: var(--transition);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -209,10 +491,12 @@
     font-size: 0.7rem;
 }
 
-/* ═══ کارت اطلاعات ═══ */
+/* ─────────────────────────────────────────────
+   ۶. کارت اطلاعات
+   ───────────────────────────────────────────── */
 .info-card {
     background: #fff;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     border: 1px solid var(--gray-200);
     margin-bottom: 20px;
     overflow: hidden;
@@ -246,23 +530,289 @@
 .info-table {
     width: 100%;
     font-size: 0.9rem;
+    border-collapse: collapse;
 }
 
 .info-table th {
     font-weight: 600;
     color: var(--gray-600);
     width: 35%;
-    padding: 8px 0;
+    padding: 9px 0;
     vertical-align: top;
+    font-size: 0.82rem;
 }
 
 .info-table td {
     font-weight: 500;
     color: var(--gray-800);
-    padding: 8px 0;
+    padding: 9px 0;
+    font-size: 0.86rem;
+    word-break: break-word;
 }
 
-/* ═══ تایم‌لاین ═══ */
+.info-table tr + tr th,
+.info-table tr + tr td {
+    border-top: 1px solid var(--gray-100);
+}
+
+.info-table code {
+    font-size: 0.82rem;
+    background: var(--gray-50);
+    padding: 2px 6px;
+    border-radius: 5px;
+    color: #2c5282;
+    border: 1px solid var(--gray-100);
+}
+
+/* ─────────────────────────────────────────────
+   ۷. شاخص‌ها (KPIs)
+   ───────────────────────────────────────────── */
+.pkg-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.pkg-kpi {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-md);
+    padding: 13px 15px;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    min-width: 0;
+}
+
+.pkg-kpi:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(27, 105, 139, 0.09);
+}
+
+.pkg-kpi-icon {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    background: var(--gray-100);
+    color: var(--gray-700);
+}
+
+.pkg-kpi-icon-stage  { background: var(--primary-light); color: var(--primary); }
+.pkg-kpi-icon-sla    { background: var(--warning-border); color: var(--warning-dark); }
+.pkg-kpi-icon-route  { background: #e6fffa; color: #2c7a7b; }
+.pkg-kpi-icon-attach { background: #faf5ff; color: #6b46c1; }
+.pkg-kpi-icon-bell   { background: var(--danger-light); color: var(--danger-dark); }
+
+.pkg-kpi-ok .pkg-kpi-icon   { background: var(--success-light); color: var(--success); }
+.pkg-kpi-ok .pkg-kpi-value  { color: var(--success-dark); }
+.pkg-kpi-danger .pkg-kpi-icon  { background: var(--danger-light); color: var(--danger); }
+.pkg-kpi-danger .pkg-kpi-value { color: var(--danger-dark); }
+
+.pkg-kpi-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.pkg-kpi-label {
+    font-size: 0.71rem;
+    font-weight: 600;
+    color: var(--gray-600);
+    white-space: nowrap;
+}
+
+.pkg-kpi-value {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--gray-800);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ─────────────────────────────────────────────
+   ۸. کارت SLA
+   ───────────────────────────────────────────── */
+.info-card-sla .info-card-header {
+    background: linear-gradient(135deg, #fffaf0 0%, #ffffff 100%);
+}
+
+.info-card-sla .info-card-header i {
+    color: var(--warning-dark);
+}
+
+.sla-gauge {
+    border-radius: var(--radius-md);
+    padding: 14px;
+    margin-bottom: 16px;
+    border: 1px solid var(--gray-200);
+    background: var(--gray-50);
+}
+
+.sla-gauge-ok      { border-color: var(--success-border); background: var(--success-light); }
+.sla-gauge-near    { border-color: var(--warning-border); background: var(--warning-light); }
+.sla-gauge-due     { border-color: #feebc8; background: #fffaf0; }
+.sla-gauge-overdue { border-color: var(--danger-border); background: var(--danger-light); }
+
+.sla-gauge-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 9px;
+    flex-wrap: wrap;
+}
+
+.sla-gauge-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--gray-800);
+}
+
+.sla-gauge-ok .sla-gauge-state i      { color: var(--success); }
+.sla-gauge-near .sla-gauge-state i    { color: var(--warning); }
+.sla-gauge-due .sla-gauge-state i     { color: #dd6b20; }
+.sla-gauge-overdue .sla-gauge-state i { color: var(--danger); }
+
+.sla-gauge-pct {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--gray-600);
+    font-variant-numeric: tabular-nums;
+}
+
+.sla-gauge-track {
+    height: 9px;
+    border-radius: 99px;
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    overflow: hidden;
+}
+
+.sla-gauge-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sla-gauge-ok .sla-gauge-fill      { background: linear-gradient(90deg, #68d391, var(--success)); }
+.sla-gauge-near .sla-gauge-fill    { background: linear-gradient(90deg, #f6e05e, var(--warning)); }
+.sla-gauge-due .sla-gauge-fill     { background: linear-gradient(90deg, #f6ad55, #dd6b20); }
+.sla-gauge-overdue .sla-gauge-fill { background: linear-gradient(90deg, #fc8181, var(--danger)); }
+
+.sla-gauge-legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 9px;
+    font-size: 0.73rem;
+    color: var(--gray-600);
+    flex-wrap: wrap;
+}
+
+.sla-gauge-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.sla-gauge-legend i {
+    font-size: 0.66rem;
+    opacity: 0.6;
+}
+
+.sla-gauge-legend-mid {
+    font-weight: 600;
+    color: var(--gray-700);
+}
+
+.sla-gauge-legend-mid strong {
+    font-size: 0.86rem;
+    color: var(--gray-800);
+}
+
+/* ─── متریک‌های SLA ─── */
+.sla-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.sla-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-100);
+    text-align: center;
+}
+
+.sla-metric-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--gray-600);
+}
+
+.sla-metric-value {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--gray-800);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+}
+
+.sla-metric-value small {
+    display: block;
+    font-size: 0.64rem;
+    font-weight: 600;
+    color: var(--gray-600);
+    opacity: 0.8;
+}
+
+.sla-metric-hint {
+    font-size: 0.64rem;
+    font-weight: 600;
+    color: var(--gray-500);
+    opacity: 0.85;
+}
+
+.sla-metric-ok .sla-metric-value      { color: var(--success-dark); }
+.sla-metric-near .sla-metric-value    { color: var(--warning-dark); }
+.sla-metric-due .sla-metric-value     { color: #dd6b20; }
+.sla-metric-overdue .sla-metric-value { color: var(--danger-dark); }
+
+.info-table-sla {
+    border-top: 1px solid var(--gray-100);
+    padding-top: 4px;
+}
+
+#recalc-sla-result:not(:empty) {
+    margin-bottom: 12px;
+}
+
+.pkg-summary-grid .info-card {
+    height: 100%;
+}
+
+/* ─────────────────────────────────────────────
+   ۹. تایم‌لاین
+   ───────────────────────────────────────────── */
 .timeline-list {
     list-style: none;
     padding: 0;
@@ -322,16 +872,20 @@
 
 .timeline-meta {
     font-size: 0.78rem;
-    color: #a0aec0;
+    color: var(--gray-400);
     margin-top: 8px;
     display: flex;
     justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
-/* ═══ فرم ═══ */
+/* ─────────────────────────────────────────────
+   ۱۰. فرم‌ها
+   ───────────────────────────────────────────── */
 .form-section {
     background: linear-gradient(135deg, var(--gray-50) 0%, #fff 100%);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     padding: 20px;
     border: 1px solid var(--gray-200);
     margin-bottom: 20px;
@@ -354,15 +908,17 @@
     margin-bottom: 6px;
 }
 
-.form-control, .form-select {
-    border-radius: 8px;
+.form-control,
+.form-select {
+    border-radius: var(--radius-sm);
     border: 1.5px solid var(--gray-300);
     font-size: 0.9rem;
     padding: 10px 14px;
-    transition: all 0.2s;
+    transition: var(--transition);
 }
 
-.form-control:focus, .form-select:focus {
+.form-control:focus,
+.form-select:focus {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(27, 105, 139, 0.1);
 }
@@ -371,27 +927,31 @@
     background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
     color: #fff;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     padding: 10px 24px;
     font-weight: 600;
-    transition: all 0.2s;
+    transition: var(--transition);
 }
 
 .btn-custom:hover {
-    background: linear-gradient(135deg, var(--primary-dark) 0%, #0f3d56 100%);
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-darker) 100%);
     color: #fff;
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(27, 105, 139, 0.2);
 }
 
-/* ═══ بج‌ها ═══ */
-.badge-soft-success { background: #c6f6d5; color: #22543d; }
-.badge-soft-warning { background: #fefcbf; color: #744210; }
-.badge-soft-danger { background: #fed7d7; color: #742a2a; }
-.badge-soft-info { background: #bee3f8; color: #2a4365; }
-.badge-soft-secondary { background: var(--gray-200); color: var(--gray-700); }
+/* ─────────────────────────────────────────────
+   ۱۱. بج‌ها
+   ───────────────────────────────────────────── */
+.badge-soft-success   { background: var(--success-border); color: #22543d; }
+.badge-soft-warning   { background: var(--warning-border); color: #744210; }
+.badge-soft-danger    { background: var(--danger-border);  color: #742a2a; }
+.badge-soft-info      { background: var(--primary-border); color: #2a4365; }
+.badge-soft-secondary { background: var(--gray-200);       color: var(--gray-700); }
 
-/* ═══ انتخاب‌گر کاربران ═══ */
+/* ─────────────────────────────────────────────
+   ۱۲. انتخاب‌گر کاربران
+   ───────────────────────────────────────────── */
 .user-picker-wrap {
     position: relative;
 }
@@ -402,7 +962,7 @@
     background: #fff;
     border: 1.5px solid var(--gray-300);
     border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    box-shadow: var(--shadow-lg);
     max-height: 280px;
     overflow-y: auto;
     z-index: 1050;
@@ -451,9 +1011,7 @@
     font-size: 0.75rem;
 }
 
-.user-chip .chip-remove:hover {
-    opacity: 1;
-}
+.user-chip .chip-remove:hover { opacity: 1; }
 
 .user-chip .chip-primary {
     background: #ffd700;
@@ -464,14 +1022,16 @@
     font-weight: 700;
 }
 
-/* ═══ کارت انتخاب‌گر ═══ */
+/* ─────────────────────────────────────────────
+   ۱۳. بلوک‌های انتخاب‌گر و جدول
+   ───────────────────────────────────────────── */
 .assignee-block {
     background: #fff;
     border: 1.5px solid var(--gray-200);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     padding: 16px;
     margin-bottom: 16px;
-    transition: all 0.2s;
+    transition: var(--transition);
 }
 
 .assignee-block:hover {
@@ -484,7 +1044,13 @@
     background: #fffbeb;
 }
 
-/* ═══ جدول ═══ */
+.multi-assignee-panel {
+    background: #f8fafc;
+    border: 2px dashed var(--gray-300);
+    border-radius: var(--radius-md);
+    padding: 16px;
+}
+
 .table-custom {
     font-size: 0.85rem;
 }
@@ -499,31 +1065,15 @@
     letter-spacing: 0.3px;
 }
 
-/* ═══ انتخاب‌گر چندگانه‌ی پیشرفته ═══ */
-.multi-assignee-panel {
-    background: #f8fafc;
-    border: 2px dashed var(--gray-300);
-    border-radius: 12px;
-    padding: 16px;
-}
-
-/* ═══ ریسپانسیو ═══ */
-@media (max-width: 768px) {
-    .pkg-title { font-size: 1rem; }
-    .pkg-title code { font-size: 0.85rem; }
-    .pkg-tabs .nav-link { padding: 8px 12px; font-size: 0.85rem; }
-    .step-circle { width: 40px; height: 40px; font-size: 0.9rem; }
-    .step-label { font-size: 0.72rem; }
-}
-
-
-/* ═══ زنجیره‌ی اسناد ═══ */
+/* ─────────────────────────────────────────────
+   ۱۴. زنجیره‌ی اسناد
+   ───────────────────────────────────────────── */
 .chain-focus {
     display: flex;
     flex-direction: column;
     gap: 6px;
     padding: 14px 16px;
-    border-radius: var(--radius-md, 14px);
+    border-radius: var(--radius-md);
     background: var(--bg-light);
     border: 1px solid var(--light-gray);
 }
@@ -549,20 +1099,20 @@
     flex-wrap: wrap;
     gap: 14px;
     align-items: center;
-    font-size: .85rem;
+    font-size: 0.85rem;
     color: var(--gray);
 }
 
 .chain-table th {
-    font-size: .78rem;
+    font-size: 0.78rem;
     text-transform: uppercase;
-    letter-spacing: .3px;
+    letter-spacing: 0.3px;
     color: var(--gray);
     font-weight: 700;
     background: var(--bg-light);
 }
 
-.chain-table td { vertical-align: middle; font-size: .88rem; }
+.chain-table td { vertical-align: middle; font-size: 0.88rem; }
 
 .chain-table .chain-subject {
     max-width: 320px;
@@ -573,15 +1123,16 @@
 
 .chain-table .chain-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: .82rem;
+    font-size: 0.82rem;
     color: var(--gray);
 }
 
+/* ─── چیپ مرحله ─── */
 .stage-chip {
     display: inline-block;
     padding: 3px 10px;
     border-radius: 999px;
-    font-size: .75rem;
+    font-size: 0.75rem;
     font-weight: 700;
     background: var(--light-gray);
     color: var(--dark);
@@ -589,25 +1140,18 @@
 }
 
 .stage-chip.stage-registered,
-.stage-chip.stage-sent_to_management { background: #e3f2fd; color: #1565c0; }
-
+.stage-chip.stage-sent_to_management       { background: #e3f2fd; color: #1565c0; }
 .stage-chip.stage-returned_from_management,
-.stage-chip.stage-routed { background: #fff3e0; color: #e65100; }
-
+.stage-chip.stage-routed                   { background: #fff3e0; color: #e65100; }
 .stage-chip.stage-in_progress,
-.stage-chip.stage-awaiting_contractor { background: #fff8e1; color: #f57f17; }
+.stage-chip.stage-awaiting_contractor      { background: #fff8e1; color: #f57f17; }
+.stage-chip.stage-under_review             { background: #ede7f6; color: #5e35b1; }
+.stage-chip.stage-approved                 { background: #e8f5e9; color: #2e7d32; }
+.stage-chip.stage-closed                   { background: #eceff1; color: #37474f; }
+.stage-chip.stage-archived                 { background: #f5f5f5; color: #616161; }
+.stage-chip.stage-cancelled                { background: #ffebee; color: #c62828; }
 
-.stage-chip.stage-under_review { background: #ede7f6; color: #5e35b1; }
-
-.stage-chip.stage-approved { background: #e8f5e9; color: #2e7d32; }
-
-.stage-chip.stage-closed { background: #eceff1; color: #37474f; }
-
-.stage-chip.stage-archived { background: #f5f5f5; color: #616161; }
-
-.stage-chip.stage-cancelled { background: #ffebee; color: #c62828; }
-
-/* لینک زنجیره در جدول اطلاعات اصلی */
+/* ─── لینک زنجیره ─── */
 .chain-link {
     display: inline-flex;
     align-items: center;
@@ -619,7 +1163,7 @@
 
 .chain-link code {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: .84rem;
+    font-size: 0.84rem;
     color: inherit;
     background: transparent;
     padding: 0;
@@ -630,503 +1174,50 @@
     text-decoration: underline;
 }
 
-.chain-link i { opacity: .7; font-size: .8rem; }
+.chain-link i { opacity: 0.7; font-size: 0.8rem; }
 
-@media (max-width: 768px) {
-    .chain-table .chain-subject { max-width: 140px; }
-    .chain-focus-meta { font-size: .78rem; gap: 10px; }
-}
+/* ─────────────────────────────────────────────
+   ۱۵. ابزارهای کمکی
+   ───────────────────────────────────────────── */
+.min-h-40 { min-height: 40px; }
 
 /* ═══════════════════════════════════════════════════════════════
-   بازطراحی صفحه‌ی جزئیات پکیج سند
-   بخش‌های افزوده: هدر جدید، حلقه‌ی SLA، نوار شاخص‌ها، کارت SLA
+   ۱۶. ریسپانسیو — لایه ۱: تبلت (≤991px)
    ═══════════════════════════════════════════════════════════════ */
-
-/* ═══ هدر ═══ */
-.pkg-header {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-}
-
-.pkg-header-main {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 24px;
-    flex-wrap: wrap;
-}
-
-.pkg-header-ident {
-    flex: 1 1 380px;
-    min-width: 0;
-}
-
-.pkg-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    color: var(--gray-600);
-    text-transform: uppercase;
-    margin-bottom: 8px;
-}
-
-.pkg-eyebrow i {
-    color: var(--primary);
-    opacity: 0.7;
-}
-
-.pkg-header .pkg-title {
-    font-size: 1.45rem;
-    font-weight: 800;
-    line-height: 1.5;
-    color: var(--gray-800);
-    margin: 0 0 14px;
-    display: block;
-}
-
-/* ═══ کدهای شناسه ═══ */
-.pkg-codes {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 14px;
-}
-
-.pkg-code {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.82rem;
-    font-weight: 700;
-    padding: 6px 12px;
-    border-radius: 9px;
-    border: 1px solid transparent;
-    line-height: 1;
-    transition: transform 0.16s ease, box-shadow 0.16s ease;
-}
-
-.pkg-code i {
-    font-size: 0.72rem;
-    opacity: 0.75;
-}
-
-.pkg-code-dfc {
-    background: var(--primary-light);
-    color: #2c5282;
-    border-color: #bee3f8;
-}
-
-.pkg-code-wp {
-    background: #faf5ff;
-    color: #6b46c1;
-    border-color: #e9d8fd;
-}
-
-.pkg-code-action {
-    background: #fff;
-    color: var(--gray-700);
-    border-color: var(--gray-300);
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 0.78rem;
-}
-
-.pkg-code-action:hover {
-    border-color: var(--primary);
-    color: var(--primary);
-    transform: translateY(-1px);
-    box-shadow: 0 3px 10px rgba(27, 105, 139, 0.14);
-}
-
-/* ═══ متادیتای هدر ═══ */
-.pkg-header .pkg-meta {
-    display: flex;
-    align-items: center;
-    gap: 8px 16px;
-    flex-wrap: wrap;
-    font-size: 0.82rem;
-}
-
-.pkg-meta-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--gray-600);
-}
-
-.pkg-meta-item i {
-    font-size: 0.78rem;
-    opacity: 0.6;
-    color: var(--primary);
-}
-
-/* ═══ حلقه‌ی مهلت پاسخ ═══ */
-.pkg-sla-dial {
-    flex: 0 0 auto;
-    width: 132px;
-    text-align: center;
-    padding: 16px 12px;
-    border-radius: 16px;
-    border: 1px solid var(--gray-200);
-    background: linear-gradient(160deg, #ffffff 0%, var(--gray-50) 100%);
-    position: relative;
-    overflow: hidden;
-}
-
-.pkg-sla-dial::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 4px;
-}
-
-.pkg-sla-dial-value {
-    font-size: 2rem;
-    font-weight: 800;
-    line-height: 1.1;
-    color: var(--gray-800);
-    font-variant-numeric: tabular-nums;
-}
-
-.pkg-sla-dial-value small {
-    font-size: 0.9rem;
-    font-weight: 600;
-    opacity: 0.55;
-    margin-inline-start: 2px;
-}
-
-.pkg-sla-dial-label {
-    font-size: 0.78rem;
-    font-weight: 700;
-    margin-top: 6px;
-    color: var(--gray-700);
-}
-
-.pkg-sla-dial-foot {
-    font-size: 0.72rem;
-    color: var(--gray-600);
-    margin-top: 5px;
-    padding-top: 6px;
-    border-top: 1px dashed var(--gray-300);
-}
-
-.sla-dial-ok::before { background: linear-gradient(90deg, #48bb78, #38a169); }
-.sla-dial-ok .pkg-sla-dial-value { color: var(--success); }
-
-.sla-dial-near::before { background: linear-gradient(90deg, #ecc94b, #d69e2e); }
-.sla-dial-near .pkg-sla-dial-value { color: var(--warning); }
-
-.sla-dial-due::before { background: linear-gradient(90deg, #ed8936, #dd6b20); }
-.sla-dial-due .pkg-sla-dial-value { color: #dd6b20; }
-
-.sla-dial-overdue::before { background: linear-gradient(90deg, #f56565, #e53e3e); }
-.sla-dial-overdue .pkg-sla-dial-value { color: var(--danger); }
-.sla-dial-overdue { border-color: #fed7d7; background: linear-gradient(160deg, #ffffff, #fff5f5); }
-
-/* ═══ نوار اقدامات ═══ */
-.pkg-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding-top: 16px;
-    border-top: 1px solid var(--gray-200);
-}
-
-.pkg-actions .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-    border-radius: 9px;
-}
-
-/* ═══ نوار شاخص‌ها ═══ */
-.pkg-kpis {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
-    gap: 12px;
-    margin-bottom: 20px;
-}
-
-.pkg-kpi {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    background: #fff;
-    border: 1px solid var(--gray-200);
-    border-radius: 12px;
-    padding: 13px 15px;
-    transition: transform 0.16s ease, box-shadow 0.16s ease;
-}
-
-.pkg-kpi:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 18px rgba(27, 105, 139, 0.09);
-}
-
-.pkg-kpi-icon {
-    flex: 0 0 auto;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.95rem;
-    background: var(--gray-100);
-    color: var(--gray-700);
-}
-
-.pkg-kpi-icon-stage { background: var(--primary-light); color: var(--primary); }
-.pkg-kpi-icon-sla { background: #fefcbf; color: #b7791f; }
-.pkg-kpi-icon-route { background: #e6fffa; color: #2c7a7b; }
-.pkg-kpi-icon-attach { background: #faf5ff; color: #6b46c1; }
-.pkg-kpi-icon-bell { background: #fff5f5; color: #c53030; }
-
-.pkg-kpi-ok .pkg-kpi-icon { background: #f0fff4; color: var(--success); }
-.pkg-kpi-ok .pkg-kpi-value { color: #2f855a; }
-.pkg-kpi-danger .pkg-kpi-icon { background: #fff5f5; color: var(--danger); }
-.pkg-kpi-danger .pkg-kpi-value { color: #c53030; }
-
-.pkg-kpi-body {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
-.pkg-kpi-label {
-    font-size: 0.71rem;
-    font-weight: 600;
-    color: var(--gray-600);
-    white-space: nowrap;
-}
-
-.pkg-kpi-value {
-    font-size: 0.86rem;
-    font-weight: 700;
-    color: var(--gray-800);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* ═══ کارت SLA ═══ */
-.info-card-sla .info-card-header {
-    background: linear-gradient(135deg, #fffaf0 0%, #ffffff 100%);
-}
-
-.info-card-sla .info-card-header i {
-    color: #b7791f;
-}
-
-.sla-gauge {
-    border-radius: 12px;
-    padding: 14px;
-    margin-bottom: 16px;
-    border: 1px solid var(--gray-200);
-    background: var(--gray-50);
-}
-
-.sla-gauge-ok { border-color: #c6f6d5; background: #f0fff4; }
-.sla-gauge-near { border-color: #fefcbf; background: #fffff0; }
-.sla-gauge-due { border-color: #feebc8; background: #fffaf0; }
-.sla-gauge-overdue { border-color: #fed7d7; background: #fff5f5; }
-
-.sla-gauge-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 9px;
-    flex-wrap: wrap;
-}
-
-.sla-gauge-state {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--gray-800);
-}
-
-.sla-gauge-ok .sla-gauge-state i { color: var(--success); }
-.sla-gauge-near .sla-gauge-state i { color: var(--warning); }
-.sla-gauge-due .sla-gauge-state i { color: #dd6b20; }
-.sla-gauge-overdue .sla-gauge-state i { color: var(--danger); }
-
-.sla-gauge-pct {
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--gray-600);
-    font-variant-numeric: tabular-nums;
-}
-
-.sla-gauge-track {
-    height: 9px;
-    border-radius: 99px;
-    background: #fff;
-    border: 1px solid var(--gray-200);
-    overflow: hidden;
-}
-
-.sla-gauge-fill {
-    height: 100%;
-    border-radius: 99px;
-    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.sla-gauge-ok .sla-gauge-fill { background: linear-gradient(90deg, #68d391, #38a169); }
-.sla-gauge-near .sla-gauge-fill { background: linear-gradient(90deg, #f6e05e, #d69e2e); }
-.sla-gauge-due .sla-gauge-fill { background: linear-gradient(90deg, #f6ad55, #dd6b20); }
-.sla-gauge-overdue .sla-gauge-fill { background: linear-gradient(90deg, #fc8181, #e53e3e); }
-
-.sla-gauge-legend {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 9px;
-    font-size: 0.73rem;
-    color: var(--gray-600);
-    flex-wrap: wrap;
-}
-
-.sla-gauge-legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-variant-numeric: tabular-nums;
-}
-
-.sla-gauge-legend i {
-    font-size: 0.66rem;
-    opacity: 0.6;
-}
-
-.sla-gauge-legend-mid {
-    font-weight: 600;
-    color: var(--gray-700);
-}
-
-.sla-gauge-legend-mid strong {
-    font-size: 0.86rem;
-    color: var(--gray-800);
-}
-
-/* ═══ متریک‌های SLA ═══ */
-.sla-metrics {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    margin-bottom: 16px;
-}
-
-.sla-metric {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding: 11px 12px;
-    border-radius: 10px;
-    background: var(--gray-50);
-    border: 1px solid var(--gray-100);
-    text-align: center;
-}
-
-.sla-metric-label {
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: var(--gray-600);
-}
-
-.sla-metric-value {
-    font-size: 1.05rem;
-    font-weight: 800;
-    color: var(--gray-800);
-    font-variant-numeric: tabular-nums;
-    line-height: 1.3;
-}
-
-.sla-metric-value small {
-    display: block;
-    font-size: 0.64rem;
-    font-weight: 600;
-    color: var(--gray-600);
-    opacity: 0.8;
-}
-
-.sla-metric-hint {
-    font-size: 0.64rem;
-    font-weight: 600;
-    color: var(--gray-500);
-    opacity: 0.85;
-}
-
-.sla-metric-ok .sla-metric-value { color: #2f855a; }
-.sla-metric-near .sla-metric-value { color: #b7791f; }
-.sla-metric-due .sla-metric-value { color: #dd6b20; }
-.sla-metric-overdue .sla-metric-value { color: #c53030; }
-
-.info-table-sla {
-    border-top: 1px solid var(--gray-100);
-    padding-top: 4px;
-}
-
-/* ═══ نتایج محاسبه‌ی مجدد ═══ */
-#recalc-sla-result:not(:empty) {
-    margin-bottom: 12px;
-}
-
-/* ═══ جدول اطلاعات بهبودیافته ═══ */
-.info-table tr + tr th,
-.info-table tr + tr td {
-    border-top: 1px solid var(--gray-100);
-}
-
-.info-table th {
-    padding: 9px 0;
-    font-size: 0.82rem;
-}
-
-.info-table td {
-    padding: 9px 0;
-    font-size: 0.86rem;
-    word-break: break-word;
-}
-
-.info-table code {
-    font-size: 0.82rem;
-    background: var(--gray-50);
-    padding: 2px 6px;
-    border-radius: 5px;
-    color: #2c5282;
-    border: 1px solid var(--gray-100);
-}
-
-/* ═══ گرید خلاصه ═══ */
-.pkg-summary-grid .info-card {
-    height: 100%;
-}
-
-/* ═══ واکنش‌گرایی ═══ */
 @media (max-width: 991px) {
+    /* تب‌ها → اسکرول افقی */
+    .pkg-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        padding-bottom: 4px;
+        gap: 4px;
+    }
+    .pkg-tabs::-webkit-scrollbar { height: 5px; }
+    .pkg-tabs::-webkit-scrollbar-thumb {
+        background: var(--gray-300);
+        border-radius: 99px;
+    }
+    .pkg-tabs .nav-item { flex: 0 0 auto; }
+    .pkg-tabs .nav-link {
+        white-space: nowrap;
+        padding: 10px 14px;
+        font-size: 0.82rem;
+    }
+    .pkg-tabs .nav-link .badge { font-size: 0.65rem; }
+
+    /* حلقه‌ی SLA افقی */
     .pkg-sla-dial {
         width: 100%;
+        flex: 1 1 100%;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
         padding: 12px 16px;
     }
-
     .pkg-sla-dial-value { font-size: 1.5rem; }
     .pkg-sla-dial-label { margin-top: 0; }
     .pkg-sla-dial-foot {
@@ -1138,11 +1229,643 @@
     }
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   ۱۷. ریسپانسیو — لایه ۲: موبایل بزرگ (≤768px)
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+    /* کانتینر */
+    .container-fluid { padding-left: 10px !important; padding-right: 10px !important; }
+
+    /* هدر */
+    .pkg-header { padding: 16px; border-radius: var(--radius-md); }
+    .pkg-header-main { gap: 14px; }
+    .pkg-header-ident { flex: 1 1 100%; }
+    .pkg-title { font-size: 1.12rem; line-height: 1.55; margin-bottom: 10px; }
+    .pkg-codes { gap: 6px; margin-bottom: 10px; }
+    .pkg-code { font-size: 0.74rem; padding: 5px 9px; }
+    .pkg-meta { font-size: 0.76rem; gap: 6px 12px; }
+
+    /* اقدامات: شبکه‌ای */
+    .pkg-actions {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        padding-top: 14px;
+    }
+    .pkg-actions .btn {
+        width: 100%;
+        justify-content: center;
+        font-size: 0.8rem;
+        padding: 8px 10px;
+    }
+
+    /* مراحل */
+    .steps-nav { padding: 18px 10px; }
+    .steps-nav > .d-flex { gap: 2px; }
+    .steps-nav .position-absolute {
+        top: 22px !important;
+        right: 6% !important;
+        left: 6% !important;
+    }
+    .step-circle { width: 36px; height: 36px; font-size: 0.82rem; border-width: 2px; }
+    .step-label {
+        font-size: 0.65rem;
+        line-height: 1.35;
+        margin-top: 6px;
+        padding: 0 2px;
+        word-break: break-word;
+        min-height: 2.6em;
+    }
+
+    /* جدول‌ها */
+    .table-responsive {
+        border-radius: 10px;
+        border: 1px solid var(--gray-100);
+    }
+    .table-custom, .chain-table { font-size: 0.78rem; }
+    .table-custom th, .chain-table th { font-size: 0.7rem; padding: 8px 6px; }
+    .table-custom td, .chain-table td { padding: 7px 6px; }
+    .chain-table .chain-subject { max-width: 160px; }
+
+    /* کارت‌ها */
+    .info-card { margin-bottom: 14px; }
+    .info-card-header { font-size: 0.86rem; padding: 11px 13px; }
+    .info-card-body { padding: 13px; }
+    .pkg-summary-grid > [class*="col-"] { margin-bottom: 0; }
+
+    /* زنجیره */
+    .chain-focus-meta { font-size: 0.78rem; gap: 10px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ۱۸. ریسپانسیو — لایه ۳: موبایل (≤576px)
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 576px) {
+    /* KPIs */
+    .pkg-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .pkg-kpi { padding: 10px 11px; gap: 8px; }
+    .pkg-kpi-icon { width: 30px; height: 30px; font-size: 0.82rem; }
+    .pkg-kpi-label { font-size: 0.66rem; }
+    .pkg-kpi-value { font-size: 0.78rem; white-space: normal; }
+
+    /* جدول اطلاعات → کارتی */
+    .info-table,
+    .info-table tbody,
+    .info-table tr,
+    .info-table th,
+    .info-table td {
+        display: block;
+        width: 100%;
+    }
+    .info-table tr {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--gray-100);
+    }
+    .info-table tr:last-child { border-bottom: none; }
+    .info-table th {
+        width: auto !important;
+        padding: 2px 0 4px;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        color: var(--gray-600);
+        border-top: none !important;
+    }
+    .info-table td {
+        padding: 0 0 2px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        border-top: none !important;
+    }
+    .info-table code { font-size: 0.78rem; }
+
+    /* SLA */
+    .sla-metrics { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sla-metric:last-child { grid-column: 1 / -1; }
+    .sla-metric { padding: 9px 8px; }
+    .sla-metric-value { font-size: 0.95rem; }
+
+    .sla-gauge { padding: 12px; }
+    .sla-gauge-head { gap: 6px; }
+    .sla-gauge-state { font-size: 0.76rem; }
+    .sla-gauge-pct { font-size: 0.7rem; }
+    .sla-gauge-legend { font-size: 0.68rem; gap: 4px 10px; }
+
+    /* انتخاب‌گر کاربر → static */
+    .user-picker-results {
+        position: static;
+        margin-top: 6px;
+        max-height: 220px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+    .user-picker-item { padding: 9px 12px; font-size: 0.85rem; }
+    .user-chip { font-size: 0.78rem; padding: 5px 10px; }
+
+    /* فرم‌ها */
+    .form-section { padding: 14px; border-radius: 10px; }
+    .form-section-title { font-size: 0.9rem; margin-bottom: 12px; }
+    .form-label { font-size: 0.78rem; }
+    .form-control, .form-select { font-size: 0.85rem; padding: 8px 11px; }
+    .btn-custom { padding: 9px 16px; font-size: 0.85rem; }
+
+    /* تایم‌لاین */
+    .timeline-item { padding-right: 36px; margin-bottom: 18px; }
+    .timeline-list::before { right: 11px; }
+    .timeline-item::before { right: 6px; width: 12px; height: 12px; }
+    .timeline-content { padding: 10px 12px; }
+    .timeline-type { font-size: 0.68rem; }
+    .timeline-summary { font-size: 0.82rem; }
+    .timeline-meta { font-size: 0.72rem; flex-direction: column; gap: 3px; }
+
+    /* بنر بایگانی */
+    .pkg-archive-banner { padding: 11px 13px; gap: 10px; flex-wrap: wrap; }
+    .pkg-archive-banner > i { font-size: 1.1rem; }
+    .pkg-archive-banner-body strong { font-size: 0.84rem; }
+    .pkg-archive-banner-body span { font-size: 0.72rem; }
+    .pkg-archive-banner .btn { width: 100%; margin-top: 4px; }
+
+    /* زنجیره */
+    .chain-focus { padding: 10px 12px; gap: 4px; }
+    .chain-focus-code { font-size: 0.92rem; }
+    .chain-focus-subject { font-size: 0.84rem; }
+    .chain-focus-meta { font-size: 0.74rem; gap: 6px 10px; }
+
+    /* مودال‌ها */
+    .modal-dialog { margin: 8px; }
+    .modal-body { padding: 14px; }
+    .modal-header, .modal-footer { padding: 11px 14px; }
+    .modal-title { font-size: 0.95rem; }
+    .modal-body .btn-check + label {
+        width: 100%;
+        text-align: center;
+        font-size: 0.82rem;
+        padding: 8px;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ۱۹. ریسپانسیو — موبایل خیلی کوچک (≤380px)
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 380px) {
+    .pkg-kpis { grid-template-columns: 1fr; }
+    .pkg-actions { grid-template-columns: 1fr; }
+    .pkg-title { font-size: 1rem; }
+    .step-circle { width: 30px; height: 30px; font-size: 0.72rem; }
+    .step-label { font-size: 0.58rem; }
+    .steps-nav .position-absolute { top: 18px !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ۲۰. پیش‌نمایش PDF (رندر با PDF.js روی canvas)
+   ═══════════════════════════════════════════════════════════════ */
+.pdf-host {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    max-height: 72vh;
+    overflow-y: auto;
+    padding: 12px;
+    background: #f4f6f9;
+    border: 1px solid #e3e8ee;
+    border-radius: 8px;
+}
+
+.pdf-page {
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 2px 10px rgba(15, 35, 60, 0.12);
+    line-height: 0;
+}
+
+.pdf-page canvas {
+    display: block;
+    border-radius: 6px;
+}
+
+.pdf-status {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    width: 100%;
+    min-height: 420px;
+    padding: 24px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ۲۲. مکاتبات موضوع — پیرو، پیگیری، رفع نقص، استعلام، پاسخ
+   ═══════════════════════════════════════════════════════════════ */
+.corr-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-lg);
+    padding: 14px 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+}
+
+.corr-toolbar-title {
+    font-weight: 800;
+    color: var(--gray-800);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.corr-toolbar-title i {
+    color: var(--primary);
+}
+
+.corr-toolbar-title small {
+    font-weight: 500;
+    font-size: 0.76rem;
+    color: var(--gray-500);
+}
+
+.corr-toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* ── آمار ── */
+.corr-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.corr-stat {
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    text-align: center;
+    border-top: 3px solid var(--gray-300);
+}
+
+.corr-stat.is-out { border-top-color: #2c8fb8; }
+.corr-stat.is-in { border-top-color: #38a169; }
+.corr-stat.is-open { border-top-color: #d69e2e; }
+.corr-stat.is-danger { border-top-color: #e53e3e; }
+
+.corr-stat-value {
+    display: block;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--gray-800);
+    line-height: 1.2;
+}
+
+.corr-stat-label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--gray-500);
+    margin-top: 2px;
+}
+
+/* ── فهرست مکاتبات ── */
+.corr-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.corr-item {
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    border-right: 4px solid var(--gray-300);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow-sm);
+    transition: var(--transition);
+}
+
+.corr-item:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+}
+
+.corr-item.kind-primary { border-right-color: #718096; }
+.corr-item.kind-followup { border-right-color: #2c8fb8; }
+.corr-item.kind-deficiency { border-right-color: #d69e2e; }
+.corr-item.kind-inquiry { border-right-color: var(--primary); }
+.corr-item.kind-inquiry_reply { border-right-color: #38a169; }
+.corr-item.kind-response { border-right-color: #2d3748; }
+.corr-item.kind-circular { border-right-color: #805ad5; }
+
+.corr-item.is-overdue {
+    background: #fffafa;
+    border-color: #feb2b2;
+}
+
+.corr-item-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.corr-item-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.corr-kind-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.corr-followup-no {
+    font-size: 0.7rem;
+    background: #ebf8ff;
+    color: #2c5282;
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.corr-subject {
+    font-weight: 700;
+    color: var(--gray-800);
+    font-size: 0.9rem;
+}
+
+.corr-item-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.corr-dir {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.66rem;
+}
+
+.corr-dir.is-out { background: #e6f4fa; color: #1b698b; }
+.corr-dir.is-in { background: #e9f7ef; color: #276749; }
+
+.corr-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 8px;
+    font-size: 0.76rem;
+    color: var(--gray-500);
+}
+
+.corr-item-meta i {
+    font-size: 0.7rem;
+    opacity: 0.75;
+}
+
+.corr-item-summary {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    color: var(--gray-600);
+    background: var(--gray-50);
+    border-radius: 6px;
+    padding: 7px 11px;
+    line-height: 1.75;
+}
+
+/* ── اسناد پیوست هر نامه ── */
+.corr-files {
+    margin-top: 9px;
+    padding: 8px 11px;
+    background: #f7fbfd;
+    border: 1px dashed var(--primary-border);
+    border-radius: 8px;
+}
+
+.corr-files-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: var(--primary-dark);
+    margin-bottom: 6px;
+}
+
+.corr-file-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.corr-file {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 4px 10px;
+    background: #fff;
+    border: 1px solid var(--primary-border);
+    border-radius: 999px;
+    font-size: 0.74rem;
+    color: #2d3748;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.corr-file:hover {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary-dark);
+}
+
+.corr-file i {
+    color: var(--primary);
+    font-size: 0.78rem;
+}
+
+.corr-file .cf-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 220px;
+    direction: ltr;
+    text-align: left;
+}
+
+.corr-file .cf-tag {
+    background: var(--warning-light);
+    border: 1px solid var(--warning-border);
+    color: var(--warning-dark);
+    border-radius: 999px;
+    padding: 0 6px;
+    font-size: 0.66rem;
+    font-weight: 600;
+}
+
+@media (max-width: 576px) {
+    .corr-file .cf-name { max-width: 130px; }
+}
+
+.corr-item-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+.corr-item-actions .btn {
+    font-size: 0.74rem;
+    padding: 3px 10px;
+}
+
+/* ── حالت خالی ── */
+.corr-empty {
+    text-align: center;
+    padding: 46px 20px;
+    background: #fff;
+    border: 1px dashed var(--gray-300);
+    border-radius: var(--radius-lg);
+    color: var(--gray-500);
+}
+
+.corr-empty i {
+    font-size: 2.6rem;
+    color: var(--gray-300);
+    margin-bottom: 12px;
+    display: block;
+}
+
+.corr-empty p {
+    margin: 4px 0;
+    font-size: 0.9rem;
+}
+
 @media (max-width: 640px) {
-    .pkg-header { padding: 18px; }
-    .pkg-header .pkg-title { font-size: 1.18rem; }
-    .pkg-kpis { grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); }
-    .sla-metrics { grid-template-columns: 1fr; }
-    .sla-gauge-legend { justify-content: flex-start; gap: 6px 14px; }
-    .pkg-actions .btn { flex: 1 1 auto; justify-content: center; }
+    .corr-toolbar { flex-direction: column; align-items: stretch; }
+    .corr-toolbar-actions .btn { flex: 1 1 auto; font-size: 0.74rem; }
+    .corr-item { padding: 10px 12px; }
+    .corr-subject { font-size: 0.84rem; }
+    .corr-item-meta { font-size: 0.7rem; gap: 3px 10px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ۲۲. ارجاع‌ها — تاریخ ارجاع، مهلت و تأخیر
+   ═══════════════════════════════════════════════════════════════ */
+.assign-summary-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding: 10px 16px;
+    background: #f7fafc;
+    border-bottom: 1px solid var(--primary-border);
+    font-size: 0.82rem;
+}
+
+.assign-summary-strip .asx-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #4a5568;
+}
+
+.assign-summary-strip .asx-item i {
+    color: var(--primary);
+    font-size: 0.8rem;
+}
+
+.assign-summary-strip .asx-item strong {
+    color: #1a202c;
+    font-weight: 700;
+}
+
+.assign-summary-strip .asx-item.is-open i { color: var(--info); }
+.assign-summary-strip .asx-item.is-done i { color: var(--success); }
+
+.assign-summary-strip .asx-item.is-late,
+.assign-summary-strip .asx-item.is-late i,
+.assign-summary-strip .asx-item.is-late strong {
+    color: var(--danger);
+}
+
+.asg-date {
+    color: #4a5568;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.asg-remain {
+    color: var(--info);
+    font-size: 0.72rem;
+}
+
+.asg-delay {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--warning-light);
+    border: 1px solid var(--warning-border);
+    color: var(--warning-dark);
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.asg-delay.is-live {
+    background: var(--danger-light);
+    border-color: var(--danger-border);
+    color: var(--danger-dark);
+}
+
+.asg-ontime {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--success-dark);
+    font-size: 0.76rem;
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .assign-summary-strip {
+        font-size: 0.76rem;
+        gap: 6px 12px;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ۲۱. دسترس‌پذیری — کاهش حرکت
+   ═══════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+    .step-active { animation: none; }
+    .pkg-kpi,
+    .pkg-code-action,
+    .sla-gauge-fill,
+    .info-card,
+    .btn-custom { transition: none; }
 }

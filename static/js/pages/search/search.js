@@ -1,4 +1,5 @@
-// اسکریپت صفحه: search/search.html
+// Sohrab/static/js/pages/search/search.js
+// جستجوی پیشرفته — استخراج‌شده از قالب (نسخه جدید با doc-summary-row)
 
     // ============================================================
     // ★ State
@@ -35,7 +36,7 @@
     })();
 
     function buildUrl(template, id) {
-        if (!template) return `/documents/view/${id}`;
+        if (!template) return `/work-package/${id}`;
         return template.replace(/\/0(\?|$)/, `/${id}$1`).replace(/\/0$/, `/${id}`);
     }
 
@@ -745,6 +746,7 @@
         const subject = record.subject || 'بدون موضوع';
         const docId = record.id || '';
 
+        // ---------- badge ها ----------
         let deadlineBadge = '';
         if (statusCode === 'in_progress' && record.days_left != null && record.days_left !== '') {
             const dl = Number(record.days_left);
@@ -763,24 +765,38 @@
             ? `<span class="doc-approval-badge"><i class="fa-solid fa-user-shield"></i> در انتظار تایید مدیریت</span>`
             : '';
 
-        const mainFields = [
-            ['date_letter_jalali', 'fa-calendar-day', 'تاریخ نامه', true],
-            ['automation_number', 'fa-barcode', 'شماره اتوماسیون', true],
-            ['contractor_letter_number', 'fa-envelope', 'شماره نامه پیمانکار', true],
-            ['contract_number', 'fa-file-contract', 'شماره قرارداد', true],
-            ['deadline_jalali', 'fa-hourglass-half', 'مهلت پاسخ', true, 'color:rgb(220,38,38);']
+        const statusBadge = record.status_title
+            ? `<span class="doc-status-badge"><i class="fa-solid fa-circle"></i> ${esc(record.status_title)}</span>`
+            : '';
+
+        // ---------- ★ خلاصه همیشه‌نمایان (۴ فیلد) ----------
+        const summaryFields = [
+            ['code_dfc',              'fa-hashtag',        'کد DFC',        true],
+            ['date_letter_jalali',    'fa-calendar-day',   'تاریخ نامه دریافتی',    true],
+            ['automation_number',     'fa-barcode',        'شماره نامه دریافتی',    true],
+            ['user_full_name',        'fa-user-tie',       'نام کارشناس',   false],
         ];
 
-        const mainFieldsHtml = mainFields.map(([key, icon, label, ltr, extraStyle = '']) => {
-            const val = record[key];
+        const summaryFieldsHtml = summaryFields.map(([key, icon, label, ltr]) => {
+            let val = record[key];
+            if (key === 'automation_number' && !val) {
+                val = record.contractor_letter_number;
+            }
             if (!val) return '';
-            const styleAttr = extraStyle ? ` style="${extraStyle}"` : '';
+
+            // ★ اگر فیلد «نام کارشناس» است و کارشناس همکار هم مقدار دارد، متن کوچک زیرش
+            let note = '';
+            if (key === 'user_full_name' && record.colleague) {
+                note = `<small class="field-note">کارشناس همکار</small>`;
+            }
+
             return `<div class="doc-field">
-                <span class="field-label"${styleAttr}><i class="fa-solid ${icon}"></i> ${label}</span>
-                <span class="field-value${ltr ? ' ltr' : ''}"${styleAttr}>${esc(val)}</span>
+                <span class="field-label"><i class="fa-solid ${icon}"></i> ${label}</span>
+                <span class="field-value${ltr ? ' ltr' : ''}">${esc(val)}${note}</span>
             </div>`;
         }).join('');
 
+        // ---------- فیلدهای expand (بدون DFC/تاریخ‌نامه/شماره‌نامه/کارشناس) ----------
         const expandFields1 = [
             [['contractor_name', 'contractor'], 'fa-building', 'پیمانکار'],
             [['area_title', 'area'], 'fa-location-dot', 'ناحیه'],
@@ -791,7 +807,10 @@
         const expandFields2 = [
             ['department_title', 'fa-sitemap', 'دپارتمان'],
             [['group_title', 'document_group'], 'fa-folder', 'گروه مدرک'],
-            [['subgroup_title', 'sub_group'], 'fa-diagram-project', 'زیرگروه']
+            [['subgroup_title', 'sub_group'], 'fa-diagram-project', 'زیرگروه'],
+            ['deadline_jalali', 'fa-hourglass-half', 'مهلت پاسخ', true],
+            ['contract_number', 'fa-file-contract', 'شماره قرارداد', true],
+            ['contractor_letter_number', 'fa-envelope', 'شماره نامه پیمانکار', true],
         ];
         const expandFields3 = [
             ['doc_response_status', 'fa-clipboard-check', 'وضعیت پاسخ مدرک', false, 'color:rgb(22,163,74); font-weight:700;'],
@@ -818,22 +837,19 @@
         const projectNameText = record.project_title || record.project_name;
         const projectName = projectNameText
             ? `<div class="doc-project">
-                   <div class="doc-project-content">
-                       <span class="doc-project-label">پروژه:</span>
-                       <span class="doc-project-name" title="${esc(projectNameText)}">${esc(projectNameText)}</span>
-                   </div>
-               </div>`
+                <div class="doc-project-content">
+                    <span class="doc-project-label">پروژه:</span>
+                    <span class="doc-project-name" title="${esc(projectNameText)}">${esc(projectNameText)}</span>
+                </div>
+            </div>`
             : '';
 
-        const statusBadge = record.status_title
-            ? `<span class="doc-status-badge"><i class="fa-solid fa-circle"></i> ${esc(record.status_title)}</span>`
-            : '';
-
+        // متا در expand: پیمانکار + زیرگروه (DFC و کاربر به خلاصه منتقل شدند)
         const metaParts = [
-            record.code_dfc ? `<span style="color:#16a34a;font-weight:700;"><i class="fa-solid fa-hashtag" style="color:#16a34a;"></i> DFC:${esc(record.code_dfc)}</span>` : '',
-            (record.contractor_name || record.contractor) ? `<span><i class="fa-solid fa-building"></i> ${esc(record.contractor_name || record.contractor)}</span>` : '',
-            record.user_full_name ? `<span><i class="fa-solid fa-user-tie"></i> ${esc(record.user_full_name)}</span>` : '',
-            (record.subgroup_title || record.sub_group) ? `<span><i class="fa-solid fa-diagram-project"></i> ${esc(record.subgroup_title || record.sub_group)}</span>` : ''
+            (record.contractor_name || record.contractor)
+                ? `<span><i class="fa-solid fa-building"></i> ${esc(record.contractor_name || record.contractor)}</span>` : '',
+            (record.subgroup_title || record.sub_group)
+                ? `<span><i class="fa-solid fa-diagram-project"></i> ${esc(record.subgroup_title || record.sub_group)}</span>` : ''
         ].filter(Boolean).join('');
 
         const viewUrl = buildUrl(URL_TEMPLATES.documentView, docId);
@@ -854,9 +870,9 @@
 
         return `
         <div class="document-card"
-             data-status="${esc(statusCode)}"
-             data-doc-id="${esc(docId)}"
-             style="--status-color:${esc(statusColor)};animation-delay:${delay}s;">
+            data-status="${esc(statusCode)}"
+            data-doc-id="${esc(docId)}"
+            style="--status-color:${esc(statusColor)};animation-delay:${delay}s;">
             <div class="doc-header">
                 <div class="doc-title-group">
                     <div class="doc-subject">
@@ -867,24 +883,28 @@
                 ${actionsHtml}
             </div>
 
+            <!-- ★ خلاصه همیشه‌نمایان: DFC / تاریخ نامه / شماره نامه / کارشناس + بج‌ها -->
+            <div class="doc-summary-row">
+                <div class="doc-body-row">${summaryFieldsHtml}</div>
+                <div class="doc-badges-row">
+                    ${statusBadge}
+                    ${approvalBadge}
+                    ${deadlineBadge}
+                </div>
+            </div>
+
+            <!-- ★ جزئیات (بعد از کلیک روی «جزئیات») -->
             <div class="doc-expand-content">
                 <div class="doc-expand-content-inner">
                     <div class="doc-details-summary">
                         ${projectName}
                         <div class="doc-meta">${metaParts}</div>
-                        <div class="doc-badges-row">
-                            ${statusBadge}
-                            ${approvalBadge}
-                            ${deadlineBadge}
-                        </div>
                     </div>
-                    <div class="doc-body-row">${mainFieldsHtml}</div>
                     <div class="doc-body-row">${expandFields1.map(buildField).join('')}</div>
                     <div class="doc-body-row">${expandFields2.map(buildField).join('')}</div>
                     <div class="doc-body-row">${expandFields3.map(buildField).join('')}</div>
                 </div>
             </div>
-
         </div>`;
     }
 

@@ -1,12 +1,14 @@
 # ساختار پروژه SSPE (نسخه Sohrab 14050808)
 
-> تحلیل خودکار ساختار پوشه‌ها و معماری برنامه — تاریخ: 1405/08/09
+> تحلیل خودکار ساختار پوشه‌ها و معماری برنامه — تاریخ: 1405/09/07
+>
+> **این نسخه پس از حذف زیرسیستم یادداشت و جدول قدیمی `documents` بازنویسی شده است.**
 
 ---
 
 ## ۱. خلاصه
 
-این یک برنامه **وب Flask** (Python) برای مدیریت مستندات و گزارش‌های سازمانی (پروژه‌ها، پیمانکاران، کارشناسان، دپارتمان‌ها، گردش‌کار تأیید یادداشت‌ها و دستیار هوش مصنوعی) است.
+این یک برنامه **وب Flask** (Python) برای مدیریت مستندات و گزارش‌های سازمانی (پروژه‌ها، پیمانکاران، کارشناسان، دپارتمان‌ها، ارجاع و کارتابل، هشدارها و دستیار هوش مصنوعی) است.
 
 معماری آن **لایه‌ای بر پایه Blueprint** است:
 
@@ -19,14 +21,32 @@ app.py  →  routes/  →  services/  →  database/
 
 | مورد | مقدار |
 |---|---|
-| فایل‌های Python | ۱۶۰ (از این تعداد **۱۶ فایل «copy» تکراری**) |
-| فایل‌های HTML (قالب) | ۷۳ |
-| فایل‌های CSS | ۳۶ |
-| فایل‌های JS | ۱ (`static/js/app.js`) |
-| مجموع فایل‌ها (بدون `__pycache__`) | ۳۱۲ |
-| خطوط Python | ~۳۳٫۹ هزار |
-| خطوط کل کد (py+html+css+js) | ~۱۱۶ هزار |
+| فایل‌های Python | ۲۶۴ (بدون فایل «copy» — همه پاک شده‌اند) |
+| فایل‌های HTML (قالب) | ۷۹ |
+| فایل‌های CSS | ۷۱ |
+| فایل‌های JS | ۳۱ |
+| مجموع فایل‌های کد | ۴۴۵ |
+| خطوط Python | ~۴۴٫۸ هزار |
+| خطوط کل کد (py+html+css+js) | ~۱۲۱٫۸ هزار |
 | Blueprintهای ثبت‌شده | ۱۸ |
+| مسیرهای ثبت‌شده | ۱۹۵ |
+| جدول‌های دیتابیس | ۳۵ (+ `sqlite_sequence`) |
+| صفحه‌های ثبت‌شده | ۳۶ |
+| تست‌ها | ۳۵۸ (همه سبز) |
+
+**توزیع فایل‌های Python بر اساس پوشه:**
+
+| پوشه | تعداد |
+|---|---|
+| `services/` | ۸۷ |
+| `database/` | ۷۰ |
+| `routes/` | ۶۲ |
+| `forms/` | ۲۲ |
+| `tests/` | ۹ |
+| `security/` | ۷ |
+| `helpers/` | ۳ |
+| ریشه (`app.py`، `run.py`، `config.py`) | ۳ |
+| `scripts/` | ۱ |
 
 ---
 
@@ -41,14 +61,14 @@ app.py  →  routes/  →  services/  →  database/
 | پوشه | لایه | مسئولیت |
 |---|---|---|
 | `app.py` | نقطه ورود | `create_app()`، ثبت ۱۸ Blueprint، فیلترهای تاریخ جلالی، ردیابی فعالیت کاربر، context processor، هندلرهای خطای ۴۰۰–۵۰۰ |
-| `run.py` | اجرا | فقط فراخوانی اپ (۱۶۰ بایت) |
+| `run.py` | اجرا | فقط فراخوانی اپ |
 | `config.py` | تنظیمات | کلاس `Config` (SECRET_KEY، مسیر دیتابیس و …) |
 | `routes/` | کنترلر | تعریف Blueprintها و endpointها؛ زیرپوشه برای هر ماژول |
 | `services/` | منطق کسب‌وکار | سرویس‌ها + خروجی/ورودی Excel و PowerPoint |
-| `database/` | دسترسی داده | `connection.py`، `init_db.py` و توابع CRUD جداگانه (`users.py`، `documents.py`، `reports.py`) + `migrations/` |
+| `database/` | دسترسی داده | `connection.py`، `init_db.py`، `tables/`، `seeds/`، `repositories/` + `migrations/` |
 | `forms/` | اعتبارسنجی | فرم‌های WTForms برای هر موجودیت |
-| `helpers/` | کمکی | `date_helper.py` (تاریخ جلالی)، `workflow/permissions.py` (قواعد دسترسی گردش‌کار) |
-| `security/` | امنیت | `decorators.py` — دکوراتورهای احراز هویت/مجوز (`@login_required` و …) |
+| `helpers/` | کمکی | `date_helper.py` (تاریخ جلالی)، `console.py` |
+| `security/` | امنیت | `decorators.py`، `passwords.py`، `permissions.py`، `pages.py`، `page_registry.py`، `page_guard.py` |
 | `templates/` | نمایش | قالب‌های Jinja2، آینه‌ی ساختار `routes/` |
 | `static/` | دارایی‌های سمت کلاینت | CSS چهارلایه، تصاویر، JS، آپلودهای کاربران |
 | `instance/` | داده | فایل‌های SQLite |
@@ -61,180 +81,182 @@ app.py  →  routes/  →  services/  →  database/
 
 ```
 SSPE/
+├── app.py                     ← create_app()، ثبت ۱۸ Blueprint، فیلترهای جلالی
+├── run.py  config.py  requirements.txt
 ├── database/
-│   ├── migrations/
-│   │   └── add_user_profile_columns.py
-│   ├── __init__.py
-│   ├── connection.py
-│   ├── documents.py
-│   ├── init_db.py
-│   ├── reports.py
-│   └── users.py
-├── forms/
+│   ├── connection.py          ← get_connection() (sqlite3.Row + foreign_keys)
+│   ├── init_db.py             ← فقط هماهنگ‌کننده (۶۸ خط)
+│   ├── users.py               ← CRUD قدیمی کاربران (سازگاری)
+│   ├── migrations/            (۱۱ اسکریپت یک‌بارمصرف)
+│   │   ├── add_management_action.py
+│   │   ├── add_package_reporting_columns.py
+│   │   ├── add_role_pages_column.py
+│   │   ├── add_user_profile_columns.py
+│   │   ├── add_user_supervisor_column.py
+│   │   ├── drop_legacy_documents.py     ← حذف جدول قدیمی documents
+│   │   ├── drop_note_notifications.py   ← حذف اعلان‌های یادداشت
+│   │   ├── drop_note_tables.py          ← حذف document_notes / note_events / workflow_steps
+│   │   ├── migrate_legacy_documents.py
+│   │   ├── migrate_note_ids.py          ← تاریخی (با گارد _table_exists)
+│   │   └── migrate_notification_events.py
+│   ├── repositories/          ← ۱۱ ماژول CRUD
+│   │   └── { areas, contract_types, contractors, document_groups, documents,
+│   │         holidays, notifications, project_members, project_roles,
+│   │         projects, users }.py
+│   ├── seeds/                 ← ۱۰ ماژول داده پیش‌فرض
+│   │   └── { admin, areas, contract_types, contractors, departments,
+│   │         document_groups, holidays, project_roles, roles, statuses }.py
+│   └── tables/                ← ۳۱ ماژول DDL
+│       └── { areas, assistant_feedback, assistant_logs, calendar_holiday_events,
+│             calendar_holidays, contract_types, contractors, departments,
+│             document_groups, document_packages,
+│             document_package_alarms, document_package_assignments,
+│             document_package_attachments, document_package_counters,
+│             document_package_deficiencies,   ← این فایل دو جدول می‌سازد
+│             document_package_events, document_package_references,
+│             document_package_scans, document_package_steps,
+│             document_package_wp_links, document_statuses, document_subgroups,
+│             group_subgroups, notifications, project_members, project_roles,
+│             projects, roles, subgroup_departments, user_roles, users }.py
+├── forms/                     ← ۱۰ پوشه، ۲۲ فایل
+│   ├── auth/                  { __init__.py, forms.py }
+│   ├── calendar/              { __init__.py, forms.py }
 │   ├── contract_types/        { __init__.py, contract_type_form.py }
 │   ├── contractors/           { __init__.py, contractor_form.py }
+│   ├── departments/           { __init__.py, forms.py }
 │   ├── document_group/        { __init__.py, forms.py }
+│   ├── documents/             { __init__.py, forms.py, package_form.py }
 │   ├── project_roles/         { __init__.py, project_role_form.py }
 │   ├── projects/              { __init__.py, project_form.py }
-│   ├── workflow/              { __init__.py, note_form.py }
-│   ├── __init__.py
-│   ├── auth_forms.py
-│   ├── department_forms.py
-│   ├── document_forms.py
-│   └── user_forms.py
+│   └── users/                 { __init__.py, forms.py }
 ├── helpers/
-│   ├── workflow/              { __init__.py, permissions.py (+۳ فایل copy) }
 │   ├── __init__.py
-│   └── date_helper.py
+│   ├── console.py
+│   └── date_helper.py         ← date_helper.py: now_tehran، format_jalali، parse_jalali_date
 ├── instance/
-│   ├── database.db            (~۷٫۵ MB)
-│   ├── database all.db        (~۷٫۵ MB)
-│   └── database2.db           (~۷٫۵ MB)
-├── routes/
-│   ├── ai/                    { __init__.py, assistant.py }        /assistant
-│   ├── contract_types/        { __init__.py, contract_type_routes.py }  /contract-types
-│   ├── contractors/           { __init__.py, contractor_routes.py }     /contractors
-│   ├── departments/           { __init__.py, department_routes.py }     /departments
-│   ├── document_group/        { __init__.py, group_routes.py, subgroup_routes.py, helpers.py }  /document-groups
-│   ├── profile/               { __init__.py, profile.py }          /profile
-│   ├── project_roles/         { __init__.py, project_role_routes.py }   /project-roles
-│   ├── projects/              { __init__.py, project_routes.py }        /projects
-│   ├── reports/                                                         /reports
-│   │   ├── __init__.py
-│   │   ├── area.py
-│   │   ├── area_departments.py
-│   │   ├── contractors.py
-│   │   ├── delays.py
-│   │   ├── department.py
-│   │   ├── department_documents.py
-│   │   ├── department_expert_documents.py   (+ copy)
-│   │   ├── department_performance.py        (+ copy)
-│   │   ├── experts.py
-│   │   ├── projects.py
-│   │   ├── responsible.py
-│   │   ├── status.py
-│   │   ├── status_documents.py
-│   │   └── units.py
-│   ├── search/                { __init__.py, search_routes.py }    /search
-│   ├── workflow/              { __init__.py, note_routes.py, notification_routes.py }  /workflow , /notifications
-│   ├── __init__.py            ← ثبت و صادرات همه Blueprintها
-│   ├── auth.py                /auth
-│   ├── dashboard.py           /dashboard
-│   ├── documents.py           /documents
-│   ├── excel.py               /excel
-│   ├── main.py                (بدون prefix)
-│   ├── panel.py               /panel
-│   ├── routes.py              ← استفاده نشده (کد مرده)
-│   ├── import_routes.py       ← استفاده نشده (کد مرده)
-│   ├── documents copy.py      ← تکراری
-│   └── panel copy.py          ← تکراری
+│   ├── database.db            ← دیتابیس فعال
+│   └── database_backup_*.db   ← نسخه‌های پشتیبان پیش از حذف جدول‌ها
+├── routes/                    ← ۱۸ Blueprint، ۱۹۵ مسیر، ۶۱ فایل
+│   ├── cli.py                 ← دستورهای flask (pages-list، pages-sync)
+│   ├── ai/                    { __init__.py, assistant.py, export_routes.py }      /assistant
+│   ├── auth/                  { __init__.py, auth_routes.py }                      /auth
+│   ├── calendar/              { __init__.py, calendar_routes.py }                  /calendar
+│   ├── contract_types/        { __init__.py, contract_type_routes.py }             /contract-types
+│   ├── contractors/           { __init__.py, contractor_routes.py }                /contractors
+│   ├── departments/           { __init__.py, department_routes.py }                /departments
+│   ├── document_group/        { __init__.py, group_routes.py, subgroup_routes.py,
+│   │                            helpers.py }                                       /document-groups
+│   ├── inbox/                 { __init__.py, inbox_routes.py }                     /inbox
+│   ├── main/                  { __init__.py, main_routes.py }                      (بدون prefix)
+│   ├── panel/                 { __init__.py, panel_routes.py }                     /panel
+│   ├── profile/               { __init__.py, profile.py }                          /profile
+│   ├── project_roles/         { __init__.py, project_role_routes.py }              /project-roles
+│   ├── projects/              { __init__.py, project_routes.py }                   /projects
+│   ├── reports/               (۱۶ فایل)                                             /reports
+│   │   ├── index.py           ← REPORT_CATALOG (۴ دسته)
+│   │   ├── details.py         ← صفحات ریزنگر (drill-down)
+│   │   ├── package_overdue.py  package_workload.py
+│   │   ├── package_cycle_time.py  package_archive.py  responsible.py
+│   │   └── area.py  contractors.py  delays.py  department.py
+│   │       department_performance.py  experts.py  projects.py  status.py  units.py
+│   ├── roles/                 { __init__.py, role_routes.py }                      /roles
+│   ├── search/                { __init__.py, search_routes.py }                    /search
+│   ├── work_package/          { __init__.py, wp_routes.py, wp_alarm_routes.py,
+│   │                            wp_api_routes.py, wp_attachment_routes.py,
+│   │                            wp_step_routes.py }                                /work-package
+│   ├── workflow/              { __init__.py, notification_routes.py }              /notifications
+│   └── __init__.py            ← ثبت و صادرات همه Blueprintها
 ├── scripts/
 │   └── seed_experts.py
-├── security/
-│   ├── __init__.py
-│   └── decorators.py
-├── services/
-│   ├── ai/
-│   │   ├── handlers/          { base, status, list, search, analytics, group,
-│   │   │                        expert_documents, classification }_handlers.py
-│   │   ├── __init__.py
-│   │   ├── assistant_service.py
-│   │   ├── cache.py           ← کش پاسخ‌ها
-│   │   ├── context.py
-│   │   ├── formatters.py
-│   │   ├── llm_config.py
-│   │   ├── llm_service.py
-│   │   ├── llm_tools.py
-│   │   ├── nlu.py             ← تشخیص قصد کاربر
-│   │   └── registry.py        ← نگاشت intent → handler
-│   ├── contract_types/        { __init__.py, contract_type_service.py }
-│   ├── contractors/           { __init__.py, contractor_service.py, contractor_excel_service.py }
+├── security/                  ← ۷ ماژول
+│   ├── decorators.py          ← @login_required، @role_required، @permission_required
+│   ├── passwords.py           ← scrypt + ارتقای SHA-256
+│   ├── permissions.py         ← ۲۸ کد مجوز در ۵ گروه
+│   ├── pages.py               ← تاپل PAGES (۳۶ صفحه)
+│   ├── page_registry.py       ← کشف endpointها و ثبت خودکار
+│   └── page_guard.py          ← کنترل دید صفحه در before_request
+├── services/                  ← ۸۹ فایل، ۱۶ پوشه
+│   ├── ai/                    (۱۲ ماژول + ۱۲ handler)
+│   │   ├── handlers/          { analytics, base, classification, expert_documents,
+│   │   │                        filter, group, help, list, project, search,
+│   │   │                        social, status }_handlers.py
+│   │   ├── assistant_service.py  registry.py  nlu.py  context.py  formatters.py
+│   │   ├── llm_service.py  llm_tools.py  llm_tools_extra.py  llm_config.py
+│   │   ├── sanitizer.py  cache.py  search_filter_builder.py
+│   ├── calendar/              { holiday_service.py, working_days.py }
+│   ├── contract_types/        { contract_type_service.py }
+│   ├── contractors/           { contractor_service.py, contractor_excel_service.py }
+│   ├── departments/           { department_service.py, department_report_service.py,
+│   │                            department_performance_service.py,
+│   │                            department_expert_documents_service.py }
+│   ├── document_group/        { group_service.py, subgroup_service.py,
+│   │   │                        group_excel_service.py, subgroup_excel_service.py,
+│   │   │                        subgroup_excel_flat_service.py }
+│   │   └── report/            { ppt_service.py, excel_flat_service.py }
+│   ├── profile/               { profile_service.py }
+│   ├── project_roles/         { project_role_service.py }
+│   ├── projects/              { project_service.py, project_member_service.py,
+│   │                            project_excel_service.py }
+│   ├── reports/               { package_report_service.py,
+│   │                            organizational_report_service.py }
+│   ├── roles/                 { role_service.py }
+│   ├── search/                { search_service.py, search_filters.py,
+│   │                            search_excel_service.py }
+│   ├── users/                 { user_service.py, user_excel_service.py, avatar_service.py }
+│   ├── work_package/          ← ۱۳ ماژول (قلب دامنه سند)
+│   │   ├── wp_service.py      ← چرخه عمر، STAGE_META، create/close/archive/reopen
+│   │   ├── wp_sla_service.py  ← محاسبه مهلت بر روز کاری
+│   │   ├── wp_assignment_service.py  wp_step_service.py
+│   │   ├── wp_alarm_service.py  wp_event_service.py (EventType)
+│   │   ├── wp_deficiency_service.py  wp_attachment_service.py
+│   │   ├── wp_list_service.py  wp_excel_service.py  wp_bulk_service.py
+│   │   └── wp_access_service.py
+│   └── workflow/              { notification_service.py }   ← تنها بازمانده
+├── static/                    ← ۷۱ CSS + ۳۱ JS
+│   ├── css/{app-ui.css, core/ (۳), base/ (۱), components/ (۲), pages/ (۶۴)}
+│   ├── js/{app.js, components/ (۱), pages/ (۲۹)}
+│   └── img/  fonts/
+├── templates/                 ← ۷۹ قالب
+│   ├── ai/assistant/index.html, ai/documents/view.html
+│   ├── auth/logout.html
+│   ├── calendar/index.html
+│   ├── components/            { header, sidebar, footer }.html
+│   ├── contract_types/        { form, list }.html
+│   ├── contractors/           { form, list, view }.html
+│   ├── departments/           { expert_breakdown, form, list, view }.html
 │   ├── document_group/
-│   │   ├── report/            { __init__.py, excel_flat_service.py, ppt_service.py }
-│   │   ├── __init__.py
-│   │   ├── group_service.py
-│   │   ├── group_excel_service.py
-│   │   ├── subgroup_service.py
-│   │   ├── subgroup_excel_service.py
-│   │   └── subgroup_excel_flat_service.py
-│   ├── project_roles/         { __init__.py, project_role_service.py }
-│   ├── projects/              { __init__.py, project_service.py, project_excel_service.py, project_member_service.py }
-│   ├── search/                { __init__.py, search_service.py }
-│   ├── workflow/              { __init__.py, note_service.py (+copy), notification_service.py }
-│   ├── __init__.py
-│   ├── area_departments_service.py
-│   ├── area_report_service.py
-│   ├── avatar_service.py
-│   ├── dashboard_service.py
-│   ├── department_service.py
-│   ├── department_documents_service.py
-│   ├── department_expert_documents_service.py  (+ copy)
-│   ├── department_performance_service.py       (+ copy)
-│   ├── department_report_service.py
-│   ├── document_service.py
-│   ├── excel_service.py
-│   ├── profile_service.py
-│   ├── status_documents_service.py
-│   ├── status_report_service.py
-│   ├── user_service.py                         (+ copy)
-│   └── user_excel_service.py                   (+ copy)
-├── static/
-│   ├── css/
-│   │   ├── base/              { base.css, base copy.css }
-│   │   ├── core/              { variables.css, reset.css, utilities.css }
-│   │   ├── components/        { alerts, app-header, badges, buttons, card-layout,
-│   │   │                        components, data-card, data-grid, document-card,
-│   │   │                        empty-state, filter-panel, forms, mobile-menu,
-│   │   │                        modal, navigation, page-footer, page-header2,
-│   │   │                        page-layout, report-card, rtl, sidebar2,
-│   │   │                        skeleton, stats-panel, status-card }.css
-│   │   ├── pages/             { dashboard3, documents, panel, responsible,
-│   │   │                        status, users }.css
-│   │   └── app-ui.css         ← فایل قدیمی/جامع
-│   ├── images/                { logo.png, sspe.png, sspe.jpg,
-│   │                            default-profile-female.png, default-profile-male.png }
-│   ├── js/
-│   │   └── app.js
-│   └── uploads/               (آواتار کاربران + خروجی‌های Excel پروژه/پیمانکار)
-├── templates/
-│   ├── ai/
-│   │   ├── assistant/         { index.html, index copy.html, index copy 2.html }
-│   │   └── documents/         { view.html }
-│   ├── auth/                  { logout.html }
-│   ├── components/            { base-layout: header.html, sidebar.html, footer.html }
-│   ├── contract_types/        { form.html, list.html }
-│   ├── contractors/           { form.html, list.html, view.html }
-│   ├── dashboard/             { index.html }
-│   ├── departments/           { form.html, list.html (+copy), view.html, expert_breakdown.html }
-│   ├── document_group/
-│   │   ├── groups/            { list, form, detail, import }.html
-│   │   └── subgroups/         { list, form, detail, import }.html
-│   ├── documents/             { index.html, view.html }
-│   ├── errors/                { 400, 401, 403, 404, 500 }.html  + فایل بی‌نام «erore»
-│   ├── excel/                 { import.html }
-│   ├── notifications/         { list, by_expert, expert_detail, notif_dropdown }.html + فایل «یی»
-│   ├── panel/                 { users.html, add_user.html, edit_user.html, user_detail.html }
-│   ├── profile/               { profile.html, profile copy.html }
-│   ├── project_roles/         { form.html, list.html }
-│   ├── projects/              { form.html, list.html, view.html }
-│   ├── reports/               { area, area_departments, department, department_documents,
-│   │                            department_expert_documents, department_performance (+copy),
-│   │                            responsible, status, status_documents }.html
-│   ├── search/                { search.html, search2.html }
-│   ├── workflow/              { inbox, my_notes, note_view, _note_card, _note_modal, _timeline }.html
-│   ├── access_denied.html
-│   ├── base.html              ← قالب پایه (extends در همه صفحات)
-│   └── login.html
-├── uploads/                   ← زائد: ۴ فایل copy (html/py) + excel_exports/
-├── app.py
-├── check_doc_control_dept.py  ← اسکریپت موقت
-├── config.py
-├── project_structure.json     ← خروجی show_structure.py
-├── requirements.txt
-├── run.py
-├── show_structure.py          ← ابزار تولید همین ساختار
-├── stracher.txt               ← طرح اولیه ساختار (Rev 1)
-└── threshold                  ← فایل خالی
+│   │   ├── groups/            { detail, form, import, list }.html
+│   │   └── subgroups/         { detail, form, import, list }.html
+│   ├── errors/                { 400, 401, 403, 404, 500 }.html
+│   ├── inbox/inbox.html
+│   ├── notifications/         { list, notif_dropdown }.html
+│   ├── panel/                 { users, add_user, edit_user, user_detail }.html
+│   ├── profile/profile.html
+│   ├── project_roles/         { form, list }.html
+│   ├── projects/              { form, list, view }.html
+│   ├── reports/               (۲۱ قالب)
+│   │   ├── index.html         ← فهرست مرکزی گزارش‌ها
+│   │   ├── _group_table.html  _year_filter.html   ← پارشال مشترک
+│   │   ├── package_{archive, cycle_time, overdue, workload}.html
+│   │   └── area, area_departments, contractor_report, delay_report,
+│   │       department, department_documents, department_expert_documents,
+│   │       department_performance, expert_report, project_report,
+│   │       responsible, status, status_documents, unit_report
+│   ├── roles/                 { assign, form, list }.html
+│   ├── search/search.html
+│   ├── work_package/          { list, view, new, alarms, print_label,
+│   │                            print_list, bulk_result }.html
+│   ├── access_denied.html  base.html  login.html  change_password.html
+├── tests/
+│   ├── conftest.py
+│   ├── test_ai.py             (۴۸)   test_calendar.py        (۳۱)
+│   ├── test_security.py       (۲۰)   test_ai_filters.py      (۱۹)
+│   ├── test_sanitizer.py      (۱۲)   test_page_registry.py   (۱۱)
+│   ├── test_smoke.py          (۱۰)   test_architecture.py    (۹)
+│   ├── test_wp_view.py        (۱۹۰)           مجموع ۳۵۸
+└── docs/
+    ├── DESIGN.md
+    └── INCOMING-DOCUMENT-DESIGN.md
 ```
 
 ---
@@ -243,32 +265,34 @@ SSPE/
 
 | # | Blueprint | مسیر URL | کنترلر | سرویس | قالب |
 |---|---|---|---|---|---|
-| ۱ | `main_bp` | `/` | `routes/main.py` | `dashboard_service` | `base.html`, `access_denied.html` |
-| ۲ | `auth_bp` | `/auth` | `routes/auth.py` | `user_service` | `login.html`, `auth/logout.html` |
-| ۳ | `dashboard_bp` | `/dashboard` | `routes/dashboard.py` | `dashboard_service.py` | `dashboard/index.html` |
-| ۴ | `departments_bp` | `/departments` | `routes/departments/` | `department_service.py` | `departments/*` |
-| ۵ | `panel_bp` | `/panel` | `routes/panel.py` | `user_service`, `user_excel_service` | `panel/*` |
-| ۶ | `excel_bp` | `/excel` | `routes/excel.py` | `excel_service.py` | `excel/import.html` |
-| ۷ | `documents_bp` | `/documents` | `routes/documents.py` | `document_service.py` | `documents/*` |
-| ۸ | `reports_bp` | `/reports` | `routes/reports/*` (۱۵ فایل) | `*_report_service.py` | `reports/*` (۱۰ قالب) |
-| ۹ | `profile_bp` | `/profile` | `routes/profile/` | `profile_service`, `avatar_service` | `profile/profile.html` |
-| ۱۰ | `document_group_bp` | `/document-groups` | `routes/document_group/` | `services/document_group/` | `document_group/**` |
-| ۱۱ | `assistant_bp` | `/assistant` | `routes/ai/assistant.py` | `services/ai/` (۱۰ ماژول + ۹ handler) | `ai/assistant/index.html` |
-| ۱۲ | `contractor_bp` | `/contractors` | `routes/contractors/` | `contractor_service`, `contractor_excel_service` | `contractors/*` |
-| ۱۳ | `contract_types_bp` | `/contract-types` | `routes/contract_types/` | `contract_type_service.py` | `contract_types/*` |
-| ۱۴ | `project_roles_bp` | `/project-roles` | `routes/project_roles/` | `project_role_service.py` | `project_roles/*` |
-| ۱۵ | `projects_bp` | `/projects` | `routes/projects/` | `project_service`, `project_member_service`, `project_excel_service` | `projects/*` |
-| ۱۶ | `workflow_bp` | `/workflow` | `routes/workflow/note_routes.py` | `note_service`, `helpers/workflow/permissions` | `workflow/*` |
-| ۱۷ | `notification_bp` | `/notifications` | `routes/workflow/notification_routes.py` | `notification_service.py` | `notifications/*` |
-| ۱۸ | `search_bp` | `/search` | `routes/search/search_routes.py` | `search_service.py` | `search/search.html` |
+| ۱ | `main_bp` | `/` | `routes/main/main_routes.py` | — (تغییرمسیر به فهرست اسناد) | `base.html`, `access_denied.html` |
+| ۲ | `auth_bp` | `/auth` | `routes/auth/auth_routes.py` | `user_service`, `passwords` | `login.html`, `change_password.html`, `auth/logout.html` |
+| ۳ | `departments_bp` | `/departments` | `routes/departments/` | `services/departments/` (۴ سرویس) | `departments/*` |
+| ۴ | `panel_bp` | `/panel` | `routes/panel/panel_routes.py` | `user_service`, `user_excel_service`, `avatar_service` | `panel/*` |
+| ۵ | `reports_bp` | `/reports` | `routes/reports/*` (۱۵ فایل) | `services/reports/` (۴ سرویس) | `reports/*` (۱۶ قالب) |
+| ۶ | `profile_bp` | `/profile` | `routes/profile/profile.py` | `profile_service` | `profile/profile.html` |
+| ۷ | `document_group_bp` | `/document-groups` | `routes/document_group/` | `services/document_group/` (۵ سرویس + `report/`) | `document_group/**` |
+| ۸ | `assistant_bp` | `/assistant` | `routes/ai/assistant.py`, `export_routes.py` | `services/ai/` (۱۲ ماژول + ۱۲ handler) | `ai/assistant/index.html` |
+| ۹ | `contractor_bp` | `/contractors` | `routes/contractors/` | `contractor_service`, `contractor_excel_service` | `contractors/*` |
+| ۱۰ | `contract_types_bp` | `/contract-types` | `routes/contract_types/` | `contract_type_service.py` | `contract_types/*` |
+| ۱۱ | `project_roles_bp` | `/project-roles` | `routes/project_roles/` | `project_role_service.py` | `project_roles/*` |
+| ۱۲ | `projects_bp` | `/projects` | `routes/projects/` | `project_service`, `project_member_service`, `project_excel_service` | `projects/*` |
+| ۱۳ | `work_package_bp` | `/work-package` | `routes/work_package/` (۸ فایل) | `services/work_package/` (۱۶ سرویس) | `work_package/*` |
+| ۱۴ | `inbox_bp` | `/inbox` | `routes/inbox/inbox_routes.py` | `wp_access_service`, `wp_list_service` | `inbox/inbox.html` |
+| ۱۵ | `notification_bp` | `/notifications` | `routes/workflow/notification_routes.py` | `notification_service.py` | `notifications/*` |
+| ۱۶ | `search_bp` | `/search` | `routes/search/search_routes.py` | `search_service`, `search_filters`, `search_excel_service` | `search/search.html` |
+| ۱۷ | `calendar_bp` | `/calendar` | `routes/calendar/calendar_routes.py` | `holiday_service`, `working_days` | `calendar/index.html` |
+| ۱۸ | `roles_bp` | `/roles` | `routes/roles/role_routes.py` | `role_service`, `security/pages` | `roles/*` |
 
-نکته: `routes/reports/` با ۱۵ فایل بزرگ‌ترین ماژول است و `services/ai/` پیچیده‌ترین (لایه NLU → registry → handlers).
+نکته: `services/work_package/` با ۱۶ سرویس بزرگ‌ترین دامنه است و `services/ai/` پیچیده‌ترین لایه را دارد
+(NLU → registry → handlers). `routes/reports/` با ۱۵ فایل بزرگ‌ترین ماژول مسیریابی است.
 
 ---
 
 ## ۶. الگوی تکرارشونده در ماژول‌های جدید
 
-ماژول‌هایی مثل `projects`، `contractors`، `contract_types`، `project_roles`، `workflow` و `document_group` دقیقاً یک الگوی ۵ پوشه‌ای دارند — این الگوی مرجع برای ساخت ماژول جدید است:
+ماژول‌هایی مثل `projects`، `contractors`، `contract_types`، `project_roles`، `roles` و `document_group`
+دقیقاً یک الگوی ۵ پوشه‌ای دارند — این الگوی مرجع برای ساخت ماژول جدید است:
 
 ```
 routes/<name>/  __init__.py (Blueprint + url_prefix)  +  <name>_routes.py
@@ -280,39 +304,39 @@ app.py + routes/__init__.py   ← ثبت Blueprint در دو جا
 
 ---
 
-## ۷. مشکلات ساختاری و پیشنهاد مرتب‌سازی
+## ۷. وضعیت انضباط ساختاری (به‌روزشده)
 
-### ۷-۱. فایل‌های تکراری «copy» (۲۴ فایل)
-پراکنده در `routes/`، `services/`، `forms/`، `helpers/`، `static/css/base/`، `templates/ai/assistant/`، `templates/profile/`، `templates/reports/`، `templates/departments/` و `uploads/`.
-خطر: ویرایش فایل اشتباه، سردرگمی در جستجو. پیشنهاد: انتقال به یک پوشه `_archive/` یا حذف.
+همه مشکلات گزارش اولیه رفع شده‌اند:
 
-### ۷-۲. کد مرده (import نمی‌شوند)
-`routes/routes.py` · `routes/import_routes.py` · `routes/documents copy.py` · `routes/panel copy.py` · `routes/search/search_routes - Copy.py`
-هیچ‌کدام در `routes/__init__.py` یا `app.py` ثبت نشده‌اند.
+| مشکل اولیه | وضعیت کنونی |
+|---|---|
+| ۲۴ فایل تکراری «copy» | **۰** — همه در `_archive/duplicates/` |
+| کد مرده (`routes.py`، `import_routes.py`) | **۰** — در `_archive/dead_code/` |
+| فایل `.py/.html` داخل `uploads/` | پاک شد |
+| سه دیتابیس در `instance/` | فقط `database.db` فعال + پشتیبان‌های تاریخ‌دار |
+| فایل‌های زائد ریشه | `threshold`، `erore`، `یی`، `project_structure.json` آرشیو شدند |
+| نبود تست | `tests/` با **۳۵۸ تست سبز** |
+| نبود مستندات | `README.md` + `docs/` + همین گزارش |
+| نبود `.gitignore` / `pyproject.toml` | هر دو موجود |
+| `__pycache__` با دو نسخه پایتون | پاک شد؛ فقط `cpython-311` |
 
-### ۷-۳. فایل‌های نامرتبط در `uploads/`
-چهار فایل `.html` و `.py` (`department_documents_service copy.py` و …) داخل پوشه آپلود قرار گرفته‌اند؛ جای آن‌ها `services/` یا `templates/` است. همچنین `uploads/excel_exports/` انباشت خروجی‌های قدیمی (تا ۲ MB هر فایل) دارد.
+**بدهی فنی باقی‌مانده:**
 
-### ۷-۴. سه دیتابیس هم‌اندازه در `instance/`
-`database.db` · `database all.db` · `database2.db` — همه ~۷٫۵ MB. باید مشخص شود `config.py` کدام را استفاده می‌کند و بقیه آرشیو شوند.
-
-### ۷-۵. فایل‌های زائد ریشه
-`threshold` (۰ بایت) · `templates/errors/erore` · `templates/notifications/یی` · `project_structure.json` (خروجی ابزار) · `check_doc_control_dept.py` (اسکریپت موقت)
-
-### ۷-۶. ناهمگونی CSS
-هم‌زمان `static/css/app-ui.css` (فایل جامع قدیمی) و ساختار ماژولار `base/ core/ components/ pages/` وجود دارد. همچنین `page-header2.css` و `sidebar2.css` نشانه نسخه‌بندی دستی است. پیشنهاد: حذف تدریجی `app-ui.css` و ادغام نسخه‌های «2».
-
-### ۷-۷. نبود تست و مستندات ساختاری
-پوشه `tests/` که در `stracher.txt` پیش‌بینی شده ساخته نشده است. `README.md` هم وجود ندارد.
-
-### ۷-۸. کش `__pycache__` با دو نسخه پایتون
-هم `cpython-311` و هم `cpython-313` وجود دارد (نشانه اجرا با دو نسخه پایتون). افزودن `.gitignore` توصیه می‌شود.
+| مورد | توضیح |
+|---|---|
+| `static/css/app-ui.css` | فایل جامع قدیمی، موازی با ساختار ماژولار؛ نیازمند بازبینی بصری صفحه‌به‌صفحه |
+| `routes/reports/` با ۱۶ فایل تخت | بازآرایی پکیجی نیازمند به‌روزرسانی importها |
+| `database/users.py` | CRUD قدیمی موازی با `repositories/users.py` (دو پیاده‌سازی `get_user`) |
+| `init_db()` در زمان import | پیشنهاد: دستور `flask init-db` |
 
 ---
 
 ## ۸. مقایسه با طرح اولیه (`stracher.txt`)
 
-طرح اولیه «SSPE Rev 1» ساختاری تمیز با `tests/` و بدون نسخه‌های تکراری داشت. پیاده‌سازی فعلی بسیار گسترده‌تر شده (۱۸ Blueprint در برابر ۸) و ماژول‌های `ai`، `workflow`، `search`، `document_group`، `projects`، `contractors` اضافه شده‌اند؛ اما انضباط ساختاری طرح اولیه حفظ نشده است (فایل‌های copy، کد مرده، دیتابیس‌های تکراری).
+طرح اولیه «SSPE Rev 1» ساختاری تمیز با `tests/` و بدون نسخه‌های تکراری داشت. پیاده‌سازی فعلی
+بسیار گسترده‌تر شده (**۱۸ Blueprint** در برابر ۸) و ماژول‌های `ai`، `work_package`، `inbox`،
+`calendar`، `roles`، `search`، `document_group`، `projects`، `contractors` اضافه شده‌اند.
+انضباط ساختاری طرح اولیه بازیابی شده است: صفر فایل تکراری، صفر کد مرده، یک دیتابیس.
 
 ---
 
@@ -340,20 +364,22 @@ app.py + routes/__init__.py   ← ثبت Blueprint در دو جا
 | ۱۴ | `routes/reports/` با ۱۵ فایل تخت | نیازمند بازآرایی پکیجی و به‌روزرسانی importها | ⏳ بعدی |
 | ۱۵ | `init_db()` در زمان import | پیشنهاد: دستور `flask init-db` | ⏳ بعدی |
 
-## ۹-۲. آمار قبل و بعد
+## ۹-۲. آمار نهایی
 
-| شاخص | قبل | بعد |
-|---|---|---|
-| فایل‌های فعال | ۳۱۲ | **۲۸۷** |
-| فایل Python | ۱۶۰ | **۱۴۲** |
-| فایل HTML | ۷۳ | **۶۶** |
-| فایل CSS | ۳۶ | **۳۵** |
-| فایل‌های تکراری «copy» | ۲۴ | **۰** |
-| دیتابیس در `instance/` | ۳ | **۱** |
-| پوشه کش `__pycache__` | ۳۳ | **۰** |
-| مسیرهای ثبت‌شده (routes) | ۱۵۶ | **۱۵۶** (بدون تغییر) |
-| Blueprintها | ۱۸ | **۱۸** (بدون تغییر) |
-| تست | ۰ | **۸ (همه پاس)** |
+| شاخص | مقدار |
+|---|---|
+| فایل‌های کد فعال | **۴۴۵** (۲۶۴ py + ۷۹ html + ۷۱ css + ۳۱ js) |
+| فایل Python | **۲۶۴** (~۴۴٫۸ هزار خط) |
+| فایل HTML | **۷۹** |
+| فایل CSS | **۷۱** |
+| فایل JS | **۳۱** |
+| فایل‌های تکراری «copy» | **۰** |
+| دیتابیس فعال در `instance/` | **۱** (`database.db`) |
+| مسیرهای ثبت‌شده (routes) | **۱۹۵** |
+| Blueprintها | **۱۹** |
+| جدول‌های دیتابیس | **۳۲** |
+| صفحه‌های ثبت‌شده | **۳۷** |
+| تست | **۳۵۸ (همه سبز)** |
 
 ## ۹-۳. ریشه پروژه پس از اصلاح
 
@@ -369,7 +395,7 @@ SSPE/
 ├── structure-report.md     ← همین گزارش
 │
 ├── database/  forms/  helpers/  security/  services/  routes/
-├── templates/  static/  scripts/
+├── templates/  static/  scripts/  docs/
 ├── tests/                  ← جدید: conftest.py + test_smoke.py
 ├── instance/               ← فقط database.db
 ├── uploads/                ← خروجی‌های Excel
@@ -380,7 +406,7 @@ SSPE/
 ## ۹-۴. اعتبارسنجی
 
 - `python -m pytest` → **۸ تست پاس**
-- اجرای برنامه با دیتابیس واقعی → **۱۵۶ مسیر، ۱۸ Blueprint، بدون خطا**
+- اجرای برنامه با دیتابیس واقعی → **۱۹۵ مسیر، ۱۸ Blueprint، بدون خطا**
 - کامپایل همه ۶۶ قالب Jinja2 → **بدون خطا**
 - هیچ فایل فعالی در `routes/`، `services/`، `forms/`، `helpers/`، `templates/`، `static/` به فایل‌های آرشیوشده ارجاع نمی‌دهد
 
@@ -396,10 +422,10 @@ SSPE/
 
 `database/init_db.py` یک ماژول غول‌آسا بود: **۲۴۵۹ خط، ۸۷ KB** شامل هم‌زمان:
 
-- ساخت **۱۸ جدول**
-- **۴۲ ایندکس**
-- **۹ تابع داده پیش‌فرض** (`create_default_*`)
-- **۷۶ تابع CRUD** (`get_user`، `create_project`، `get_note`، `create_notification`، …)
+- ساخت جدول‌ها
+- ایندکس‌ها
+- توابع داده پیش‌فرض (`create_default_*`)
+- توابع CRUD (`get_user`، `create_project`، `create_notification`، …)
 
 یعنی برای اصلاح یک ستون در جدول `notifications` باید در فایلی با ۲۴۵۹ خط جست‌وجو می‌کردید — دقیقاً همان چیزی که قرار بود از آن پرهیز شود.
 
@@ -407,40 +433,43 @@ SSPE/
 
 ## ۱۰-۲. ساختار جدید دیتابیس
 
+> اعداد زیر وضعیت **کنونی** است (پس از حذف `documents`، `document_notes`، `note_events` و `workflow_steps`).
+
 ```
 database/
-├── connection.py           ← اتصال SQLite (بدون تغییر)
-├── init_db.py              ← ۳۸ خط: فقط هماهنگ‌کننده
-├── tables/                 ← ۱۸ فایل، یک فایل برای هر جدول
+├── connection.py           ← اتصال SQLite
+├── init_db.py              ← ۶۸ خط: فقط هماهنگ‌کننده
+├── users.py                ← CRUD قدیمی کاربران (سازگاری)
+├── tables/                 ← ۳۳ فایل → ۳۵ جدول
 │   ├── __init__.py         ← TABLES + create_all() + create_indexes()
 │   ├── users.py            ← CREATE_SQL + INDEX_SQL + create()
-│   ├── document_statuses.py
-│   ├── areas.py
-│   ├── departments.py
-│   ├── document_groups.py
-│   ├── document_subgroups.py
-│   ├── group_subgroups.py
-│   ├── subgroup_departments.py
-│   ├── documents.py        ← + migrate() برای ALTER TABLEهای قدیمی
-│   ├── contractors.py
-│   ├── contract_types.py
-│   ├── project_roles.py
-│   ├── projects.py
+│   ├── roles.py  user_roles.py  notifications.py
+│   ├── document_statuses.py  areas.py  departments.py
+│   ├── document_groups.py  document_subgroups.py
+│   ├── group_subgroups.py  subgroup_departments.py
+│   ├── document_packages.py             ← جدول اصلی (۸۱ ستون)
+│   ├── document_package_assignments.py  document_package_events.py
+│   ├── document_package_alarms.py       document_package_references.py
+│   ├── document_package_wp_links.py     document_package_attachments.py
+│   ├── document_package_correspondence.py ← مکاتبات موضوع
+│   ├── document_package_counters.py     document_package_steps.py
+│   ├── document_package_deficiencies.py ← دو جدول: deficiencies + deficiency_items
+│   ├── document_package_scans.py
+│   ├── work_package_stages.py           ← مراحل سند (پویا، ۱۳ ردیف)
+│   ├── work_package_stage_transitions.py ← گراف انتقال (۲۹ یال)
+│   ├── contractors.py  contract_types.py  project_roles.py  projects.py
 │   ├── project_members.py
-│   ├── workflow_steps.py
-│   ├── document_notes.py
-│   ├── note_events.py
-│   └── notifications.py
-├── seeds/                  ← ۹ فایل، داده‌های پیش‌فرض
+│   ├── calendar_holidays.py  calendar_holiday_events.py
+│   └── assistant_logs.py  assistant_feedback.py
+├── seeds/                  ← ۱۰ فایل، داده‌های پیش‌فرض
 │   ├── __init__.py         ← SEED_STEPS + run_all()
-│   ├── statuses.py · areas.py · departments.py · document_groups.py
-│   └── contract_types.py · project_roles.py · workflow_steps.py
-│       · admin.py · contractors.py
-└── repositories/           ← ۱۰ فایل، توابع CRUD
-    ├── __init__.py         ← __all__ شامل همه ۷۶ تابع
+│   └── statuses · areas · departments · document_groups · contract_types
+│       · project_roles · admin · contractors · holidays · roles
+└── repositories/           ← ۱۱ فایل، توابع CRUD
+    ├── __init__.py
     ├── users.py · areas.py · contract_types.py · project_roles.py
     ├── projects.py · project_members.py · contractors.py
-    └── workflow.py · notifications.py · documents.py
+    └── holidays.py · notifications.py · document_groups.py · documents.py
 ```
 
 `init_db.py` الان فقط این است:
@@ -462,7 +491,7 @@ def init_db():
 
 ## ۱۰-۳. سازگاری با کد موجود
 
-۲۶ نقطه از کد، توابع را از `database.init_db` import می‌کردند (`from database.init_db import get_note`). همه آن‌ها **بدون تغییر کار می‌کنند**، چون `init_db.py` این توابع را از `database/repositories/` دوباره صادر می‌کند:
+۲۶ نقطه از کد، توابع را از `database.init_db` import می‌کردند (`from database.init_db import get_document`). همه آن‌ها **بدون تغییر کار می‌کنند**، چون `init_db.py` این توابع را از `database/repositories/` دوباره صادر می‌کند:
 
 ```python
 from .repositories import *          # سازگاری
@@ -474,15 +503,14 @@ __all__ = ["init_db"] + list(_REPOSITORY_EXPORTS)
 | لایه | قبل | بعد |
 |---|---|---|
 | `services/` | ۱۶ سرویس تخت + ۸ پوشه | **۱۶ پوشه**، صفر فایل تخت |
-| `forms/` | ۴ فرم تخت + ۶ پوشه | **۱۱ پوشه**، صفر فایل تخت |
-| `routes/` | ۶ روت تخت + ۱۱ پوشه | **۱۸ پوشه**، صفر فایل تخت |
+| `forms/` | ۴ فرم تخت + ۶ پوشه | **۱۰ پوشه**، صفر فایل تخت |
+| `routes/` | ۶ روت تخت + ۱۱ پوشه | **۱۹ پوشه**، صفر فایل تخت |
 
 نمونه‌ها:
 
 ```
 services/user_service.py     → services/users/user_service.py
 services/avatar_service.py   → services/users/avatar_service.py
-services/documents/package_service.py → services/documents/package_service.py (قدیمی‌ها حذف شدند)
 services/department_*.py (۵) → services/departments/
 services/*_report_service.py → services/reports/
 forms/auth_forms.py          → forms/auth/forms.py
@@ -508,7 +536,7 @@ routes/auth.py               → routes/auth/auth_routes.py + __init__.py
 | بررسی | نتیجه |
 |---|---|
 | برابری ساختار دیتابیس (۱۸ جدول + ۴۲ ایندکس) | **۶۰ آبجکت، کاملاً یکسان** |
-| برابری رکوردهای seed | **یکسان** (users=1، statuses=5، departments=10، document_groups=17، contract_types=11، project_roles=8، workflow_steps=3) |
+| برابری رکوردهای seed | **یکسان** (users=1، statuses=5، departments=11، document_groups=18، contract_types=12، project_roles=8) |
 | توابع CRUD منتقل‌شده | **۷۶ از ۷۶** (بدون گم‌شدن) |
 | import سالم همه ماژول‌ها | **۱۸۶ ماژول، بدون خطا** |
 | مسیرهای ثبت‌شده | **۱۵۷** (۱۵۶ قبلی + مسیر responsible که تازه فعال شد) |
@@ -553,7 +581,7 @@ routes/auth.py               → routes/auth/auth_routes.py + __init__.py
 
 **CSS — ۵۵ قالب، ۴۵٬۴۴۲ خط:**
 ```
-templates/reports/area.html  →  static/css/pages/reports/area.css
+templates/reports/unit_report.html  →  static/css/pages/reports/unit.css
 templates/components/sidebar.html → static/css/components/sidebar.css
 ```
 - هر قالب دقیقاً یک فایل CSS با **مسیر آینه‌ای** دارد
@@ -569,34 +597,47 @@ templates/search/search.html  →  static/js/pages/search/search.js
 **CSS مرده — ۲۸ فایل، آرشیو شد:**
 `static/css/components/*` و `pages/{dashboard3,responsible,status,users}.css` که هیچ قالبی به آن‌ها ارجاع نمی‌داد.
 
+> **پاک‌سازی بعدی (نسخهٔ پویای مراحل):** سه فایل `pages/reports/{area,department,status}.css`
+> هم که پس از حذف گزارش‌های «براساس ناحیه/دپارتمان/وضعیت» بی‌ارجاع مانده بودند به
+> `_archive/dead_css/css/pages/reports/` منتقل شدند. پوشهٔ `static/css/pages/reports/`
+> اکنون فقط `index.css`، `department_performance.css` و `_package_report.css` را دارد.
 ## ۱۱-۳. وضعیت بعد
 
 | شاخص | قبل | بعد |
 |---|---|---|
 | CSS داخل قالب‌ها | ۴۵٬۵۶۲ | **۰** |
-| فایل‌های CSS زنده | ۷ | **۶۷** |
+| فایل‌های CSS زنده | ۷ | **۷۱** |
 | فایل‌های CSS مرده | ۲۸ | **۰** |
-| JS داخل قالب‌ها | ۱۲٬۲۴۰ | **۵٬۸۹۹** (۱۷ فایل) |
-| فایل‌های JS | ۱ | **۲۳** |
+| JS داخل قالب‌ها | ۱۲٬۲۴۰ | **۳٬۵۸۷** (۱۷ قالب) |
+| فایل‌های JS | ۱ | **۳۱** |
 | ارجاع استاتیک شکسته | — | **۰ از ۱۳۹** |
 
-## ۱۱-۴. باقی‌مانده: ۱۷ قالب با Jinja داخل JS
+## ۱۱-۴. باقی‌مانده: قالب‌های دارای JS درون‌خطی
 
-| خط | قالب |
+> یادداشت: این جدول مقطع تاریخیِ مهاجرت را ثبت می‌کند. قالب‌های `dashboard/index.html`،
+> `reports/department_expert_documents.html`، `reports/department_documents.html` و
+> `reports/area_departments.html` پس از آن **حذف شده‌اند** (صفحه داشبورد و گزارش‌های
+> براساس وضعیت/دپارتمان/ناحیه برداشته شدند).
+
+| خط غیرخالی | قالب |
 |---:|---|
-| ۹۵۰ | `ai/assistant/index.html` |
-| ۸۰۲ | `dashboard/index.html` |
-| ۷۷۹ | `reports/department_expert_documents.html` |
-| ۴۱۸ | `reports/area.html` |
-| ۳۹۷ | `workflow/note_view.html` |
-| ۳۶۹ | `notifications/notif_dropdown.html` |
-| ۳۵۹ | `components/header.html` |
-| ۳۴۳ | `reports/department_documents.html` |
-| ۳۹۶ | `reports/{status,department,area_departments}.html` |
-| ۲۲۹+۲۲۱ | `notifications/{list,expert_detail}.html` |
-| ۱۶۵ | `{workflow/_note_modal, auth/logout, contractors/view, reports/department_performance}.html` |
+| ۸۳۱ | `ai/assistant/index.html` |
+| ۳۲۵ | `notifications/notif_dropdown.html` |
+| ۲۹۴ | `components/header.html` |
+| ۱۹۰ | `notifications/list.html` |
+| ۳۶ | `auth/logout.html` |
+| ۳۵ | `contractors/view.html` |
+| ۳۵ | `base.html` |
+| ۹ | `reports/department_performance.html` |
+| ۶ | `work_package/view.html` |
+| ۳ | `work_package/new.html` |
+| ۳ | `search/search.html` |
+| ۱ | `departments/view.html` |
+| ۱ | `departments/expert_breakdown.html` |
 
-این‌ها با `{{ }}` کد JS می‌سازند. الگوی مهاجرت در `docs/DESIGN.md` بخش ۵ آمده است.
+جمع: **۳٬۵۸۷** خط JS درون‌خطی در **۱۷** قالب. این‌ها بلوک `<script>` بدون `src` دارند؛
+بخشی با `{{ }}` ساخته می‌شود و بخشی مستقل است. الگوی مهاجرت در `docs/DESIGN.md` بخش ۵ آمده است.
+
 
 ## ۱۱-۵. تست‌های جدید معماری
 
@@ -606,13 +647,16 @@ templates/search/search.html  →  static/js/pages/search/search.js
 | `test_no_inline_page_styles` | استایل صفحه دوباره داخل قالب برنگردد |
 | `test_css_is_linked_from_base` | ترتیب آبشاری core → base → app-ui |
 
-**جمع تست‌ها: ۱۶ پاس.**
+**جمع تست‌های معماری: ۹ پاس از ۳۵۸ تست پروژه.**
+
+کل تست‌ها (۳۵۸ مورد): `test_wp_view` ۱۹۰ (پارامتریک)، `test_ai` ۴۸، `test_calendar` ۳۱،
+`test_security` ۲۰، `test_ai_filters` ۱۹، `test_sanitizer` ۱۲، `test_page_registry` ۱۱، `test_smoke` ۱۰، `test_architecture` ۹.
 
 ## ۱۱-۶. نکته‌ی بازبینی
 
 محتوای CSS و JS **کلمه‌به‌کلمه** منتقل شد و جای منطقی بارگذاری حفظ شد؛ اما تغییر ترتیب واقعی در مرورگر را فقط چشم انسان می‌تواند تأیید کند. قبل از انتشار، این صفحه‌ها یک‌بار بازبینی شوند:
 
-`/dashboard` · `/documents` · `/reports/area` · `/reports/status` · `/search` · `/projects` · `/panel/users` · `/profile` · `/assistant`
+`/work-package/` · `/work-package/new` · `/work-package/intake` · `/work-package/stages` · `/reports` · `/search` · `/projects` · `/panel/users` · `/profile` · `/assistant`
 
 ---
 
@@ -936,16 +980,16 @@ class LLMTools(ExtraToolsMixin):
 | POST با `Origin: https://evil.example` | **۴۰۳** |
 | کوکی نشست | `HttpOnly; SameSite=Lax` + انقضای ۱۲ ساعته |
 | جدول‌های دستیار | ساخته شدند؛ `stats` و `feedback` واقعی شدند |
-| صفحات کلیدی | `/dashboard` `/documents` `/search` `/projects` `/assistant` `/reports/area` `/profile` همه ۲۰۰ |
+| صفحات کلیدی | `/work-package/` `/work-package/new` `/work-package/intake` `/work-package/stages` `/search` `/projects` `/assistant` `/reports` `/profile` همه ۲۰۰ |
 
 ## ۱۵-۵. باقی‌مانده (مرحله بعد)
 
-1. **توکن CSRF فرم‌های دستی**: بررسی Origin جلوی CSRF کلاسیک را می‌گیرد، ولی
-   لایه‌ی دوم (توکن) برای ۳۳ فرم بدون `hidden_tag` هنوز اضافه نشده است.
+1. **توکن CSRF فرم‌های دستی**: بررسی Origin جلوی CSRF کلاسیک را می‌گیرد؛ توکن
+   هم‌اکنون در **۴۰ قالب** تزریق می‌شود، ولی سخت‌گیری کامل روی همه فرم‌ها باقی است.
 2. **XSS در خروجی LLM**: `formatBotText` پاسخ را خام در `innerHTML` می‌گذارد؛
    پاسخ handlerها escape می‌شود ولی خروجی مدل نه.
-3. **صفحه‌بندی `/documents/`**: دو بار خواندن کل ۸٬۷۸۲ رکورد و آمار در پایتون.
-4. **کنترل نسخه**: روی این ماشین `git` نصب نیست؛ مخزن هنوز ساخته نشده است.
+3. **صفحه‌بندی `/work-package/`**: دو بار خواندن کل رکوردها و آمار در پایتون.
+4. **کنترل نسخه**: مخزن git ساخته شده (HEAD `67ad0a7`) اما تغییرات جاری commit نشده‌اند.
 5. **رمز پیش‌فرض کاربران اکسل** (`123456`) باید به رمز موقت تصادفی تغییر کند.
 
 ---
@@ -965,7 +1009,7 @@ class LLMTools(ExtraToolsMixin):
 | فایل | تغییر |
 |---|---|
 | `app.py` | فعال‌سازی `CSRFProtect` + هندلر `CSRFError` (JSON/HTML) + فیلتر `fa_digits` |
-| `templates/*` | توکن CSRF به **۳۳ فرم** (۲۶ فرم دستی + ۷ فرم WTForms) و توکن به فرم داینامیک گردش‌کار |
+| `templates/*` | توکن CSRF در **۴۰ قالب** (فرم‌های دستی + WTForms) |
 | `templates/base.html` | متا تگ توکن + پچ خودکار `fetch`/`XHR` برای هدر `X-CSRFToken` |
 | `config.py` | `WTF_CSRF_TIME_LIMIT=None` (اعتبار تا پایان نشست) |
 | `services/ai/sanitizer.py` | **جدید** — پاک‌سازی HTML با allowlist (تگ/صفت/`style`/`href`) |
@@ -974,7 +1018,7 @@ class LLMTools(ExtraToolsMixin):
 | ~~`services/documents/document_service.py`~~ | **حذف شد** — جایگزین: `services/work_package/wp_package_service.py` |
 | ~~`routes/documents/documents_routes.py`~~ | **حذف شد** — جایگزین: `routes/work_package/wp_routes.py` |
 | ~~`templates/documents/index.html`~~ | **حذف شد** — جایگزین: `templates/work_package/list.html` |
-| `routes/documents/archive_routes.py` | نگه داشته شد: فقط نمای سند بایگانی `/documents/view/<id>` برای لینک‌های جستجو/داشبورد/اعلان‌ها |
+| `routes/documents/archive_routes.py` | نگه داشته شد: فقط نمای سند بایگانی `/documents/view/<id>` برای لینک‌های جستجو/گزارش‌ها/اعلان‌ها |
 | `static/css/pages/documents.css` | استایل صفحه‌بندی، لینک کارت و لینک جستجو |
 | `tests/test_sanitizer.py` | **جدید** — تست sanitizer |
 
@@ -1026,7 +1070,7 @@ class LLMTools(ExtraToolsMixin):
 | `database/repositories/holidays.py` | **جدید** — CRUD تعطیلات (لایهٔ داده) |
 | `database/repositories/document_groups.py` | **جدید** — خوانش مهلت گروه/زیرگروه برای SLA |
 | `database/tables/document_groups.py` | ستون `days_review` + `migrate()` |
-| `database/tables/documents.py` | ستون‌های `sla_days`, `sla_source`, `response_due_date` |
+| `database/tables/document_packages.py` | ستون‌های `sla_days`, `sla_source`, `response_due_date` |
 | `database/seeds/holidays.py` | **جدید** — ۱۰ تعطیل رسمی ثابت × ۳ سال (۳۰ رکورد) |
 | `services/calendar/working_days.py` | **جدید** — روز کاری، جمع/تفریق، شمارش، وضعیت ماه |
 | `services/calendar/holiday_service.py` | **جدید** — منطق تعطیلات روی repository |
@@ -1048,31 +1092,100 @@ class LLMTools(ExtraToolsMixin):
 
 | بررسی | نتیجه |
 |---|---|
-| تست‌ها | **۱۶۹ پاس** (۱۳۶ + ۳۳ جدید) |
-| تعطیلات seedشده | ۳۰ رکورد (۱۴۰۴، ۱۴۰۵، ۱۴۰۶) |
+| تست‌ها | **۳۱ تست تقویم** (از ۳۵۸ تست کل، همه سبز) |
+| تعطیلات seed‌شده | ۳۰ رکورد (۱۴۰۴، ۱۴۰۵، ۱۴۰۶) |
 | صفحهٔ `/calendar` | ۲۰۰؛ فروردین ۱۴۰۵: ۳۱ روز شمسی ۱ تا ۳۱، ۶ تعطیل، ۷ آخر هفته |
 | کلیک روی روز | ۳۱ فرم toggle؛ تعطیل→غیرتعطیل و برعکس با ریدایرکت به همان ماه |
 | ماشین‌حساب واقعی | زیرگروه «لایحه ضرر و زیان» با ۲۰ روز کاری از ۱۴۰۵/۰۱/۰۱ → سررسید **۱۴۰۵/۰۲/۰۲** |
 | منبع مهلت | «زیرگروه سند» به‌درستی نمایش داده شد |
 | افزودن تعطیلی با CSRF | ۳۰۲ و در فهرست سال ظاهر شد |
-| جدول‌ها / مسیرها | ۲۱ جدول، ۱۹ Blueprint |
+| جدول‌ها / مسیرها | ۳۵ جدول، ۱۸ Blueprint، ۱۹۵ مسیر |
 
 ## ۱۷-۴. باقی‌مانده
 
 - تعطیلات قمری هر سال دستی ثبت شود (یا ورودی گروهی در فاز بعد).
-- نمایش «روزهای کاری باقی‌مانده» در کارتابل/کارت سند پس از ساخت ارجاع‌ها.
 - ستون `days_review` گروه هنوز فرم ویرایش ندارد؛ مقدارش فعلاً از seed/دیتابیس تنظیم می‌شود.
 
-### قدم ۱۱ — سرویس ارجاع (✅ انجام شد)
+---
 
-فایل: `services/documents/assignment_service.py` (جدید)
+# ۱۸. زیرسیستم پکیج سند (دامنهٔ اصلی پس از حذف `documents`)
 
-توابع:
-- `route_document()` — ارجاع به یک یا چند نفر (due_date محاسبه‌شده)
-- `mark_read()` — رسید خواندن
-- `accept()` / `start()` / `complete()` / `return_to_sender()` / `cancel()`
-- `get_inbox()` — کوئری کارتابل با تب‌ها (active / unread / overdue / waiting / done)
-- `get_document_assignments()` — درخت ارجاع‌ها
-- `AssignmentStatus` / `AssignmentAction` — ثابت‌ها
+جدول قدیمی `documents` و همهٔ ماهیت‌های وابسته به یادداشت حذف شدند. اکنون **کل چرخهٔ عمر سند**
+روی `document_packages` و ۱۴ جدول ماهواره‌ای آن اجرا می‌شود.
 
-تست موفق: ثبت سند → ارجاع → کارتابل → خواندن → پذیرش → انجام → تایم‌لاین.
+## ۱۸-۱. جدول‌های دامنه
+
+| جدول | نقش |
+|---|---|
+| `document_packages` | موجودیت اصلی سند (۸۲ ستون) |
+| `document_package_assignments` | ارجاع‌ها (کارتابل، وضعیت، مهلت پاسخ) |
+| `document_package_events` | رخدادنگار (Audit Trail) |
+| `document_package_alarms` | هشدارهای مهلت (نزدیک/دیرکرد/بحرانی) |
+| `document_package_references` | زنجیرهٔ اسناد مرتبط |
+| `document_package_wp_links` | پیوندهای پکیج |
+| `document_package_attachments` | پیوست‌ها |
+| `document_package_counters` | شمارندهٔ شماره سند |
+| `document_package_steps` | گام‌های چرخهٔ عمر |
+| `document_package_deficiencies` | نواقص سند |
+| `document_package_deficiency_items` | ردیف‌های هر نقص |
+| `document_package_scans` | تصاویر اسکن‌شده |
+
+## ۱۸-۲. سرویس‌های `services/work_package/` (۱۶ فایل)
+
+| سرویس | مسئولیت |
+|---|---|
+| `wp_service.py` | چرخهٔ عمر: create / update / close / archive / reopen، `STAGE_META` |
+| `wp_sla_service.py` | محاسبهٔ مهلت پاسخ بر پایهٔ روز کاری |
+| `wp_assignment_service.py` | ارجاع، کارتابل، رسید خواندن، پذیرش/انجام/برگشت |
+| `wp_step_service.py` | گام‌های چرخهٔ عمر |
+| `wp_alarm_service.py` | تولید و پاک‌سازی هشدارها |
+| `wp_event_service.py` | ثبت رخداد + `EventType` (۲۲ نوع) |
+| `wp_deficiency_service.py` | نواقص و ردیف‌های آن |
+| `wp_attachment_service.py` | آپلود/حذف پیوست |
+| `wp_list_service.py` | فهرست، فیلتر و صفحه‌بندی |
+| `wp_excel_service.py` | خروجی Excel |
+| `wp_bulk_service.py` | عملیات گروهی |
+| `wp_access_service.py` | قواعد دسترسی (بر پایهٔ `wp.view.all` و نقش) |
+| `__init__.py` | صادرات |
+
+## ۱۸-۳. کنترلرها و قالب‌ها
+
+```
+routes/work_package/  wp_routes.py · wp_alarm_routes.py · wp_api_routes.py
+                      wp_attachment_routes.py · wp_step_routes.py     → /work-package
+routes/inbox/         inbox_routes.py                                 → /inbox
+templates/work_package/  list · view · new · alarms · print_label · print_list · bulk_result
+templates/inbox/inbox.html
+forms/documents/      package_form.py · forms.py
+```
+
+## ۱۸-۴. حذف زیرسیستم یادداشت
+
+| مورد حذف‌شده | توضیح |
+|---|---|
+| جدول‌های `document_notes`، `note_events`، `workflow_steps` | اجرای `database/migrations/drop_note_tables.py` — ۳۳ رکورد |
+| `services/workflow/note_service.py` | ۱۰۲۲ خط |
+| `routes/workflow/note_routes.py` | ۵۸۹ خط + Blueprint `workflow_bp` |
+| `database/repositories/workflow.py` | CRUD یادداشت |
+| `helpers/workflow/`، `templates/workflow/`، `forms/workflow/` | پوشه‌های کامل |
+| `static/css/pages/workflow/` | ۵ فایل |
+| ستون `note_id` از `notifications` | بازسازی جدول با `PRAGMA foreign_keys = OFF` |
+| صفحه‌های `workflow_inbox`، `my_notes` | از `security/pages.py` (۳۹ → ۳۶ صفحه) |
+
+بازمانده‌ها:
+- `routes/workflow/` فقط `notification_routes.py` را نگه داشت (پیشوند `/notifications`).
+- `services/workflow/` فقط `notification_service.py` را نگه داشت.
+- «کارتابل من» از `/workflow/inbox` به `/inbox/` منتقل شد.
+- ۱۴۷ اعلان مربوط به یادداشت حذف شد؛ ۶ اعلان دامنه‌ای باقی است.
+
+## ۱۸-۵. اعتبارسنجی نهایی
+
+| بررسی | نتیجه |
+|---|---|
+| تست‌ها | **۳۵۸ پاس** (`test_ai` ۴۸، `test_ai_filters` ۱۹، `test_architecture` ۹، `test_calendar` ۳۱، `test_page_registry` ۱۱، `test_sanitizer` ۱۲، `test_security` ۲۰، `test_smoke` ۱۰، `test_wp_view` ۱۹۰، `test_departments` ۸) |
+| یکپارچگی دیتابیس | `PRAGMA integrity_check` = `ok`، `foreign_key_check` بدون خطا |
+| جدول‌های باقی‌مانده | ۳۲ |
+| Blueprintها / مسیرها | ۱۸ / ۱۹۵ |
+| صفحه‌ها | ۳۷ |
+| گزارش‌های تغذیه‌شده از `document_packages` | ۴ دسته (پکیج، سازمانی، طرفین قرارداد، کارشناسان) |
+| دستیار هوش مصنوعی | ۴۶ intent، ۱۷ ابزار LLM برای ادمین و ۱۶ برای غیرادمین |

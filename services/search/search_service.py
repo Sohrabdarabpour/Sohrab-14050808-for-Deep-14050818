@@ -1,55 +1,58 @@
 # Sohrab/services/search/search_service.py
-"""
-سرویس جستجوی پیشرفته در جدول اسناد
-جستجو در تمام ستون‌های جدول documents + جداول مرتبط
+"""سرویس جستجوی پیشرفته روی جدول پکیج‌های سند.
 
 ★ نکته مهم:
-    تاریخ‌ها در دیتابیس به صورت میلادی ذخیره می‌شوند (مثل "2024/08/15")
-    ورودی کاربر از فرم به صورت جلالی می‌آید (مثل "1403/05/25")
-    قبل از مقایسه در SQL، با DateHelper.convert_to_gregorian() تبدیل می‌شوند.
+    تمام جستجوها روی `document_packages` انجام می‌شود (نه جدول قدیمی documents).
+
+★ تاریخ‌ها:
+    تاریخ‌های دیتابیس میلادی ذخیره می‌شوند (مثل "2024/08/15")
+    ورودی کاربر جلالی است (مثل "1403/05/25")
+    قبل از مقایسه در SQL با DateHelper.convert_to_gregorian() تبدیل می‌شوند.
 
 ★ دو نوع جستجو:
-    1) query            → جستجو در همه ۵۰+ ستون (OR بین ستون‌ها)
-    2) subject_keywords → فقط ستون subject (AND بین کلیدواژه‌ها)
+    1) query            → جستجو در همه ستون‌ها (OR بین ستون‌ها)
+    2) subject_keywords → فقط ستون subject (AND یا OR بین کلیدواژه‌ها)
 """
 
 from datetime import datetime
+
 from database.connection import get_connection
 from helpers.date_helper import DateHelper
 
 
 # ================================================================
-# ستون‌های قابل جستجو (تمام فیلدها + JOIN ها)
-# ★ نکته: final_send_date اینجا نیست چون ممکنه توی دیتابیس قدیمی نباشه
+# ستون‌های قابل جستجو (فیلدهای پکیج + JOIN ها)
 # ================================================================
 SEARCHABLE_COLUMNS = {
-    # ---- فیلدهای مستقیم documents ----
-    "d.code_dfc": "کد DFC",
+    # ---- فیلدهای مستقیم document_packages ----
+    "d.dfc_code": "کد DFC",
+    "d.legacy_package_code": "کد پکیج قدیمی",
+    "d.work_package_code": "کد پکیج کار",
+    "d.work_package_subject": "موضوع پکیج کار",
+    "d.subject": "موضوع",
+    "d.description": "توضیحات",
     "d.date_letter": "تاریخ نامه",
     "d.automation_number": "شماره اتوماسیون",
     "d.contractor_letter_number": "شماره نامه پیمانکار",
-    "d.subject": "موضوع",
     "d.contract_number": "شماره قرارداد",
-    "d.project_name": "نام پروژه",
-    "d.contractor": "پیمانکار",
-    "d.area": "ناحیه",
+    "d.sender_name": "فرستنده",
+    "d.sender_ref_no": "شماره نامه فرستنده",
     "d.date_received": "تاریخ دریافت",
     "d.date_referral": "تاریخ ارجاع",
-    "d.expert_name": "نام کارشناس",
-    "d.unit": "واحد",
-    "d.document_group": "گروه مدرک",
-    "d.sub_group": "زیرگروه",
     "d.deadline": "مهلت پاسخ",
     "d.request_complete_docs": "درخواست تکمیل مدارک",
     "d.complete_docs_by_contractor": "تکمیل مدارک توسط پیمانکار",
-    "d.doc_response_status": "وضعیت پاسخ مدرک",
-    "d.response_announce_date": "تاریخ اعلام پاسخ",
     "d.final_letter_number": "شماره نامه نهایی",
+    "d.response_letter_number": "شماره نامه پاسخ",
     "d.final_delay": "تاخیر نهایی",
     "d.colleague": "همکار",
-    "d.Responsible_Party": "مسئول پاسخ",
+    "d.responsible_party": "مسئول پاسخ",
+    "d.reference_no": "شماره ارجاع",
+    "d.final_result_notes": "توضیح نتیجه نهایی",
+    "d.notes": "یادداشت",
+    "d.tags": "برچسب‌ها",
 
-    # ---- JOIN: users ----
+    # ---- JOIN: users (کارشناس جاری) ----
     "u.full_name": "نام کاربر",
     "u.username": "نام کاربری",
     "u.position": "سمت کاربر",
@@ -94,7 +97,8 @@ SEARCHABLE_COLUMNS = {
 # ستون‌های مجاز برای مرتب‌سازی
 SORTABLE_COLUMNS = {
     "id": "d.id",
-    "code_dfc": "d.code_dfc",
+    "code_dfc": "d.legacy_package_code",
+    "dfc_code": "d.dfc_code",
     "subject": "d.subject",
     "date_letter": "d.date_letter",
     "date_received": "d.date_received",
@@ -107,18 +111,12 @@ SORTABLE_COLUMNS = {
 }
 
 
-# ================================================================
 # ستون‌های مجاز تاریخ
-# ★ اینجا final_send_date هست چون فقط وقتی کاربر انتخابش کنه استفاده می‌شه
-# ★ اگه ستون دیتابیس نباشه، فقط موقع انتخاب کاربر خطا می‌ده (نه همیشه)
-# ================================================================
 ALLOWED_DATE_COLUMNS = {
     "date_letter",
     "date_received",
     "date_referral",
     "deadline",
-    "response_announce_date",
-    "final_send_date",          # ★ برای فیلتر تاریخ
 }
 
 
@@ -128,8 +126,8 @@ ALLOWED_DATE_COLUMNS = {
 def _build_joins():
     """JOIN مشترک برای همه کوئری‌ها"""
     return """
-        FROM documents d
-        LEFT JOIN users u               ON u.id = d.user_id
+        FROM document_packages d
+        LEFT JOIN users u               ON u.id = d.current_expert_id
         LEFT JOIN document_statuses s   ON s.id = d.status_id
         LEFT JOIN areas a               ON a.id = d.area_id
         LEFT JOIN departments dep       ON dep.id = d.department_id
@@ -141,13 +139,10 @@ def _build_joins():
 
 
 # ================================================================
-# ★ Helper — تبدیل امن sqlite3.Row به dict
+# Helper — تبدیل امن sqlite3.Row به dict
 # ================================================================
 def _row_to_dict(row):
-    """
-    تبدیل sqlite3.Row به dict به صورت امن.
-    ★ این تابع مشکل 'sqlite3.Row' object has no attribute 'get' را حل می‌کند.
-    """
+    """تبدیل sqlite3.Row به dict به صورت امن."""
     if row is None:
         return None
     try:
@@ -169,48 +164,15 @@ def _rows_to_dicts(rows):
 
 
 # ================================================================
-# ★ Helper — نرمال‌سازی کلیدواژه‌های موضوع
-# ================================================================
-# def _normalize_subject_keywords(subject_keywords):
-#     """
-#     ورودی می‌تواند:
-#         - None
-#         - رشته با کاما: "قرارداد, تمدید, مهلت"
-#         - لیست: ["قرارداد", "تمدید", "مهلت"]
-#     خروجی: لیست تمیز شده کلیدواژه‌ها
-#     """
-#     if not subject_keywords:
-#         return []
-
-#     if isinstance(subject_keywords, str):
-#         raw = subject_keywords.split(",")
-#     elif isinstance(subject_keywords, (list, tuple, set)):
-#         raw = subject_keywords
-#     else:
-#         raw = [str(subject_keywords)]
-
-#     return [str(k).strip() for k in raw if str(k).strip()]
-
-
-# ================================================================
-# ★ Helper — نرمال‌سازی کلیدواژه‌های موضوع
-# ★ جداکننده: + (به جای کاما)
+# Helper — نرمال‌سازی کلیدواژه‌های موضوع (جداکننده: +)
 # ================================================================
 def _normalize_subject_keywords(subject_keywords):
-    """
-    ورودی می‌تواند:
-        - None
-        - رشته با + : "قرارداد + تمدید + مهلت"
-        - لیست: ["قرارداد", "تمدید", "مهلت"]
-    خروجی: لیست تمیز شده کلیدواژه‌ها
-
-    ★ جداکننده: علامت + (به جای کاما)
-    """
+    """ورودی می‌تواند None، رشته با + یا لیست باشد. خروجی: لیست تمیز."""
     if not subject_keywords:
         return []
 
     if isinstance(subject_keywords, str):
-        raw = subject_keywords.split("+")           # ★ تغییر از "," به "+"
+        raw = subject_keywords.split("+")
     elif isinstance(subject_keywords, (list, tuple, set)):
         raw = subject_keywords
     else:
@@ -224,7 +186,7 @@ def _normalize_subject_keywords(subject_keywords):
 # ================================================================
 def search_documents(
     query=None,
-    subject_keywords=None,          # ★ جدید: کلیدواژه‌های موضوع (AND)
+    subject_keywords=None,
     keywords_mode="OR",
     status_code=None,
     department_id=None,
@@ -242,27 +204,7 @@ def search_documents(
     sort_by="id",
     sort_dir="DESC",
 ):
-    """
-    جستجوی پیشرفته در اسناد با فیلترهای چندگانه.
-
-    Args:
-        query: عبارت جستجو (در همه ستون‌ها — OR بین ستون‌ها)
-        subject_keywords: کلیدواژه‌های موضوع (رشته با کاما یا لیست — AND بین‌شون)
-        status_code: کد وضعیت
-        department_id: شناسه دپارتمان
-        area_id: شناسه ناحیه
-        group_id: شناسه گروه
-        subgroup_id: شناسه زیرگروه
-        contractor_id: شناسه پیمانکار
-        project_id: شناسه پروژه
-        user_id: شناسه کاربر
-        date_from: از تاریخ
-        date_to: تا تاریخ
-        date_column: ستون تاریخ برای مقایسه
-        page: شماره صفحه
-        per_page: تعداد در صفحه
-        sort_by: ستون مرتب‌سازی
-        sort_dir: جهت مرتب‌سازی
+    """جستجوی پیشرفته در پکیج‌های سند با فیلترهای چندگانه.
 
     Returns:
         dict با کلیدهای: records, total, page, per_page, pages, has_more, query
@@ -272,9 +214,7 @@ def search_documents(
         where_clauses = ["1=1"]
         params = []
 
-        # ============================================================
-        # ★★★ جستجوی متنی در همه ستون‌ها (منطق قبلی — دست‌نخورده) ★★★
-        # ============================================================
+        # ---- جستجوی متنی در همه ستون‌ها (OR بین ستون‌ها) ----
         if query and str(query).strip():
             search_term = f"%{str(query).strip()}%"
             search_parts = []
@@ -283,31 +223,24 @@ def search_documents(
                 params.append(search_term)
             where_clauses.append("(" + " OR ".join(search_parts) + ")")
 
-        # ============================================================
-        # ★★★ فیلتر کلیدواژه‌های موضوع (AND یا OR بر اساس keywords_mode) ★★★
-        # ============================================================
+        # ---- فیلتر کلیدواژه‌های موضوع ----
         keywords = _normalize_subject_keywords(subject_keywords)
 
         if keywords:
-            # امنیت: فقط OR یا AND مجاز
             mode = "AND" if str(keywords_mode).upper() == "AND" else "OR"
 
             if mode == "AND":
-                # همه کلیدواژه‌ها باید موجود باشند
                 for kw in keywords:
                     where_clauses.append("IFNULL(d.subject, '') LIKE ?")
                     params.append(f"%{kw}%")
             else:
-                # هر کلیدواژه‌ای موجود باشد کافی است
                 keyword_parts = []
                 for kw in keywords:
                     keyword_parts.append("IFNULL(d.subject, '') LIKE ?")
                     params.append(f"%{kw}%")
                 where_clauses.append("(" + " OR ".join(keyword_parts) + ")")
-                
-        # ============================================================
-        # ★ فیلترهای دقیق
-        # ============================================================
+
+        # ---- فیلترهای دقیق ----
         if status_code:
             where_clauses.append("s.code = ?")
             params.append(status_code)
@@ -330,13 +263,10 @@ def search_documents(
             where_clauses.append("d.project_id = ?")
             params.append(project_id)
         if user_id:
-            where_clauses.append("d.user_id = ?")
+            where_clauses.append("d.current_expert_id = ?")
             params.append(user_id)
 
-        # ============================================================
-        # ★★★ فیلتر تاریخ — تبدیل جلالی → میلادی ★★★
-        # ★ final_send_date فقط وقتی استفاده می‌شه که کاربر انتخابش کنه
-        # ============================================================
+        # ---- فیلتر تاریخ (جلالی → میلادی) ----
         if date_column not in ALLOWED_DATE_COLUMNS:
             date_column = "date_letter"
 
@@ -352,15 +282,10 @@ def search_documents(
                 where_clauses.append(f"d.{date_column} <= ?")
                 params.append(greg_to)
 
-        # ============================================================
-        # ★ ساخت WHERE و JOIN
-        # ============================================================
         where_sql = " AND ".join(where_clauses)
         joins_sql = _build_joins()
 
-        # ============================================================
-        # ★ شمارش کل
-        # ============================================================
+        # ---- شمارش کل ----
         count_sql = f"""
             SELECT COUNT(DISTINCT d.id) AS total
             {joins_sql}
@@ -372,28 +297,22 @@ def search_documents(
             total_dict = _row_to_dict(total_row) or {}
             total = int(total_dict.get("total") or 0)
 
-        # ============================================================
-        # ★ مرتب‌سازی
-        # ============================================================
+        # ---- مرتب‌سازی ----
         sort_column = SORTABLE_COLUMNS.get(sort_by, "d.id")
         sort_direction = "DESC" if str(sort_dir).upper() == "DESC" else "ASC"
 
-        # ============================================================
-        # ★ صفحه‌بندی — حداکثر ۱۰۰۰۰ برای export
-        # ============================================================
+        # ---- صفحه‌بندی (حداکثر ۱۰۰۰۰ برای خروجی اکسل) ----
         page = max(1, int(page))
         per_page = max(1, min(int(per_page), 10000))
         offset = (page - 1) * per_page
 
-        # ============================================================
-        # ★ کوئری اصلی
-        # ============================================================
         data_sql = f"""
             SELECT
                 d.*,
                 s.title     AS status_title,
                 s.code      AS status_code,
                 s.color     AS status_color,
+                s.title     AS doc_response_status,
                 u.full_name AS user_full_name,
                 u.username  AS user_username,
                 a.title     AS area_title,
@@ -414,30 +333,27 @@ def search_documents(
         data_params = params + [per_page, offset]
         rows = connection.execute(data_sql, data_params).fetchall()
 
-        # ★ تبدیل امن
         records = _rows_to_dicts(rows)
 
-        # ============================================================
-        # ★ تاریخ‌های جلالی + days_left برای هر رکورد
-        # ============================================================
+        # ---- تاریخ‌های جلالی + days_left برای هر رکورد ----
         for rec in records:
+            # ★ سازگاری با قالب‌های قدیمی: کد DFC
+            if not rec.get("code_dfc"):
+                rec["code_dfc"] = rec.get("legacy_package_code") or rec.get("dfc_code") or ""
+
             rec["deadline_jalali"] = DateHelper.format_jalali(rec.get("deadline"))
             rec["date_letter_jalali"] = DateHelper.format_jalali(rec.get("date_letter"))
             rec["date_received_jalali"] = DateHelper.format_jalali(rec.get("date_received"))
             rec["date_referral_jalali"] = DateHelper.format_jalali(rec.get("date_referral"))
             rec["response_announce_date_jalali"] = DateHelper.format_jalali(
-                rec.get("response_announce_date")
+                rec.get("response_letter_date")
             )
-            # ★ فقط اگه ستون توی رکورد باشه (برای دیتابیس‌های جدید)
-            if "final_send_date" in rec:
-                rec["final_send_date_jalali"] = DateHelper.format_jalali(
-                    rec.get("final_send_date")
-                )
+            rec["final_send_date_jalali"] = DateHelper.format_jalali(
+                rec.get("date_sent_response")
+            )
             rec["days_left"] = _calc_days_left(rec.get("deadline"))
 
-        # ============================================================
-        # ★ تعداد صفحات
-        # ============================================================
+        # ---- تعداد صفحات ----
         pages = (total + per_page - 1) // per_page if per_page > 0 else 0
 
         return {
@@ -494,22 +410,10 @@ def _calc_days_left(deadline_str):
 
 
 # ================================================================
-# ★★★ پیشنهادات جستجو (Autocomplete) ★★★
+# پیشنهادات جستجو (Autocomplete)
 # ================================================================
 def get_search_suggestions(query, limit=10):
-    """
-    پیشنهادات جستجو بر اساس موضوع، کد DFC و نام پیمانکار.
-
-    Args:
-        query: عبارت جستجو (حداقل ۲ کاراکتر)
-        limit: حداکثر تعداد پیشنهاد در هر دسته
-
-    Returns:
-        dict:
-            - subjects: لیست موضوعات مشابه
-            - codes: لیست کدهای DFC مشابه
-            - contractors: لیست نام پیمانکاران مشابه
-    """
+    """پیشنهادات جستجو بر اساس موضوع، کد DFC و نام پیمانکار."""
     if not query or len(str(query).strip()) < 2:
         return {"subjects": [], "codes": [], "contractors": []}
 
@@ -517,39 +421,28 @@ def get_search_suggestions(query, limit=10):
     try:
         term = f"%{str(query).strip()}%"
 
-        # ═══════════════════════════════════════════════════════
-        # ★ موضوعات اسناد
-        # ═══════════════════════════════════════════════════════
         subject_rows = connection.execute("""
             SELECT DISTINCT subject AS value
-            FROM documents
+            FROM document_packages
             WHERE subject IS NOT NULL
               AND TRIM(subject) != ''
               AND subject LIKE ?
             ORDER BY subject ASC
             LIMIT ?
         """, (term, limit)).fetchall()
-
         subjects = _rows_to_dicts(subject_rows)
 
-        # ═══════════════════════════════════════════════════════
-        # ★ کدهای DFC
-        # ═══════════════════════════════════════════════════════
         code_rows = connection.execute("""
-            SELECT DISTINCT code_dfc AS value
-            FROM documents
-            WHERE code_dfc IS NOT NULL
-              AND TRIM(code_dfc) != ''
-              AND code_dfc LIKE ?
-            ORDER BY code_dfc ASC
+            SELECT DISTINCT legacy_package_code AS value
+            FROM document_packages
+            WHERE legacy_package_code IS NOT NULL
+              AND TRIM(legacy_package_code) != ''
+              AND legacy_package_code LIKE ?
+            ORDER BY legacy_package_code ASC
             LIMIT ?
         """, (term, limit)).fetchall()
-
         codes = _rows_to_dicts(code_rows)
 
-        # ═══════════════════════════════════════════════════════
-        # ★ پیمانکاران
-        # ═══════════════════════════════════════════════════════
         contractor_rows = connection.execute("""
             SELECT DISTINCT name AS value
             FROM contractors
@@ -560,21 +453,26 @@ def get_search_suggestions(query, limit=10):
             ORDER BY name ASC
             LIMIT ?
         """, (term, limit)).fetchall()
-
         contractors = _rows_to_dicts(contractor_rows)
 
-        # ═══════════════════════════════════════════════════════
-        # ★ بازگشت نتیجه
-        # ═══════════════════════════════════════════════════════
         return {
             "subjects": subjects,
             "codes": codes,
             "contractors": contractors,
         }
 
-    except Exception as e:
+    except Exception:
         import traceback
         traceback.print_exc()
         return {"subjects": [], "codes": [], "contractors": []}
     finally:
         connection.close()
+
+
+__all__ = [
+    "SEARCHABLE_COLUMNS",
+    "SORTABLE_COLUMNS",
+    "ALLOWED_DATE_COLUMNS",
+    "search_documents",
+    "get_search_suggestions",
+]

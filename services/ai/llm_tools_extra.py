@@ -337,9 +337,11 @@ class ExtraToolsMixin:
         try:
             rows = conn.execute(
                 """
-                SELECT d.id, d.subject, d.code_dfc, d.deadline,
+                SELECT d.id, d.subject,
+                       COALESCE(d.legacy_package_code, d.dfc_code) AS code_dfc,
+                       d.deadline,
                        s.title AS status_title
-                FROM documents d
+                FROM document_packages d
                 LEFT JOIN document_statuses s ON s.id = d.status_id
                 WHERE d.contractor_id = ?
                 ORDER BY d.id DESC

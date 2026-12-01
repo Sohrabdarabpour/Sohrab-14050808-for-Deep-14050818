@@ -1,13 +1,10 @@
 """
-Blueprint گردش‌کار
-"""
-from flask import Blueprint
+Blueprint اعلان‌ها
 
-workflow_bp = Blueprint(
-    "workflow",
-    __name__,
-    url_prefix="/workflow",
-)
+★ زیرسیستم یادداشت (workflow_bp) حذف شده است؛ فقط اعلان‌ها باقی مانده‌اند.
+"""
+
+from flask import Blueprint
 
 notification_bp = Blueprint(
     "notifications",
@@ -16,7 +13,6 @@ notification_bp = Blueprint(
 )
 
 # ★ ایمپورت روت‌ها بعد از تعریف Blueprint
-from . import note_routes          # noqa: E402, F401
 from . import notification_routes  # noqa: E402, F401
 
-__all__ = ["workflow_bp", "notification_bp"]
+__all__ = ["notification_bp"]

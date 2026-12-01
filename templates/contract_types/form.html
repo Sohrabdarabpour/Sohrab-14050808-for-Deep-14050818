@@ -1,9 +1,9 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}{% if mode == 'add' %}افزودن نوع قرارداد{% else %}ویرایش نوع قرارداد{% endif %}{% endblock %}
 {% block body_class %}page-contract-type-form{% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/contract_types/form.css') }}">
 {% endblock %}
 

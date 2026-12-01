@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+{% block title %}مدیریت مراحل سند{% endblock %}
+{% block body_class %}page-wp-stages{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/work_package/stages.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="wps-wrap" dir="rtl">
+
+    {# ═══════════════ سربرگ ═══════════════ #}
+    <header class="wps-header">
+        <div class="wps-title">
+            <span class="wps-title-icon"><i class="fa-solid fa-diagram-project"></i></span>
+            <div>
+                <h1>مدیریت مراحل سند</h1>
+                <p>
+                    مراحل چرخه‌ی عمر یک «موضوع» را اینجا تعریف کنید. هر مرحله یک
+                    برچسب، رنگ، آیکون و مهلت اختیاری دارد؛ گراف انتقال تعیین
+                    می‌کند سند از هر مرحله به کدام مراحل می‌تواند برود.
+                </p>
+            </div>
+        </div>
+        <div class="wps-header-actions">
+            <a href="{{ url_for('work_package.list_packages') }}" class="wps-btn wps-btn-ghost">
+                <i class="fa-solid fa-folder-open"></i> پکیج‌های سند
+            </a>
+            <button type="button" class="wps-btn wps-btn-primary" id="btn-add-stage">
+                <i class="fa-solid fa-plus"></i> مرحله‌ی جدید
+            </button>
+        </div>
+    </header>
+
+    {# ═══════════════ آمار کوتاه ═══════════════ #}
+    <div class="wps-stats">
+        <div class="wps-stat">
+            <span class="wps-stat-value">{{ stages|length }}</span>
+            <span class="wps-stat-label">کل مراحل</span>
+        </div>
+        <div class="wps-stat">
+            <span class="wps-stat-value">{{ active_stages|length }}</span>
+            <span class="wps-stat-label">فعال</span>
+        </div>
+        <div class="wps-stat">
+            <span class="wps-stat-value">{{ stages|length - active_stages|length }}</span>
+            <span class="wps-stat-label">غیرفعال</span>
+        </div>
+        <div class="wps-stat">
+            <span class="wps-stat-value">{{ total_usage }}</span>
+            <span class="wps-stat-label">سند در جریان</span>
+        </div>
+    </div>
+
+    {# ═══════════════ جدول مراحل ═══════════════ #}
+    <section class="wps-card">
+        <div class="wps-card-head">
+            <h2><i class="fa-solid fa-list-ol"></i> جدول مراحل</h2>
+            <small>ترتیب سطرها همان ترتیب نمایش در نوار پیشرفت سند است.</small>
+        </div>
+
+        <div class="wps-table-scroll">
+            <table class="wps-table" id="stages-table">
+                <thead>
+                    <tr>
+                        <th class="col-order">#</th>
+                        <th class="col-move">جابه‌جایی</th>
+                        <th>برچسب</th>
+                        <th>شناسه</th>
+                        <th>رنگ</th>
+                        <th>آیکون</th>
+                        <th>مهلت (روز)</th>
+                        <th>نوع</th>
+                        <th>استفاده</th>
+                        <th>وضعیت</th>
+                        <th class="col-acts">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for s in stages %}
+                    <tr data-stage-id="{{ s.id }}"
+                        data-code="{{ s.code }}"
+                        class="{% if not s.is_active %}is-disabled{% endif %}">
+                        <td class="col-order">
+                            <span class="wps-order-badge">{{ s.sort_order }}</span>
+                        </td>
+                        <td class="col-move">
+                            <button type="button" class="wps-icon-btn js-move-up"
+                                    title="بالا" {% if loop.first %}disabled{% endif %}>
+                                <i class="fa-solid fa-chevron-up"></i>
+                            </button>
+                            <button type="button" class="wps-icon-btn js-move-down"
+                                    title="پایین" {% if loop.last %}disabled{% endif %}>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+                        </td>
+                        <td>
+                            <strong>{{ s.label }}</strong>
+                            {% if s.description %}
+                            <div class="wps-desc">{{ s.description }}</div>
+                            {% endif %}
+                        </td>
+                        <td><code class="wps-code">{{ s.code }}</code></td>
+                        <td>
+                            <span class="badge bg-{{ s.badge }}">{{ s.badge }}</span>
+                        </td>
+                        <td>
+                            <span class="wps-icon-preview">
+                                <i class="fa-solid {{ s.icon }}"></i>
+                            </span>
+                        </td>
+                        <td>
+                            {% if s.sla_days %}
+                            <span class="wps-sla">{{ s.sla_days }} روز</span>
+                            {% else %}
+                            <span class="wps-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if s.is_open %}
+                            <span class="wps-pill wps-pill-open">باز (در جریان)</span>
+                            {% else %}
+                            <span class="wps-pill wps-pill-final">پایانی</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if s.usage %}
+                            <a href="{{ url_for('work_package.list_packages', stage=s.code) }}"
+                               class="wps-usage" title="دیدن سندهای این مرحله">
+                                {{ s.usage }} سند
+                            </a>
+                            {% else %}
+                            <span class="wps-muted">۰</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if s.is_protected %}
+                            <span class="wps-pill wps-pill-locked" title="این مرحله قابل حذف یا غیرفعال‌سازی نیست">
+                                <i class="fa-solid fa-lock"></i> قفل
+                            </span>
+                            {% elif s.is_active %}
+                            <span class="wps-pill wps-pill-on">فعال</span>
+                            {% else %}
+                            <span class="wps-pill wps-pill-off">غیرفعال</span>
+                            {% endif %}
+                        </td>
+                        <td class="col-acts">
+                            <button type="button"
+                                    class="wps-icon-btn js-edit-stage"
+                                    title="ویرایش"
+                                    data-json='{{ {
+                                        "id": s.id, "code": s.code, "label": s.label,
+                                        "description": s.description or "",
+                                        "badge": s.badge, "icon": s.icon,
+                                        "is_open": 1 if s.is_open else 0,
+                                        "sla_days": s.sla_days or "",
+                                        "is_active": 1 if s.is_active else 0,
+                                        "is_protected": s.is_protected
+                                    }|tojson }}'>
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button type="button"
+                                    class="wps-icon-btn js-edit-transitions"
+                                    title="گراف انتقال"
+                                    data-code="{{ s.code }}"
+                                    data-label="{{ s.label }}"
+                                    data-targets='{{ s.targets|tojson }}'>
+                                <i class="fa-solid fa-share-nodes"></i>
+                            </button>
+                            {% if not s.is_protected %}
+                                <button type="button"
+                                        class="wps-icon-btn js-toggle-stage"
+                                        title="{% if s.is_active %}غیرفعال‌سازی{% else %}فعال‌سازی{% endif %}"
+                                        data-id="{{ s.id }}"
+                                        data-active="{{ 1 if s.is_active else 0 }}">
+                                    <i class="fa-solid fa-{% if s.is_active %}toggle-on{% else %}toggle-off{% endif %}"></i>
+                                </button>
+                                <button type="button"
+                                        class="wps-icon-btn wps-icon-danger js-delete-stage"
+                                        title="حذف"
+                                        data-id="{{ s.id }}"
+                                        data-label="{{ s.label }}"
+                                        data-usage="{{ s.usage }}">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {# ═══════════════ نمودار جریان ═══════════════ #}
+    <section class="wps-card">
+        <div class="wps-card-head">
+            <h2><i class="fa-solid fa-sitemap"></i> نقشه‌ی گردش</h2>
+            <small>هر مرحله به کدام مراحل می‌تواند منتقل شود.</small>
+        </div>
+        <div class="wps-flow">
+            {% for s in active_stages %}
+            <div class="wps-flow-node badge-border-{{ s.badge }}">
+                <span class="wps-flow-label">
+                    <i class="fa-solid {{ s.icon }}"></i> {{ s.label }}
+                </span>
+                <span class="wps-flow-targets">
+                    {% if s.targets %}
+                        {% for t in s.targets %}
+                        <span class="wps-flow-chip">{{ t }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="wps-muted">— پایانی —</span>
+                    {% endif %}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+{# ═══════════════ مودال مرحله ═══════════════ #}
+<div class="wps-modal" id="stage-modal" hidden>
+    <div class="wps-modal-box">
+        <div class="wps-modal-head">
+            <h3 id="stage-modal-title">مرحله‌ی جدید</h3>
+            <button type="button" class="wps-icon-btn js-close-modal">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form id="stage-form" method="POST" action="{{ url_for('work_package.stage_save') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="id" id="f-id" value="">
+
+            <div class="wps-form-grid">
+                <label class="wps-field">
+                    <span>برچسب مرحله <b>*</b></span>
+                    <input type="text" name="label" id="f-label" required maxlength="80"
+                           placeholder="مثلاً: در دست اقدام کارفرما">
+                </label>
+
+                <label class="wps-field">
+                    <span>شناسه (انگلیسی، یکتا)</span>
+                    <input type="text" name="code" id="f-code" maxlength="40"
+                           pattern="[a-z][a-z0-9_]{1,39}"
+                           placeholder="awaiting_employer"
+                           dir="ltr">
+                    <small>خالی بگذارید تا خودکار ساخته شود.</small>
+                </label>
+
+                <label class="wps-field">
+                    <span>رنگ نشان</span>
+                    <select name="badge" id="f-badge">
+                        {% for b in badges %}
+                        <option value="{{ b }}">{{ b }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <label class="wps-field">
+                    <span>آیکون (FontAwesome)</span>
+                    <input type="text" name="icon" id="f-icon" value="fa-circle"
+                           dir="ltr" placeholder="fa-briefcase">
+                    <small class="wps-icon-live">
+                        پیش‌نمایش: <i class="fa-solid fa-circle" id="f-icon-preview"></i>
+                    </small>
+                </label>
+
+                <label class="wps-field">
+                    <span>مهلت پیش‌فرض (روز کاری)</span>
+                    <input type="number" name="sla_days" id="f-sla" min="0" max="365"
+                           placeholder="خالی = بدون مهلت">
+                </label>
+
+                <label class="wps-field">
+                    <span>نوع مرحله</span>
+                    <select name="is_open" id="f-open">
+                        <option value="1">باز — در جریان کار</option>
+                        <option value="0">پایانی — بسته/بایگانی</option>
+                    </select>
+                    <small>برای مراحل سیستمی پس از ساخت قابل تغییر نیست.</small>
+                </label>
+
+                <label class="wps-field wps-field-full">
+                    <span>توضیح</span>
+                    <input type="text" name="description" id="f-desc" maxlength="200"
+                           placeholder="این مرحله چه زمانی رخ می‌دهد؟">
+                </label>
+            </div>
+
+            <div class="wps-modal-foot">
+                <button type="button" class="wps-btn wps-btn-ghost js-close-modal">انصراف</button>
+                <button type="submit" class="wps-btn wps-btn-primary">
+                    <i class="fa-solid fa-floppy-disk"></i> ذخیره
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{# ═══════════════ مودال گراف انتقال ═══════════════ #}
+<div class="wps-modal" id="trans-modal" hidden>
+    <div class="wps-modal-box">
+        <div class="wps-modal-head">
+            <h3>گراف انتقال — <span id="trans-from-label"></span></h3>
+            <button type="button" class="wps-icon-btn js-close-modal">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form id="trans-form" method="POST" action="{{ url_for('work_package.stage_transitions') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="from_code" id="t-from">
+
+            <p class="wps-modal-note">
+                از این مرحله سند می‌تواند به کدام مراحل برود؟ (چند گزینه مجاز است)
+            </p>
+
+            <div class="wps-targets-grid" id="trans-targets">
+                {% for s in active_stages %}
+                <label class="wps-target-item">
+                    <input type="checkbox" name="targets" value="{{ s.code }}">
+                    <span>
+                        <i class="fa-solid {{ s.icon }}"></i> {{ s.label }}
+                        <code>{{ s.code }}</code>
+                    </span>
+                </label>
+                {% endfor %}
+            </div>
+
+            <div class="wps-modal-foot">
+                <button type="button" class="wps-btn wps-btn-ghost js-close-modal">انصراف</button>
+                <button type="submit" class="wps-btn wps-btn-primary">
+                    <i class="fa-solid fa-floppy-disk"></i> ذخیره‌ی گراف
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pages/work_package/stages.js') }}"></script>
+{% endblock %}

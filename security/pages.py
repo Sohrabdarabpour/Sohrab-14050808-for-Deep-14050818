@@ -14,6 +14,14 @@
     از روی مجوزهای نقش استنتاج می‌شوند (رفتار سازگار با گذشته).
     صفحاتی که ``always_visible`` دارند همیشه باز هستند تا هیچ کاربری با
     محیط کاملاً خالی روبه‌رو نشود.
+
+★ همگام‌سازی خودکار با کد:
+    فهرست ``PAGES`` فقط صفحه‌هایی را دارد که گروه/عنوان/مجوز دقیق برایشان
+    تعیین کرده‌ایم. صفحه‌های تازه‌ای که در حین توسعه اضافه می‌شوند به‌صورت
+    خودکار از روی ``app.url_map`` کشف می‌شوند (``security.page_registry``)،
+    پس نه صفحه‌ای از قلم می‌افتد و نه صفحه‌ی حذف‌شده در فهرست می‌ماند.
+    برای فعال‌سازی این همگام‌سازی، ``sync_with_app(app)`` هنگام ساخت
+    برنامه صدا زده می‌شود.
 """
 
 # ────────────────────────────────────────────────────────────
@@ -48,12 +56,6 @@ PAGE_GROUP_ICONS = {
 # ────────────────────────────────────────────────────────────
 PAGES = [
     # ── صفحات اصلی ──
-    ("dashboard",
-     "داشبورد من",
-     "main", "fa-solid fa-gauge-high",
-     None,
-     ["main.index", "dashboard."],
-     True),
     ("inbox",
      "کارتابل من",
      "main", "fa-solid fa-inbox",
@@ -64,8 +66,7 @@ PAGES = [
      "اعلان‌ها",
      "main", "fa-solid fa-bell",
      None,
-     ["notifications.list_notifications", "notifications.by_expert",
-      "notifications.expert_notifications", "notifications.click"],
+     ["notifications.list_notifications", "notifications.click"],
      True),
     ("assistant",
      "دستیار هوشمند",
@@ -93,7 +94,14 @@ PAGES = [
      "ثبت پکیج جدید",
      "work_package", "fa-solid fa-plus-circle",
      "wp.create",
-     ["work_package.new_package", "documents.package_new"],
+     ["work_package.new_package"],
+     False),
+    ("wp_intake",
+     "تشخیص موضوع سند",
+     "work_package", "fa-solid fa-magnifying-glass-chart",
+     "wp.create",
+     ["work_package.intake", "work_package.intake_detect",
+      "work_package.intake_attach"],
      False),
     ("wp_alarms",
      "هشدارها",
@@ -108,6 +116,12 @@ PAGES = [
      ["work_package.export_excel", "work_package.print_list",
       "work_package.print_label"],
      False),
+    ("wp_stages",
+     "مدیریت مراحل سند",
+     "work_package", "fa-solid fa-diagram-project",
+     "wp.manage_stages",
+     ["work_package.stage_manager"],
+     False),
 
     # ── اسناد و بایگانی ──
     ("search",
@@ -121,12 +135,6 @@ PAGES = [
      "documents", "fa-solid fa-layer-group",
      "docs.groups",
      ["document_group."],
-     False),
-    ("documents",
-     "مشاهده اسناد",
-     "documents", "fa-solid fa-file-lines",
-     "docs.view",
-     ["documents."],
      False),
 
     # ── گزارش‌ها ──
@@ -166,26 +174,6 @@ PAGES = [
      "reports.view",
      ["reports.delays_report"],
      False),
-    ("report_status",
-     "گزارش بر اساس وضعیت",
-     "reports", "fa-solid fa-list-check",
-     "reports.view",
-     ["reports.status_report", "reports.status_documents"],
-     False),
-    ("report_department",
-     "گزارش بر اساس دپارتمان",
-     "reports", "fa-solid fa-sitemap",
-     "reports.view",
-     ["reports.department_report", "reports.department_documents",
-      "reports.department_expert_documents",
-      "reports.department_expert_documents_json"],
-     False),
-    ("report_area",
-     "گزارش بر اساس ناحیه",
-     "reports", "fa-solid fa-map-location-dot",
-     "reports.view",
-     ["reports.area_report", "reports.area_departments"],
-     False),
     ("report_dept_perf",
      "تحلیل عملکرد دپارتمان‌ها",
      "reports", "fa-solid fa-chart-column",
@@ -203,6 +191,18 @@ PAGES = [
      "reports", "fa-solid fa-clock-rotate-left",
      "reports.view",
      ["reports.package_overdue_report"],
+     False),
+    ("report_corr_flow",
+     "گردش مکاتبات موضوع",
+     "reports", "fa-solid fa-arrow-right-arrow-left",
+     "reports.view",
+     ["reports.correspondence_flow_report"],
+     False),
+    ("report_corr_overdue",
+     "مکاتبات معوق",
+     "reports", "fa-solid fa-hourglass-half",
+     "reports.view",
+     ["reports.correspondence_overdue_report"],
      False),
     ("report_workload",
      "بار کاری کارشناسان",
@@ -247,26 +247,13 @@ PAGES = [
      "data", "fa-solid fa-sitemap",
      "data.departments",
      ["departments.department_list", "departments.add_department",
-      "departments.edit_department", "departments.delete_department",
-      "departments.expert_breakdown"],
-     False),
-    ("my_department",
-     "دپارتمان من",
-     "data", "fa-solid fa-users-rectangle",
-     "wp.view.department",
-     ["departments.view_department"],
+      "departments.edit_department", "departments.delete_department"],
      False),
     ("calendar",
      "تقویم کاری",
      "data", "fa-solid fa-calendar-days",
      "data.calendar",
      ["calendar."],
-     False),
-    ("excel",
-     "مدیریت اکسل",
-     "data", "fa-solid fa-file-excel",
-     "data.departments",
-     ["excel."],
      False),
 
     # ── مدیریت سیستم ──
@@ -307,55 +294,97 @@ PAGES = [
      None,
      ["profile."],
      True),
-    ("workflow_inbox",
-     "کارتابل گردش کار",
-     "account", "fa-solid fa-diagram-successor",
-     None,
-     ["workflow.inbox", "workflow.view_note", "workflow.document_history",
-      "workflow.note_candidates"],
-     True),
-    ("my_notes",
-     "یادداشت‌های من",
-     "account", "fa-solid fa-note-sticky",
-     None,
-     ["workflow.my_notes"],
-     True),
 ]
 
 # ────────────────────────────────────────────────────────────
-# نگاشت‌های سریع
+# ★ ثبت پویا — فهرست دستی + صفحه‌های کشف‌شده از کد
+#
+# ``PAGES`` بالا فقط جایی است که گروه/عنوان/مجوز دقیق را تعیین کرده‌ایم.
+# بقیه‌ی صفحه‌ها هنگام ساخت برنامه از ``app.url_map`` کشف و به همین
+# فهرست اضافه می‌شوند تا فرم نقش و نگهبان هر دو خودکار هم‌گام بمانند.
 # ────────────────────────────────────────────────────────────
-PAGE_CODES = tuple(p[0] for p in PAGES)
+CURATED_PAGES = tuple(PAGES)
 
-PAGE_LABELS = {p[0]: p[1] for p in PAGES}
+#: بلوپرینت‌هایی که صفحه‌ی دستی دارند (بقیه کشف می‌شوند)
+CURATED_BLUEPRINTS = frozenset(
+    ep.split(".", 1)[0]
+    for _c, _t, _g, _i, _p, endpoints, _a in PAGES
+    for ep in endpoints
+)
 
-PAGE_GROUP_OF = {p[0]: p[2] for p in PAGES}
+#: صفحه‌های کشف‌شده که پس از sync پر می‌شود
+_DISCOVERED = ()
 
-PAGE_ICONS = {p[0]: p[3] for p in PAGES}
+#: نگاشت‌های سریع — پس از sync بازسازی می‌شوند
+PAGE_CODES = ()
+PAGE_LABELS = {}
+PAGE_GROUP_OF = {}
+PAGE_ICONS = {}
+PAGE_PERMISSION = {}
+ALWAYS_VISIBLE = ()
 
-#: صفحه → مجوزی که آن را به‌صورت خودکار باز می‌کند (یا None)
-PAGE_PERMISSION = {p[0]: p[4] for p in PAGES}
-
-#: صفحه‌هایی که هیچ‌گاه مسدود نمی‌شوند
-ALWAYS_VISIBLE = tuple(p[0] for p in PAGES if p[6])
+_ENDPOINT_EXACT = {}
+_ENDPOINT_PREFIXES = []
 
 
-def _build_endpoint_map():
-    """نگاشت endpoint → کد صفحه؛ پیشوندها با «.» شناخته می‌شوند."""
+def _rebuild():
+    """بازسازی همه‌ی نگاشت‌ها از CURATED_PAGES + صفحه‌های کشف‌شده."""
+    global PAGE_CODES, PAGE_LABELS, PAGE_GROUP_OF, PAGE_ICONS
+    global PAGE_PERMISSION, ALWAYS_VISIBLE
+    global _ENDPOINT_EXACT, _ENDPOINT_PREFIXES
+
+    # صفحه‌ی دستی همیشه بر صفحه‌ی کشف‌شده اولویت دارد
+    curated_codes = {p[0] for p in CURATED_PAGES}
+    merged = list(CURATED_PAGES) + [
+        p for p in _DISCOVERED if p[0] not in curated_codes
+    ]
+
+    PAGE_CODES = tuple(p[0] for p in merged)
+    PAGE_LABELS = {p[0]: p[1] for p in merged}
+    PAGE_GROUP_OF = {p[0]: p[2] for p in merged}
+    PAGE_ICONS = {p[0]: p[3] for p in merged}
+    PAGE_PERMISSION = {p[0]: p[4] for p in merged}
+    ALWAYS_VISIBLE = tuple(p[0] for p in merged if p[6])
+
     exact = {}
     prefixes = []
-    for code, _title, _g, _i, _perm, endpoints, _always in PAGES:
+    for code, _title, _g, _i, _perm, endpoints, _always in merged:
         for ep in endpoints:
             if ep.endswith("."):
                 prefixes.append((ep, code))
             else:
-                exact[ep] = code
-    # پیشوندهای بلندتر اول بررسی می‌شوند
+                # صفحه‌ی دستی اول می‌آید، پس بازنویسی نمی‌شود
+                exact.setdefault(ep, code)
     prefixes.sort(key=lambda x: len(x[0]), reverse=True)
-    return exact, prefixes
+    _ENDPOINT_EXACT = exact
+    _ENDPOINT_PREFIXES = prefixes
 
 
-_ENDPOINT_EXACT, _ENDPOINT_PREFIXES = _build_endpoint_map()
+_rebuild()
+
+
+def sync_with_app(app):
+    """صفحه‌های تازه را از روی ``app.url_map`` کشف و ثبت می‌کند.
+
+    این تابع هنگام ساخت برنامه صدا زده می‌شود. اگر توسعه‌دهنده صفحه‌ی
+    جدیدی اضافه کند و آن را در ``PAGES`` ثبت نکند، صفحه باز هم در فرم
+    «چه نقشی چه صفحه‌ای را ببیند» ظاهر می‌شود. صفحه‌ی حذف‌شده هم خودکار
+    از فهرست می‌افتد.
+
+    :return: فهرست کد صفحه‌های تازه‌کشف‌شده
+    """
+    global _DISCOVERED
+
+    from security.page_registry import discover_pages
+
+    _DISCOVERED = tuple(discover_pages(app, CURATED_BLUEPRINTS))
+    _rebuild()
+    return [p[0] for p in _DISCOVERED]
+
+
+def discovered_page_codes():
+    """کد صفحه‌هایی که خودکار کشف شده‌اند (نه دستی)."""
+    return tuple(p[0] for p in _DISCOVERED)
 
 
 def page_for_endpoint(endpoint):
@@ -396,6 +425,14 @@ def pages_for_permissions(permissions):
     return result
 
 
+def all_pages():
+    """همه‌ی صفحه‌ها — دستی + کشف‌شده (پس از sync)."""
+    curated_codes = {p[0] for p in CURATED_PAGES}
+    return tuple(CURATED_PAGES) + tuple(
+        p for p in _DISCOVERED if p[0] not in curated_codes
+    )
+
+
 def grouped_pages(selected=None):
     """صفحه‌ها به تفکیک گروه برای ساخت ماتریس تعریف نقش."""
     chosen = set(selected or ())
@@ -410,7 +447,7 @@ def grouped_pages(selected=None):
                 "always": p[6],
                 "checked": p[0] in chosen or p[6],
             }
-            for p in PAGES
+            for p in all_pages()
             if p[2] == group
         ]
         if not items:
@@ -439,12 +476,17 @@ __all__ = [
     "PAGE_GROUPS",
     "PAGE_GROUP_ICONS",
     "PAGES",
+    "CURATED_PAGES",
+    "CURATED_BLUEPRINTS",
     "PAGE_CODES",
     "PAGE_LABELS",
     "PAGE_GROUP_OF",
     "PAGE_ICONS",
     "PAGE_PERMISSION",
     "ALWAYS_VISIBLE",
+    "all_pages",
+    "sync_with_app",
+    "discovered_page_codes",
     "page_for_endpoint",
     "pages_for_permissions",
     "grouped_pages",

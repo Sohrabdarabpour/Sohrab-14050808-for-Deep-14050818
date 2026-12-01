@@ -35,6 +35,11 @@ class EventType:
     STAGE_CHANGED = "stage_changed"
     RESPONSE_LINKED = "response_linked"
     REOPENED = "reopened"
+    # ★ مکاتبات موضوع (پیرو/پیگیری/رفع نقص/استعلام)
+    CORRESPONDENCE_ADDED = "correspondence_added"
+    CORRESPONDENCE_UPDATED = "correspondence_updated"
+    CORRESPONDENCE_ANSWERED = "correspondence_answered"
+    CORRESPONDENCE_DELETED = "correspondence_deleted"
 
 
 #: برچسب فارسی انواع رویداد — تنها منبع حقیقت برای نمایش در خط زمانی
@@ -61,6 +66,10 @@ EVENT_LABELS = {
     EventType.STAGE_CHANGED: "تغییر مرحله",
     EventType.RESPONSE_LINKED: "اتصال پاسخ",
     EventType.REOPENED: "بازگشایی",
+    EventType.CORRESPONDENCE_ADDED: "ثبت مکاتبه",
+    EventType.CORRESPONDENCE_UPDATED: "ویرایش مکاتبه",
+    EventType.CORRESPONDENCE_ANSWERED: "دریافت پاسخ مکاتبه",
+    EventType.CORRESPONDENCE_DELETED: "حذف مکاتبه",
 }
 
 #: برچسب فارسی منبع محاسبه‌ی SLA

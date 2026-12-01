@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}گزارش گردش مکاتبات{% endblock %}
+
+{% block body_class %}page-package-report page-corr-flow{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reports/_package_report.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="pr-header">
+    <h1 class="pr-title">
+        <span class="pr-title-icon"><i class="fa-solid fa-arrow-right-arrow-left"></i></span>
+        <span>
+            گردش مکاتبات موضوع
+            <small>نامه‌های رفت و برگشتی به‌تفکیک نوع، جهت و وضعیت</small>
+        </span>
+    </h1>
+    <div class="pr-header-actions">
+        <a href="{{ url_for('reports.correspondence_overdue_report') }}" class="pr-btn pr-btn-ghost">
+            <i class="fa-solid fa-hourglass-half"></i>
+            مکاتبات معوق
+        </a>
+        <a href="{{ url_for('work_package.list_packages') }}" class="pr-btn pr-btn-ghost">
+            <i class="fa-solid fa-folder-open"></i>
+            لیست موضوع‌ها
+        </a>
+    </div>
+</div>
+
+<div class="pr-summary">
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-layer-group"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.total|fa_digits }}</strong>
+            <span class="pr-stat-label">کل اقلام مکاتبه</span>
+        </div>
+    </div>
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-arrow-up-from-bracket"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.outgoing|fa_digits }}</strong>
+            <span class="pr-stat-label">خروجی (از ما)</span>
+        </div>
+    </div>
+    <div class="pr-stat">
+        <span class="pr-stat-icon"><i class="fa-solid fa-arrow-down-to-bracket"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.incoming|fa_digits }}</strong>
+            <span class="pr-stat-label">ورودی (به ما)</span>
+        </div>
+    </div>
+    <div class="pr-stat is-success">
+        <span class="pr-stat-icon"><i class="fa-solid fa-circle-check"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.answered|fa_digits }}</strong>
+            <span class="pr-stat-label">پاسخ‌داده‌شده</span>
+        </div>
+    </div>
+    <div class="pr-stat is-warning">
+        <span class="pr-stat-icon"><i class="fa-solid fa-hourglass-half"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.open|fa_digits }}</strong>
+            <span class="pr-stat-label">در انتظار پاسخ</span>
+        </div>
+    </div>
+    <div class="pr-stat {% if summary.overdue > 0 %}is-danger{% endif %}">
+        <span class="pr-stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+        <div>
+            <strong class="pr-stat-value">{{ summary.overdue|fa_digits }}</strong>
+            <span class="pr-stat-label">دارای تأخیر</span>
+        </div>
+    </div>
+</div>
+
+{% if summary.by_kind %}
+<div class="pr-kinds">
+    {% for bucket in summary.by_kind %}
+    <a href="{{ url_for('reports.correspondence_flow_report', kind=bucket.code) }}"
+       class="pr-kind-chip {% if selected_kind == bucket.code %}is-active{% endif %}">
+        <i class="fa-solid {{ bucket.icon }}"></i>
+        <span>{{ bucket.label }}</span>
+        <strong>{{ bucket.count|fa_digits }}</strong>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+<form method="GET" class="pr-filters">
+    <div class="pr-filter-field">
+        <label for="kindFilter"><i class="fa-solid fa-tags"></i> نوع مکاتبه</label>
+        <select id="kindFilter" name="kind">
+            {% for item in kinds %}
+            <option value="{{ item.code }}" {% if selected_kind==item.code %}selected{% endif %}>{{ item.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="pr-filter-field">
+        <label for="directionFilter"><i class="fa-solid fa-arrows-left-right"></i> جهت</label>
+        <select id="directionFilter" name="direction">
+            {% for item in directions %}
+            <option value="{{ item.code }}" {% if selected_direction==item.code %}selected{% endif %}>{{ item.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="pr-filter-field">
+        <label for="statusFilter"><i class="fa-solid fa-circle-half-stroke"></i> وضعیت</label>
+        <select id="statusFilter" name="status">
+            {% for item in statuses %}
+            <option value="{{ item.code }}" {% if selected_status==item.code %}selected{% endif %}>{{ item.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="pr-btn pr-btn-primary">
+        <i class="fa-solid fa-filter"></i>
+        اعمال فیلتر
+    </button>
+    <a href="{{ url_for('reports.correspondence_flow_report') }}" class="pr-btn pr-btn-ghost">
+        <i class="fa-solid fa-filter-circle-xmark"></i>
+        پاک کردن
+    </a>
+</form>
+
+<div class="pr-card">
+    {% if not items %}
+    <div class="pr-empty">
+        <i class="fa-solid fa-inbox"></i>
+        <strong>مکاتبه‌ای ثبت نشده است</strong>
+        <span>برای هر موضوع، از تب «مکاتبات» در صفحه‌ی مشاهده، نامه‌های پیرو، رفع نواقص و استعلام را ثبت کنید.</span>
+    </div>
+    {% else %}
+    <div class="pr-table-wrap">
+        <table class="pr-table">
+            <thead>
+                <tr>
+                    <th>موضوع (DFC)</th>
+                    <th>نوع</th>
+                    <th class="pr-hide-sm">جهت</th>
+                    <th>موضوع نامه</th>
+                    <th class="pr-hide-sm">طرف</th>
+                    <th>وضعیت</th>
+                    <th class="pr-hide-sm">مهلت</th>
+                    <th>تأخیر</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('work_package.view', package_id=item.package_id) }}" class="pr-code">
+                            {{ item.dfc_code or '—' }}
+                        </a>
+                        <span class="pr-sub">{{ item.package_subject or '' }}</span>
+                    </td>
+                    <td>
+                        <span class="pr-badge is-{{ item.kind_badge }}">
+                            <i class="fa-solid {{ item.kind_icon }}"></i>
+                            {{ item.kind_label }}
+                        </span>
+                        {% if item.followup_no %}
+                        <span class="pr-badge is-muted">پیرو {{ item.followup_no|fa_digits }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="pr-hide-sm">
+                        <span class="pr-badge {% if item.is_outgoing %}is-info{% else %}is-muted{% endif %}">
+                            {{ item.direction_label }}
+                        </span>
+                    </td>
+                    <td>
+                        {{ item.subject or '—' }}
+                        {% if item.letter_no %}<span class="pr-sub">{{ item.letter_no }}</span>{% endif %}
+                    </td>
+                    <td class="pr-hide-sm">{{ item.party or item.party_type_label }}</td>
+                    <td>
+                        <span class="pr-badge is-{{ item.status_badge }}">{{ item.status_label }}</span>
+                    </td>
+                    <td class="pr-hide-sm">{{ item.due_date_jalali or '—' }}</td>
+                    <td>
+                        {% if item.is_overdue %}
+                        <span class="pr-badge is-danger">{{ item.delay_days|fa_digits }} روز</span>
+                        {% else %}
+                        <span class="pr-badge is-success">به‌موقع</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+<p class="pr-filter-meta">تولید در {{ generated_at }}</p>
+{% endblock %}

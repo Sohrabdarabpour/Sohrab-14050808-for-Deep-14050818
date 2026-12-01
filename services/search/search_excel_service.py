@@ -38,8 +38,8 @@ FIELD_MAP = [
     ("code_dfc", None),
     ("subject", None),
     ("status_title", None),
-    ("contractor_name", "contractor"),
-    ("project_title", "project_name"),
+    ("contractor_name", None),
+    ("project_title", None),
     ("date_letter_jalali", "date_letter"),
     ("automation_number", None),
     ("contractor_letter_number", None),
@@ -51,7 +51,7 @@ FIELD_MAP = [
     ("deadline_jalali", "deadline"),
     ("doc_response_status", None),
     ("date_received_jalali", "date_received"),
-    ("final_send_date_jalali", "final_send_date"),
+    ("final_send_date_jalali", "date_sent_response"),
 ]
 
 

@@ -89,6 +89,7 @@ def _create_alarm(
         title=f"[{LEVEL_LABELS.get(level, level)}] {title}",
         message=message,
         package_id=package_id,
+        assignment_id=assignment_id,
     )
     return alarm_id
 
@@ -96,8 +97,9 @@ def _create_alarm(
 def _push_notification(
     *, user_id: int | None, title: str, message: str,
     package_id: int | None = None, alarm_id: int | None = None,
+    assignment_id: int | None = None,
 ) -> int | None:
-    """ثبت در جدول notifications موجود (برای زنگ و badge)."""
+    """ثبت اعلان هشدار در جدول notifications با اتصال به پکیج/هشدار/ارجاع."""
     if not user_id:
         return None
     try:
@@ -108,6 +110,10 @@ def _push_notification(
             message=message,
             link=f"/work-package/{package_id}" if package_id else None,
             notification_type="warning",
+            category="alarm",
+            document_id=package_id,
+            assignment_id=assignment_id,
+            alarm_id=alarm_id,
         )
     except Exception as e:  # noqa: BLE001 — اعلان نباید اسکن را متوقف کند
         logger.warning("ثبت اعلان هشدار ناموفق: %s", e)
@@ -232,8 +238,8 @@ def scan_assignments() -> dict:
 # ============================================================
 # ★ اسکن اسناد (مهلت کل)
 # ============================================================
-def scan_documents() -> dict:
-    """اسکن اسناد فعال برای دیرکرد مهلت کل."""
+def scan_packages() -> dict:
+    """اسکن پکیج‌های سند فعال برای دیرکرد مهلت کل."""
     wp_sla_service.refresh_overdue_flags()
 
     today = datetime.now().strftime("%Y/%m/%d")
@@ -463,10 +469,10 @@ def ack_all_user_alarms(user_id: int, *, level: str | None = None) -> int:
 def scan_all() -> dict:
     """اسکن کامل."""
     a = scan_assignments()
-    d = scan_documents()
+    p = scan_packages()
     return {
         "ok": True,
         "assignments": a,
-        "documents": d,
-        "total_created": a["total"] + d["total"],
+        "packages": p,
+        "total_created": a["total"] + p["total"],
     }
